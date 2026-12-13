@@ -3,7 +3,7 @@
 //   type: custom:loxone-raumregelung
 //   entity: climate.intelligente_raumregelung
 //
-// Die Befehle entsprechen denen des Loxone-Webinterface, siehe docs/raumregelung-loxone.md.
+// Die Befehle entsprechen denen des Loxone-Webinterface.
 
 const CARD = "loxone-raumregelung";
 
@@ -99,6 +99,7 @@ const STYLE = `
   .tile .text { display: grid; min-width: 0; line-height: 1.35; }
   .tile .text span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .title { font-size: 14px; font-weight: 500; }
+  .status { text-align: center; font-size: 13px; margin-top: 4px; }
   .state { font-size: 12px; color: var(--secondary-text-color); }
   dialog {
     box-sizing: border-box; width: min(420px, calc(100vw - 24px)); max-height: 90vh; overflow: auto;
@@ -165,6 +166,7 @@ const TEMPLATE = `
   <dialog>
     <button class="close" aria-label="Schließen">✕</button>
     <div class="name"></div>
+    <div class="status" hidden></div>
     <div class="actual">
       <span class="int"></span>
       <span class="rest"><span class="deg">°</span><span class="dec"></span></span>
@@ -185,9 +187,22 @@ const TEMPLATE = `
 `;
 
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
-const format = (value) => (isNumber(value) ? value.toFixed(1) : "–");
+// Eine Nachkommastelle in der Schreibweise der eingestellten Sprache.
+const format = (value, language) =>
+  isNumber(value)
+    ? value.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    : "–";
+
+// Was die Regelung gerade tut; bei "idle" wird nichts angezeigt.
+const ACTIONS = { heating: "Heizt", cooling: "Kühlt", preheating: "Heizt vor" };
+const statusText = (attr) =>
+  attr.preset_mode === "paused_door_window" ? "Pausiert, Fenster offen" : ACTIONS[attr.hvac_action] ?? "";
 
 class LoxoneRaumregelung extends HTMLElement {
+  static getConfigElement() {
+    return document.createElement(`${CARD}-editor`);
+  }
+
   static getStubConfig(hass) {
     const entity = Object.keys(hass.states).find(
       (id) => id.startsWith("climate.") && "operating_mode" in hass.states[id].attributes
@@ -223,7 +238,7 @@ class LoxoneRaumregelung extends HTMLElement {
     root.innerHTML = TEMPLATE;
     const $ = (selector) => root.querySelector(selector);
     this._el = {
-      name: $(".name"), actual: $(".actual"), int: $(".int"), dec: $(".dec"),
+      name: $(".name"), status: $(".status"), actual: $(".actual"), int: $(".int"), dec: $(".dec"),
       mode: $(".mode"), modeIcon: $(".mode ha-icon"), modeLabel: $(".mode span"),
       menu: $(".modes"), preset: $(".preset"), presetIcon: $(".preset ha-icon"),
       presetLabel: $(".preset span"), presets: $(".presets"), until: $(".until"), setpoint: $(".setpoint"), target: $(".target"),
@@ -338,7 +353,8 @@ class LoxoneRaumregelung extends HTMLElement {
 
   _addFixedSetpoint() {
     let value;
-    const show = (panel) => (panel.querySelector(".target").textContent = `${format(value)}°`);
+    const show = (panel) =>
+      (panel.querySelector(".target").textContent = `${format(value, this._hass.locale?.language)}°`);
     const content = `
       <div class="setpoint">
         <button class="minus" aria-label="Kälter">−</button>
@@ -447,9 +463,16 @@ class LoxoneRaumregelung extends HTMLElement {
     const operating = isNumber(Number(attr.operating_mode ?? NaN)) ? Number(attr.operating_mode) : null;
 
     el.name.textContent = this._config.name ?? attr.friendly_name ?? this._config.entity;
-    const [int, dec] = format(attr.current_temperature).split(".");
-    el.int.textContent = int;
-    el.dec.textContent = dec === undefined ? "" : `.${dec}`;
+    const language = this._hass.locale?.language;
+    // Ganze Grad groß, Trennzeichen und Nachkommastelle klein.
+    const actual = format(attr.current_temperature, language);
+    const split = actual.search(/[.,]/);
+    el.int.textContent = split < 0 ? actual : actual.slice(0, split);
+    el.dec.textContent = split < 0 ? "" : actual.slice(split);
+
+    const status = available ? statusText(attr) : "";
+    el.status.textContent = status;
+    el.status.hidden = !status;
 
     const cooling = [2, 5].includes(operating) || ([0, 3].includes(operating) && attr.hvac_action === "cooling");
     const colour = !available || operating === null || operating === -1 ? "" : cooling ? "cool" : "heat";
@@ -494,7 +517,7 @@ class LoxoneRaumregelung extends HTMLElement {
     el.end.hidden = !overridden || manual;
     // "Manuell" hat keinen eigenen Eintrag: Knopf ans Ende.
     if (overridden && !running) el.presets.append(el.end);
-    const until = overridden && !manual ? formatUntil(attr.override_until, this._hass.locale?.language) : "";
+    const until = overridden && !manual ? formatUntil(attr.override_until, language) : "";
     el.until.textContent = until;
     el.until.hidden = !until || !el.menu.hidden || !el.presets.hidden;
 
@@ -504,17 +527,54 @@ class LoxoneRaumregelung extends HTMLElement {
     el.setpoint.hidden = !available || operating === -1 || listOpen;
     // Bei Heizen und Kühlen zugleich liefert die Entity zwei Grenzen statt eines Sollwerts.
     const target = attr.temperature ?? (cooling ? attr.target_temp_high : attr.target_temp_low);
-    el.target.textContent = `${format(target)}°`;
+    el.target.textContent = `${format(target, language)}°`;
 
     el.tileIcon.className = `icon ${colour}`;
     el.tileSymbol.setAttribute("icon", mode.icon);
     el.title.textContent = el.name.textContent;
+    // In der Kachel ersetzt der Status (falls vorhanden) den Temperaturmodus, damit er nicht abgeschnitten wird.
     el.state.textContent = available
-      ? `${format(attr.current_temperature)}° · ${mode.label} · ${el.presetLabel.textContent}`
+      ? `${actual}° · ${mode.label} · ${status || el.presetLabel.textContent}`
       : mode.label;
   }
 }
 
+// Grafischer Editor: Home Assistant baut das Formular aus dem Schema.
+const SCHEMA = [
+  { name: "entity", required: true, selector: { entity: { domain: "climate", integration: "loxone" } } },
+  { name: "name", selector: { text: {} } },
+];
+const LABELS = { entity: "Raumregelung", name: "Name (optional)" };
+
+class LoxoneRaumregelungEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = config;
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  _render() {
+    if (!this._hass || !this._config) return;
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (field) => LABELS[field.name];
+      this._form.addEventListener("value-changed", (event) => {
+        const config = event.detail.value;
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+      });
+      this.append(this._form);
+    }
+    this._form.hass = this._hass;
+    this._form.schema = SCHEMA;
+    this._form.data = this._config;
+  }
+}
+
+customElements.define(`${CARD}-editor`, LoxoneRaumregelungEditor);
 customElements.define(CARD, LoxoneRaumregelung);
 window.customCards = window.customCards || [];
 window.customCards.push({
