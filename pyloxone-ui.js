@@ -577,12 +577,9 @@ class LoxoneRaumregelung extends HTMLElement {
     }
     const next = isNumber(attr[key]) ? attr[key] + delta : null;
     const expected = next === null ? undefined : { [key]: next };
-    if (isManual(operating)) {
-      if (next !== null) this._send(`setManualTemperature/${next.toFixed(6)}`, expected);
-    } else {
-      // Im Zeitplanbetrieb speichert der Miniserver damit die Komforttemperatur.
-      this._send(`${delta > 0 ? "increase" : "decrease"}temperature/${Math.abs(delta).toFixed(6)}`, expected);
-    }
+    // Wie Loxone immer als Schritt, auch bei "Unbegrenzt". Im Zeitplanbetrieb speichert der
+    // Miniserver damit die Komforttemperatur.
+    this._send(`${delta > 0 ? "increase" : "decrease"}temperature/${Math.abs(delta).toFixed(6)}`, expected);
     this._update();
   }
 
@@ -636,8 +633,9 @@ class LoxoneRaumregelung extends HTMLElement {
     const current = this._setting(attribute);
     if (!isNumber(current)) return;
     clearTimeout(this._changed[attribute]?.timer);
-    // Eine Abweichung wird nie negativ.
-    const value = sign ? Math.max(0, current + sign * delta) : current + delta;
+    // Wie in Loxone liegt Eco mindestens 0,5° von der Komforttemperatur entfernt.
+    const value = sign ? Math.max(0.5, current + sign * delta) : current + delta;
+    if (value === current) return;
     const pending = { value };
     pending.send = () => {
       clearTimeout(pending.timer);
