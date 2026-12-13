@@ -19,6 +19,39 @@ const MODES = {
 };
 const MENU = [0, 2, 1, -1]; // Reihenfolge wie in Loxone
 
+// Temperaturmodi: Die Nummern sind in Loxone fest vergeben (override/<n>).
+const PRESETS = [
+  { id: 1, label: "Komfort", icon: "mdi:thermometer" },
+  { id: 0, label: "Eco", icon: "mdi:leaf" },
+  { id: 2, label: "Gebäudeschutz", icon: "mdi:shield-outline" },
+];
+
+// Loxone zählt Zeit in Sekunden seit dem 01.01.2009 UTC.
+const LOXONE_EPOCH = Date.UTC(2009, 0, 1);
+
+// Wie der Vorschlag im Loxone-Webinterface: bis heute 23:59:59.
+const endOfToday = () => {
+  const end = new Date();
+  end.setHours(23, 59, 59, 0);
+  return Math.floor((end.getTime() - LOXONE_EPOCH) / 1000);
+};
+
+// Name des laufenden Modus aus dem Attribut "active_mode".
+const presetLabel = (active) => {
+  // Fixe Sollwerte stecken als Temperatur * 2560 + Kennung im selben Wert.
+  if (active >= 256 || active === 14 || active === 112) return "Fixer Sollwert";
+  if (active === 3) return "Manuell";
+  return PRESETS.find((preset) => preset.id === active)?.label ?? "Übersteuert";
+};
+
+const formatUntil = (iso, locale) => {
+  const until = new Date(iso ?? "");
+  if (Number.isNaN(until.getTime())) return "";
+  const time = until.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  if (until.toDateString() === new Date().toDateString()) return `bis ${time}`;
+  return `bis ${until.toLocaleDateString(locale, { day: "2-digit", month: "2-digit" })} ${time}`;
+};
+
 // Alle Farben kommen aus dem aktiven Home-Assistant-Theme; der Wert nach dem Komma ist nur der Ersatz.
 const STYLE = `
   :host {
@@ -41,12 +74,22 @@ const STYLE = `
   }
   button:hover { filter: brightness(.95); }
   button:disabled { opacity: .4; cursor: default; }
-  .mode { display: flex; align-items: center; gap: 8px; padding: 10px 14px; text-transform: uppercase; font-weight: 600; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mode, .preset { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
+  .mode { text-transform: uppercase; font-weight: 600; }
+  .until { margin-top: 8px; font-size: 14px; color: var(--secondary-text-color); }
   .mode.heat { background: color-mix(in srgb, var(--lox-heat) 18%, transparent); }
   .mode.cool { background: color-mix(in srgb, var(--lox-cool) 18%, transparent); }
   .menu { display: grid; gap: 6px; margin-top: 8px; }
   .menu button { display: flex; align-items: center; gap: 10px; padding: 14px; text-align: left; }
   .menu button.current { outline: 2px solid var(--primary-color, #6fd34f); }
+  .menu button.current::after {
+    content: "Aktuell"; margin-left: auto; padding: 4px 8px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    background: color-mix(in srgb, var(--success-color, #43a047) 18%, transparent);
+    color: var(--success-color, #43a047);
+  }
+  .menu button.end { justify-content: center; }
   .setpoint { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 8px; }
   .setpoint button { height: 64px; font-size: 30px; }
   .target { font-size: 32px; min-width: 80px; text-align: center; }
@@ -61,8 +104,13 @@ const TEMPLATE = `
       <span class="int"></span>
       <span class="rest"><span class="deg">°</span><span class="dec"></span></span>
     </div>
-    <button class="mode"><ha-icon></ha-icon><span></span><ha-icon icon="mdi:chevron-right"></ha-icon></button>
-    <div class="menu" hidden></div>
+    <div class="buttons">
+      <button class="mode"><ha-icon></ha-icon><span></span><ha-icon icon="mdi:chevron-right"></ha-icon></button>
+      <button class="preset"><ha-icon></ha-icon><span></span><ha-icon icon="mdi:chevron-right"></ha-icon></button>
+    </div>
+    <div class="menu modes" hidden></div>
+    <div class="menu presets" hidden></div>
+    <div class="until" hidden></div>
     <div class="setpoint">
       <button class="minus" aria-label="Kälter">−</button>
       <div class="target"></div>
@@ -107,29 +155,63 @@ class LoxoneRaumregelung extends HTMLElement {
     this._el = {
       name: $(".name"), actual: $(".actual"), int: $(".int"), dec: $(".dec"),
       mode: $(".mode"), modeIcon: $(".mode ha-icon"), modeLabel: $(".mode span"),
-      menu: $(".menu"), setpoint: $(".setpoint"), target: $(".target"),
+      menu: $(".modes"), preset: $(".preset"), presetIcon: $(".preset ha-icon"),
+      presetLabel: $(".preset span"), presets: $(".presets"), until: $(".until"), setpoint: $(".setpoint"), target: $(".target"),
       minus: $(".minus"), plus: $(".plus"),
     };
 
+    // Immer nur eine Liste offen.
     this._el.mode.addEventListener("click", () => {
+      this._el.presets.hidden = true;
       this._el.menu.hidden = !this._el.menu.hidden;
+    });
+    this._el.preset.addEventListener("click", () => {
+      this._el.menu.hidden = true;
+      this._el.presets.hidden = !this._el.presets.hidden;
     });
     // Im Zeitplanbetrieb speichert der Miniserver damit die Komforttemperatur.
     this._el.minus.addEventListener("click", () => this._send("decreasetemperature/0.500000"));
     this._el.plus.addEventListener("click", () => this._send("increasetemperature/0.500000"));
 
     for (const mode of MENU) {
-      const button = document.createElement("button");
+      const { icon, label } = MODES[mode];
+      const button = this._addEntry(this._el.menu, icon, label, () => `setOperatingMode/${mode}`);
       button.dataset.mode = mode;
-      const icon = document.createElement("ha-icon");
-      icon.setAttribute("icon", MODES[mode].icon);
-      button.append(icon, MODES[mode].label);
-      button.addEventListener("click", () => {
-        this._el.menu.hidden = true;
-        this._send(`setOperatingMode/${mode}`);
-      });
-      this._el.menu.append(button);
     }
+
+    this._addEntry(this._el.presets, "mdi:calendar", "Nach Zeitplan", () => "stopOverride").dataset.preset = "schedule";
+    for (const { id, label, icon } of PRESETS) {
+      // Das abschließende NaN (= keine eigene Temperatur) sendet auch Loxone.
+      const button = this._addEntry(this._el.presets, icon, label, () => `override/${id}/${endOfToday()}/NaN`);
+      button.dataset.preset = id;
+    }
+    this._el.end = this._addEndButton();
+  }
+
+  _addEndButton() {
+    const button = document.createElement("button");
+    button.className = "end";
+    button.textContent = "Beenden";
+    button.hidden = true;
+    button.addEventListener("click", () => {
+      this._el.presets.hidden = true;
+      this._send("stopOverride");
+    });
+    this._el.presets.append(button);
+    return button;
+  }
+
+  _addEntry(menu, iconName, label, command) {
+    const button = document.createElement("button");
+    const icon = document.createElement("ha-icon");
+    icon.setAttribute("icon", iconName);
+    button.append(icon, label);
+    button.addEventListener("click", () => {
+      menu.hidden = true;
+      this._send(command());
+    });
+    menu.append(button);
+    return button;
   }
 
   _send(value) {
@@ -164,6 +246,28 @@ class LoxoneRaumregelung extends HTMLElement {
     for (const button of el.menu.children) {
       button.classList.toggle("current", Number(button.dataset.mode) === operating);
     }
+
+    const active = Number(attr.active_mode);
+    // is_overridden ist bei jedem overrideReason wahr, etwa auch bei "kein Heizen verfügbar".
+    // Selbst gewählt ist ein Modus nur mit laufendem Timer oder als (unbegrenzter) fixer Sollwert.
+    const overridden = available && (Boolean(attr.override_until) || active === 3 || active >= 256);
+    el.presetIcon.setAttribute("icon", overridden ? "mdi:calendar-remove-outline" : "mdi:calendar");
+    el.presetLabel.textContent = overridden ? presetLabel(active) : "Nach Zeitplan";
+    el.preset.disabled = !available;
+    if (!available) el.presets.hidden = true;
+    for (const button of el.presets.children) {
+      const current = overridden ? Number(button.dataset.preset) === active : button.dataset.preset === "schedule";
+      button.classList.toggle("current", current);
+    }
+    // "Beenden" steht wie in Loxone direkt unter dem laufenden Modus.
+    const running = overridden ? el.presets.querySelector(".current") : null;
+    if (running && running.nextElementSibling !== el.end) running.after(el.end);
+    el.end.hidden = !overridden;
+    // Fixer Sollwert und "Manuell" haben keinen eigenen Eintrag: Knopf ans Ende.
+    if (overridden && !running) el.presets.append(el.end);
+    const until = overridden ? formatUntil(attr.override_until, this._hass.locale?.language) : "";
+    el.until.textContent = until;
+    el.until.hidden = !until;
 
     // Wie in Loxone: bei "Aus" keine Solltemperatur.
     el.setpoint.hidden = !available || operating === -1;

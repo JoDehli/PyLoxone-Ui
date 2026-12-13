@@ -11,4 +11,6 @@ Dashboard-Karten im Loxone-Stil für [PyLoxone](https://github.com/JoDehli/PyLox
         type: custom:loxone-raumregelung
         entity: climate.intelligente_raumregelung
 
+Der zweite Knopf wählt den Temperaturmodus (bis heute 23:59) oder kehrt zum Zeitplan zurück.
+
 `−`/`+` verhalten sich wie in Loxone: Im Zeitplanbetrieb wird die Komforttemperatur dauerhaft gespeichert.
