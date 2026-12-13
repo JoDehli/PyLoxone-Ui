@@ -3,6 +3,7 @@ import { endTimeMethods } from "./end-time.js";
 import { CONTENT, STYLE } from "./styles.js";
 import { temperatureMethods } from "./temperatures.js";
 import { formatUntil } from "./time.js";
+import { ActivityLog } from "../shared/activity-log.js";
 import { LoxoneCard } from "../shared/card.js";
 import { format, isNumber } from "../shared/format.js";
 
@@ -49,6 +50,7 @@ export class LoxoneRaumregelung extends LoxoneCard {
     this._el.menu.hidden = true;
     this._el.presets.hidden = true;
     this._closePanels();
+    this._log.reset();
     this._update();
   }
 
@@ -67,6 +69,8 @@ export class LoxoneRaumregelung extends LoxoneCard {
       sensors: $(".sensors"), comfortToggle: $(".comfort-toggle"), comfort: $(".comfort"), historyBox: $(".history"),
     };
     this._changed = {};
+    this._log = new ActivityLog();
+    this._el.historyBox.after(this._log.element);
 
     // Immer nur eine Liste offen.
     this._el.mode.addEventListener("click", () => {
@@ -263,6 +267,8 @@ export class LoxoneRaumregelung extends LoxoneCard {
     if (el.comfortToggle.hidden) el.comfort.hidden = true;
     const listOpen = !el.menu.hidden || !el.presets.hidden || !el.comfort.hidden;
     el.historyBox.hidden = listOpen;
+    this._log.update(this._hass, this._config.entity, t);
+    this._log.element.hidden = listOpen || !available;
     el.setpoint.hidden = !available || operating === -1 || listOpen;
     // Bei Heizen und Kühlen zugleich liefert die Entity zwei Grenzen statt eines Sollwerts.
     const target = attr.temperature ?? (cooling ? attr.target_temp_high : attr.target_temp_low);

@@ -39,5 +39,9 @@
   "ecoCool": "Eco Kühlen",
   "frost": "Frostschutz",
   "heatProtect": "Hitzeschutz",
-  "offset": "Abweichung"
+  "offset": "Abweichung",
+  "activityLog": "Aktivitätsprotokoll",
+  "loading": "Wird geladen …",
+  "activityLogEmpty": "Keine Einträge",
+  "activityLogError": "Das Aktivitätsprotokoll konnte nicht geladen werden"
 }

@@ -39,5 +39,9 @@
   "ecoCool": "Eco chlazení",
   "frost": "Ochrana proti mrazu",
   "heatProtect": "Ochrana proti přehřátí",
-  "offset": "Odchylka"
+  "offset": "Odchylka",
+  "activityLog": "Protokol aktivit",
+  "loading": "Načítání …",
+  "activityLogEmpty": "Žádné záznamy",
+  "activityLogError": "Protokol aktivit se nepodařilo načíst"
 }

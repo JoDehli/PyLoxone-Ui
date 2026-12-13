@@ -39,5 +39,9 @@
   "ecoCool": "Eco cooling",
   "frost": "Frost protection",
   "heatProtect": "Heat protection",
-  "offset": "Offset"
+  "offset": "Offset",
+  "activityLog": "Activity log",
+  "loading": "Loading …",
+  "activityLogEmpty": "No entries",
+  "activityLogError": "The activity log could not be loaded"
 }

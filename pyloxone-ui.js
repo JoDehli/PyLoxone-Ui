@@ -42,7 +42,11 @@ var cs_default = {
   ecoCool: "Eco chlazení",
   frost: "Ochrana proti mrazu",
   heatProtect: "Ochrana proti přehřátí",
-  offset: "Odchylka"
+  offset: "Odchylka",
+  activityLog: "Protokol aktivit",
+  loading: "Načítání …",
+  activityLogEmpty: "Žádné záznamy",
+  activityLogError: "Protokol aktivit se nepodařilo načíst"
 };
 
 // src/translations/de.json
@@ -87,7 +91,11 @@ var de_default = {
   ecoCool: "Eco Kühlen",
   frost: "Frostschutz",
   heatProtect: "Hitzeschutz",
-  offset: "Abweichung"
+  offset: "Abweichung",
+  activityLog: "Aktivitätsprotokoll",
+  loading: "Wird geladen …",
+  activityLogEmpty: "Keine Einträge",
+  activityLogError: "Das Aktivitätsprotokoll konnte nicht geladen werden"
 };
 
 // src/translations/en.json
@@ -132,7 +140,11 @@ var en_default = {
   ecoCool: "Eco cooling",
   frost: "Frost protection",
   heatProtect: "Heat protection",
-  offset: "Offset"
+  offset: "Offset",
+  activityLog: "Activity log",
+  loading: "Loading …",
+  activityLogEmpty: "No entries",
+  activityLogError: "The activity log could not be loaded"
 };
 
 // src/translations/index.js
@@ -214,6 +226,15 @@ var BASE_STYLE = `
   }
   button:hover { filter: brightness(.95); }
   button:disabled { opacity: .4; cursor: default; }
+  .log { margin-top: 12px; }
+  .log[data-unsupported] { display: none; }
+  .log-toggle { width: 100%; padding: 10px; }
+  .log-list { display: grid; gap: 6px; margin-top: 8px; }
+  .log-day { margin-top: 6px; font-size: 13px; font-weight: 500; }
+  .log-entry { display: flex; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }
+  .log-time { flex: none; font-size: 12px; line-height: 1.6; color: var(--secondary-text-color); }
+  .log-body { min-width: 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+  .log-impact, .log-message { color: var(--secondary-text-color); }
   [hidden] { display: none !important; }
 `;
 
@@ -287,8 +308,8 @@ var LoxoneCard = class extends HTMLElement {
   // Setzt alle Texte mit data-t und data-aria in der Sprache von Home Assistant.
   _translate() {
     const t = texts(this._hass);
-    for (const node of this.shadowRoot.querySelectorAll("[data-t]")) node.textContent = t[node.dataset.t];
-    for (const node of this.shadowRoot.querySelectorAll("[data-aria]")) node.setAttribute("aria-label", t[node.dataset.aria]);
+    for (const node2 of this.shadowRoot.querySelectorAll("[data-t]")) node2.textContent = t[node2.dataset.t];
+    for (const node2 of this.shadowRoot.querySelectorAll("[data-aria]")) node2.setAttribute("aria-label", t[node2.dataset.aria]);
     return t;
   }
   // Attribute der Entity, ergänzt um gesendete, aber noch nicht bestätigte Werte.
@@ -815,6 +836,83 @@ var temperatureMethods = {
   }
 };
 
+// src/shared/activity-log.js
+var node = (tag, className, text) => {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text ?? "";
+  return element;
+};
+var ActivityLog = class {
+  constructor() {
+    this.element = node("div", "log");
+    this._toggle = node("button", "log-toggle");
+    this._toggle.append(textSpan("activityLog"));
+    this._toggle.setAttribute("aria-expanded", "false");
+    this._list = node("div", "log-list");
+    this._list.hidden = true;
+    this._toggle.addEventListener("click", () => this._list.hidden ? this._open() : this.reset());
+    this.element.append(this._toggle, this._list);
+    this._request = 0;
+  }
+  update(hass, entity, t) {
+    if (entity !== this._entity) this.reset();
+    this._hass = hass;
+    this._entity = entity;
+    this._texts = t;
+    this.element.toggleAttribute("data-unsupported", !hass.services?.loxone?.get_control_history);
+  }
+  // Zugeklappt; eine noch laufende Abfrage wird verworfen.
+  reset() {
+    this._request += 1;
+    this._list.hidden = true;
+    this._list.replaceChildren();
+    this._toggle.setAttribute("aria-expanded", "false");
+  }
+  // Bei jedem Öffnen neu geholt.
+  async _open() {
+    const request = ++this._request;
+    this._list.hidden = false;
+    this._toggle.setAttribute("aria-expanded", "true");
+    this._message("loading");
+    try {
+      const result = await this._hass.callService(
+        "loxone",
+        "get_control_history",
+        { device: this._entity },
+        void 0,
+        false,
+        true
+      );
+      if (request === this._request) this._render(result.response.entries);
+    } catch {
+      if (request === this._request) this._message("activityLogError");
+    }
+  }
+  _message(key) {
+    this._list.replaceChildren(node("div", "log-message", this._texts[key]));
+  }
+  // Neueste zuerst, nach Tagen gruppiert. Die Texte kommen in der Sprache des Miniservers.
+  _render(entries) {
+    if (!entries?.length) return this._message("activityLogEmpty");
+    const language = this._hass.locale?.language;
+    let day;
+    const nodes = [];
+    for (const entry of [...entries].reverse()) {
+      const date = new Date(entry.ts * 1e3);
+      const heading = date.toLocaleDateString(language, { day: "numeric", month: "long", year: "numeric" });
+      if (heading !== day) nodes.push(node("div", "log-day", day = heading));
+      const body = node("div", "log-body");
+      body.append(node("div", "log-what", entry.trigger ? `${entry.what} · ${entry.trigger}` : entry.what));
+      for (const impact of entry.impacts ?? []) body.append(node("div", "log-impact", impact));
+      const row = node("div", "log-entry");
+      row.append(node("time", "log-time", date.toLocaleTimeString(language)), body);
+      nodes.push(row);
+    }
+    this._list.replaceChildren(...nodes);
+  }
+};
+
 // src/room-controller/card.js
 var LoxoneRaumregelung = class extends LoxoneCard {
   static getConfigElement() {
@@ -854,6 +952,7 @@ var LoxoneRaumregelung = class extends LoxoneCard {
     this._el.menu.hidden = true;
     this._el.presets.hidden = true;
     this._closePanels();
+    this._log.reset();
     this._update();
   }
   _reported(key, actual, expected) {
@@ -886,6 +985,8 @@ var LoxoneRaumregelung = class extends LoxoneCard {
       historyBox: $(".history")
     };
     this._changed = {};
+    this._log = new ActivityLog();
+    this._el.historyBox.after(this._log.element);
     this._el.mode.addEventListener("click", () => {
       this._el.presets.hidden = true;
       this._sendTemperatures();
@@ -966,7 +1067,7 @@ var LoxoneRaumregelung = class extends LoxoneCard {
     if (!this._hass || !this._config) return;
     const el = this._el;
     const t = this._translate();
-    for (const node of this.shadowRoot.querySelectorAll(".menu button")) node.dataset.badge = t.current;
+    for (const node2 of this.shadowRoot.querySelectorAll(".menu button")) node2.dataset.badge = t.current;
     const state = this._hass.states[this._config.entity];
     const attr = this._attributes();
     const available = Boolean(state) && state.state !== "unavailable" && Boolean(attr.uuid);
@@ -1045,6 +1146,8 @@ var LoxoneRaumregelung = class extends LoxoneCard {
     if (el.comfortToggle.hidden) el.comfort.hidden = true;
     const listOpen = !el.menu.hidden || !el.presets.hidden || !el.comfort.hidden;
     el.historyBox.hidden = listOpen;
+    this._log.update(this._hass, this._config.entity, t);
+    this._log.element.hidden = listOpen || !available;
     el.setpoint.hidden = !available || operating === -1 || listOpen;
     const target = attr.temperature ?? (cooling ? attr.target_temp_high : attr.target_temp_low);
     el.target.textContent = `${format(target, language)}°`;

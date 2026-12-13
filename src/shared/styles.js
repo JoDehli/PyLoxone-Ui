@@ -37,5 +37,14 @@ export const BASE_STYLE = `
   }
   button:hover { filter: brightness(.95); }
   button:disabled { opacity: .4; cursor: default; }
+  .log { margin-top: 12px; }
+  .log[data-unsupported] { display: none; }
+  .log-toggle { width: 100%; padding: 10px; }
+  .log-list { display: grid; gap: 6px; margin-top: 8px; }
+  .log-day { margin-top: 6px; font-size: 13px; font-weight: 500; }
+  .log-entry { display: flex; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }
+  .log-time { flex: none; font-size: 12px; line-height: 1.6; color: var(--secondary-text-color); }
+  .log-body { min-width: 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+  .log-impact, .log-message { color: var(--secondary-text-color); }
   [hidden] { display: none !important; }
 `;

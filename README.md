@@ -74,6 +74,9 @@ status. Tap it to open the controls:
 - **Status:** heating, cooling, or paused because a window is open; humidity and CO₂ if the
   controller has these sensors.
 - **History:** the last 24 hours, using Home Assistant's history graph.
+- **Activity log:** what changed, when and by whom, as in the Loxone app. The texts come from the
+  Miniserver in its language and include user names; everyone who can use the card can see them.
+  This needs a PyLoxone version newer than 0.14.0; without it the button is hidden.
 - **Temperatures:** comfort, eco, frost and heat protection. This needs a PyLoxone version newer
   than 0.14.0; with older versions the section is hidden.
 
