@@ -18,6 +18,9 @@ const TEXTS = {
     colder: "Colder", warmer: "Warmer", close: "Close", until: "until",
     unknown: "Unknown", unavailable: "Unavailable",
     editorEntity: "Room controller", editorName: "Name (optional)",
+    editorHeat: "Sensor comfort temperature heating (optional)", editorCool: "Sensor comfort temperature cooling (optional)",
+    apply: "Change", in1h: "1 h", in3h: "3 h", tomorrow: "Tomorrow 06:00", humidity: "Humidity",
+    temperatures: "Comfort temperatures", comfortHeat: "Heating", comfortCool: "Cooling",
   },
   de: {
     auto: "Auto", heating: "Heizen", cooling: "Kühlen", off: "Aus",
@@ -28,6 +31,9 @@ const TEXTS = {
     colder: "Kälter", warmer: "Wärmer", close: "Schließen", until: "bis",
     unknown: "Unbekannt", unavailable: "Nicht verfügbar",
     editorEntity: "Raumregelung", editorName: "Name (optional)",
+    editorHeat: "Sensor Komforttemperatur Heizen (optional)", editorCool: "Sensor Komforttemperatur Kühlen (optional)",
+    apply: "Ändern", in1h: "1 Std", in3h: "3 Std", tomorrow: "Morgen 06:00", humidity: "Feuchte",
+    temperatures: "Komforttemperaturen", comfortHeat: "Heizen", comfortCool: "Kühlen",
   },
 };
 const texts = (hass) => TEXTS[(hass?.locale?.language ?? hass?.language)?.startsWith("de") ? "de" : "en"];
@@ -78,6 +84,35 @@ const toLoxoneTime = (input) => {
   if (input.endsWith("23:59")) time += 59000;
   return time > Date.now() ? Math.floor((time - LOXONE_EPOCH) / 1000) : null;
 };
+
+// Schnellwahl für das Feld "Ende".
+const QUICK = {
+  in1h: () => new Date(Date.now() + 3600000),
+  in3h: () => new Date(Date.now() + 3 * 3600000),
+  tomorrow: () => {
+    const end = new Date();
+    end.setDate(end.getDate() + 1);
+    end.setHours(6, 0, 0, 0);
+    return end;
+  },
+};
+
+const toIso = (loxoneTime) => new Date(LOXONE_EPOCH + loxoneTime * 1000).toISOString();
+
+// Komforttemperaturen: Sensor aus der Kartenkonfiguration und zugehöriger Befehl.
+const COMFORT = [
+  { key: "comfort_heat_entity", label: "comfortHeat", command: "setComfortTemperature" },
+  { key: "comfort_cool_entity", label: "comfortCool", command: "setComfortTemperatureCool" },
+];
+
+// Hat der Miniserver den erwarteten Wert gemeldet?
+const reported = (key, actual, expected) => {
+  if (expected === null) return actual == null || (key === "active_mode" && Number(actual) < 3);
+  if (key === "override_until") return Math.abs(new Date(actual) - new Date(expected)) <= 90000;
+  return actual != null && Number(actual) === Number(expected);
+};
+// So lange zeigt die Karte höchstens den erwarteten Wert, ohne dass er bestätigt wurde.
+const PENDING_MS = 8000;
 
 // Name des laufenden Modus aus dem Attribut "active_mode".
 const presetLabel = (active) => {
@@ -177,6 +212,16 @@ const STYLE = `
   .setpoint { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 8px; }
   .setpoint button { height: 64px; font-size: 30px; }
   .target { font-size: 32px; min-width: 80px; text-align: center; }
+  .end-time { display: grid; gap: 6px; }
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .menu .quick button { padding: 8px; font-size: 13px; }
+  .sensors { text-align: center; font-size: 13px; margin-top: 4px; color: var(--secondary-text-color); }
+  .comfort-toggle { width: 100%; margin-top: 8px; padding: 10px; }
+  .comfort { display: grid; gap: 6px; margin-top: 8px; }
+  .comfort-row { display: grid; grid-template-columns: 1fr 48px 72px 48px; align-items: center; gap: 8px; }
+  .comfort-row button { height: 44px; font-size: 24px; }
+  .comfort-row .value { text-align: center; font-size: 20px; }
+  .history { margin-top: 12px; --ha-card-box-shadow: none; --ha-card-border-width: 0; --ha-card-background: transparent; }
   [hidden] { display: none !important; }
 `;
 
@@ -192,6 +237,7 @@ const TEMPLATE = `
     <button class="close" data-aria="close">✕</button>
     <div class="name"></div>
     <div class="status" hidden></div>
+    <div class="sensors" hidden></div>
     <div class="actual">
       <span class="int"></span>
       <span class="rest"><span class="deg">°</span><span class="dec"></span></span>
@@ -208,6 +254,9 @@ const TEMPLATE = `
       <div class="target"></div>
       <button class="plus" data-aria="warmer">+</button>
     </div>
+    <button class="comfort-toggle" data-t="temperatures" hidden></button>
+    <div class="comfort" hidden></div>
+    <div class="history"></div>
   </dialog>
 `;
 
@@ -245,13 +294,20 @@ class LoxoneRaumregelung extends HTMLElement {
     if (!config.entity || !config.entity.startsWith("climate.")) {
       throw new Error("Please set a climate entity of a Loxone room controller");
     }
+    const previous = this._config?.entity;
     this._config = config;
     if (!this.shadowRoot) this._build();
+    if (previous && previous !== config.entity) {
+      this._pending = {};
+      this._history?.remove();
+      this._history = undefined;
+    }
     this._update();
   }
 
   set hass(hass) {
     this._hass = hass;
+    if (this._history) this._history.hass = hass;
     this._update();
   }
 
@@ -275,10 +331,16 @@ class LoxoneRaumregelung extends HTMLElement {
       presetLabel: $(".preset span"), presets: $(".presets"), until: $(".until"), setpoint: $(".setpoint"), target: $(".target"),
       minus: $(".minus"), plus: $(".plus"), dialog: $("dialog"),
       tileIcon: $(".tile .icon"), tileSymbol: $(".tile ha-icon"), title: $(".title"), state: $(".state"),
+      sensors: $(".sensors"), comfortToggle: $(".comfort-toggle"), comfort: $(".comfort"), historyBox: $(".history"),
     };
+    this._pending = {};
+    this._comfort = {};
 
     const dialog = this._el.dialog;
-    $(".tile").addEventListener("click", () => dialog.showModal());
+    $(".tile").addEventListener("click", () => {
+      dialog.showModal();
+      this._loadHistory();
+    });
     $(".close").addEventListener("click", () => dialog.close());
     // Ein Klick auf den abgedunkelten Hintergrund trifft den Dialog selbst.
     dialog.addEventListener("click", (event) => {
@@ -289,6 +351,8 @@ class LoxoneRaumregelung extends HTMLElement {
     });
     // Beim nächsten Öffnen beginnt die Ansicht wieder ohne aufgeklappte Listen.
     dialog.addEventListener("close", () => {
+      this._flushComfort();
+      this._el.comfort.hidden = true;
       this._el.menu.hidden = true;
       this._el.presets.hidden = true;
       this._closePanels();
@@ -298,11 +362,13 @@ class LoxoneRaumregelung extends HTMLElement {
     // Immer nur eine Liste offen.
     this._el.mode.addEventListener("click", () => {
       this._el.presets.hidden = true;
+      this._el.comfort.hidden = true;
       this._el.menu.hidden = !this._el.menu.hidden;
       this._update();
     });
     this._el.preset.addEventListener("click", () => {
       this._el.menu.hidden = true;
+      this._el.comfort.hidden = true;
       this._closePanels();
       this._el.presets.hidden = !this._el.presets.hidden;
       this._update();
@@ -310,15 +376,35 @@ class LoxoneRaumregelung extends HTMLElement {
     this._el.minus.addEventListener("click", () => this._step(-0.5));
     this._el.plus.addEventListener("click", () => this._step(0.5));
 
+    this._el.comfortToggle.addEventListener("click", () => {
+      if (!this._el.comfort.hidden) this._flushComfort();
+      this._el.menu.hidden = true;
+      this._el.presets.hidden = true;
+      this._closePanels();
+      this._el.comfort.hidden = !this._el.comfort.hidden;
+      this._update();
+    });
+    this._addComfortRows();
+
     for (const mode of MENU) {
       const { icon, label } = MODES[mode];
-      const button = this._addEntry(this._el.menu, icon, label, () => `setOperatingMode/${mode}`);
+      const button = this._addEntry(this._el.menu, icon, label, () => [
+        `setOperatingMode/${mode}`,
+        // Beim Verlassen einer manuellen Betriebsart endet auch deren Sollwert.
+        isManual(Number(this._attributes().operating_mode))
+          ? { operating_mode: mode, active_mode: null, override_until: null }
+          : { operating_mode: mode },
+      ]);
       button.dataset.mode = mode;
     }
 
     // Aus einer manuellen Betriebsart führt wie in Loxone "Auto" zurück, sonst stopOverride.
-    const schedule = () =>
-      isManual(Number(this._attributes().operating_mode)) ? "setOperatingMode/0" : "stopOverride";
+    const schedule = () => {
+      const ended = { active_mode: null, override_until: null };
+      return isManual(Number(this._attributes().operating_mode))
+        ? ["setOperatingMode/0", { operating_mode: 0, ...ended }]
+        : ["stopOverride", ended];
+    };
     this._addEntry(this._el.presets, "mdi:calendar", "schedule", schedule).dataset.preset = "schedule";
     this._panels = [];
     for (const preset of PRESETS) this._addPreset(preset);
@@ -337,26 +423,47 @@ class LoxoneRaumregelung extends HTMLElement {
     const panel = document.createElement("div");
     panel.className = "panel";
     panel.hidden = true;
-    panel.innerHTML = `${content}
-      <label class="row end-time"><span data-t="end"></span><input type="datetime-local" class="until-input"></label>
+    const quick = Object.keys(QUICK)
+      .map((key) => `<button data-quick="${key}" data-t="${key}"></button>`)
+      .join("");
+    panel.innerHTML = `<div class="extras" ${content ? "" : "hidden"}>${content}</div>
+      <div class="end-time">
+        <label class="row"><span data-t="end"></span><input type="datetime-local" class="until-input"></label>
+        <div class="quick">${quick}</div>
+      </div>
       <button class="start" data-t="start"></button>`;
     const input = panel.querySelector(".until-input");
+    const endTime = panel.querySelector(".end-time");
+    for (const button of panel.querySelectorAll("[data-quick]")) {
+      button.addEventListener("click", () => {
+        input.value = toInput(QUICK[button.dataset.quick]());
+        endTime.classList.remove("invalid");
+      });
+    }
 
     entry.addEventListener("click", () => {
-      // Der laufende Modus bietet wie in Loxone nur "Beenden".
-      if (entry.classList.contains("current")) return;
+      // Beim laufenden Modus lässt sich nur das Ende ändern (nicht bei "Unbegrenzt").
+      const change = entry.classList.contains("current");
+      const until = this._attributes().override_until;
+      if (change && !until) return;
       const open = panel.hidden;
       this._closePanels();
       if (!open) return;
-      input.value = endOfToday();
+      input.value = change ? toInput(new Date(until)) : endOfToday();
       input.min = toInput(new Date());
-      panel.querySelector(".end-time").classList.remove("invalid");
-      onOpen(panel);
+      endTime.classList.remove("invalid");
+      endTime.hidden = false;
+      panel.dataset.change = change ? "1" : "";
+      panel.querySelector(".extras").hidden = change || !content;
+      panel.querySelector(".start").dataset.t = change ? "apply" : "start";
+      if (!change) onOpen(panel);
       panel.hidden = false;
+      this._update();
     });
     panel.querySelector(".start").addEventListener("click", () => {
-      if (!onStart(panel, input.value)) {
-        panel.querySelector(".end-time").classList.add("invalid");
+      const ok = panel.dataset.change ? this._changeEnd(input.value) : onStart(panel, input.value);
+      if (!ok) {
+        endTime.classList.add("invalid");
         return;
       }
       this._el.presets.hidden = true;
@@ -369,6 +476,17 @@ class LoxoneRaumregelung extends HTMLElement {
     return { entry, panel };
   }
 
+  // Wie im Loxone-Webinterface: dieselbe Übersteuerung mit neuem Ende erneut starten.
+  _changeEnd(input) {
+    const until = toLoxoneTime(input);
+    if (until === null) return false;
+    const active = Number(this._attributes().active_mode);
+    // Beim fixen Sollwert steckt die Temperatur in der Kennung.
+    const temperature = active >= 256 ? (Math.floor(active / 256) / 10).toFixed(6) : "NaN";
+    this._send(`override/${active}/${until}/${temperature}`, { override_until: toIso(until) });
+    return true;
+  }
+
   _closePanels() {
     for (const panel of this._panels) panel.hidden = true;
   }
@@ -377,7 +495,9 @@ class LoxoneRaumregelung extends HTMLElement {
     this._addExpandable(id, icon, label, "", () => {}, (panel, value) => {
       const until = toLoxoneTime(value);
       // Das abschließende NaN (= keine eigene Temperatur) sendet auch Loxone.
-      if (until !== null) this._send(`override/${id}/${until}/NaN`);
+      if (until !== null) {
+        this._send(`override/${id}/${until}/NaN`, { active_mode: id, override_until: toIso(until) });
+      }
       return until !== null;
     });
   }
@@ -409,14 +529,18 @@ class LoxoneRaumregelung extends HTMLElement {
       if (panel.querySelector(".unlimited").checked) {
         // Unbegrenzt ist keine Übersteuerung, sondern die manuelle Betriebsart (0–2 wird 3–5).
         const temperature = value.toFixed(6);
-        this._send(`setOperatingMode/${(operating % 3) + 3}`)?.then(() =>
+        const manual = (operating % 3) + 3;
+        const expected = { operating_mode: manual, active_mode: 3, temperature: value, override_until: null };
+        this._send(`setOperatingMode/${manual}`, expected)?.then(() =>
           this._send(`setManualTemperature/${temperature}`)
         );
         return true;
       }
       const until = toLoxoneTime(input);
       if (until !== null) {
-        this._send(`override/${fixedSetpoint(value, operating)}/${until}/${value.toFixed(6)}`);
+        const code = fixedSetpoint(value, operating);
+        const expected = { active_mode: code, temperature: value, override_until: toIso(until) };
+        this._send(`override/${code}/${until}/${value.toFixed(6)}`, expected);
       }
       return until !== null;
     };
@@ -439,16 +563,102 @@ class LoxoneRaumregelung extends HTMLElement {
 
   _step(delta) {
     const attr = this._attributes();
-    if (isManual(Number(attr.operating_mode))) {
-      if (isNumber(attr.temperature)) this._send(`setManualTemperature/${(attr.temperature + delta).toFixed(6)}`);
-      return;
+    const operating = Number(attr.operating_mode);
+    // Bei Heizen und Kühlen zugleich gibt es zwei Grenzen statt eines Sollwerts.
+    let key = "temperature";
+    if (!isNumber(attr.temperature)) {
+      const cooling = [2, 5].includes(operating) || ([0, 3].includes(operating) && attr.hvac_action === "cooling");
+      key = cooling ? "target_temp_high" : "target_temp_low";
     }
-    // Im Zeitplanbetrieb speichert der Miniserver damit die Komforttemperatur.
-    this._send(`${delta > 0 ? "increase" : "decrease"}temperature/${Math.abs(delta).toFixed(6)}`);
+    const next = isNumber(attr[key]) ? attr[key] + delta : null;
+    const expected = next === null ? undefined : { [key]: next };
+    if (isManual(operating)) {
+      if (next !== null) this._send(`setManualTemperature/${next.toFixed(6)}`, expected);
+    } else {
+      // Im Zeitplanbetrieb speichert der Miniserver damit die Komforttemperatur.
+      this._send(`${delta > 0 ? "increase" : "decrease"}temperature/${Math.abs(delta).toFixed(6)}`, expected);
+    }
+    this._update();
   }
 
+  // Attribute der Entity, ergänzt um gesendete, aber noch nicht bestätigte Werte.
   _attributes() {
-    return this._hass.states[this._config.entity]?.attributes ?? {};
+    const attr = { ...(this._hass.states[this._config.entity]?.attributes ?? {}) };
+    for (const [key, { value, expires }] of Object.entries(this._pending)) {
+      if (Date.now() >= expires || reported(key, attr[key], value)) delete this._pending[key];
+      else attr[key] = value;
+    }
+    return attr;
+  }
+
+  _addComfortRows() {
+    this._comfortRows = COMFORT.map((comfort) => {
+      const row = document.createElement("div");
+      row.className = "comfort-row";
+      row.innerHTML = `<span data-t="${comfort.label}"></span>
+        <button class="down" data-aria="colder">−</button>
+        <div class="value"></div>
+        <button class="up" data-aria="warmer">+</button>`;
+      row.querySelector(".down").addEventListener("click", () => this._stepComfort(comfort, -0.5));
+      row.querySelector(".up").addEventListener("click", () => this._stepComfort(comfort, 0.5));
+      this._el.comfort.append(row);
+      return { ...comfort, row };
+    });
+  }
+
+  _comfortValue(key) {
+    const actual = parseFloat(this._hass.states[this._config[key]]?.state);
+    const pending = this._comfort[key];
+    if (!pending) return actual;
+    // Solange der Befehl noch nicht gesendet ist, gilt immer der eingestellte Wert.
+    if (!pending.timer && (actual === pending.value || Date.now() >= pending.expires)) {
+      delete this._comfort[key];
+      return actual;
+    }
+    return pending.value;
+  }
+
+  // Erst senden, wenn kurz nicht mehr getippt wurde (Loxone sendet beim Schließen).
+  _stepComfort({ key, command }, delta) {
+    const current = this._comfortValue(key);
+    if (!isNumber(current)) return;
+    clearTimeout(this._comfort[key]?.timer);
+    const attr = this._attributes();
+    const value = Math.min(attr.max_temp ?? 40, Math.max(attr.min_temp ?? 5, current + delta));
+    const pending = { value };
+    pending.send = () => {
+      clearTimeout(pending.timer);
+      pending.timer = undefined;
+      pending.expires = Date.now() + PENDING_MS;
+      this._send(`${command}/${value.toFixed(6)}`)?.catch(() => {
+        delete this._comfort[key];
+        this._update();
+      });
+      setTimeout(() => this._update(), PENDING_MS + 100);
+    };
+    pending.timer = setTimeout(pending.send, 1500);
+    this._comfort[key] = pending;
+    this._update();
+  }
+
+  _flushComfort() {
+    for (const pending of Object.values(this._comfort)) if (pending.timer) pending.send();
+  }
+
+  // Die Verlaufskarte von Home Assistant, erst beim ersten Öffnen erzeugt.
+  async _loadHistory() {
+    if (this._history || this._loadingHistory || !window.loadCardHelpers) return;
+    this._loadingHistory = true;
+    try {
+      const helpers = await window.loadCardHelpers();
+      const entity = this._config.entity;
+      const card = helpers.createCardElement({ type: "history-graph", entities: [{ entity }], hours_to_show: 24 });
+      card.hass = this._hass;
+      this._el.historyBox.append(card);
+      this._history = card;
+    } finally {
+      this._loadingHistory = false;
+    }
   }
 
   _addEndButton() {
@@ -458,7 +668,8 @@ class LoxoneRaumregelung extends HTMLElement {
     button.hidden = true;
     button.addEventListener("click", () => {
       this._el.presets.hidden = true;
-      this._send("stopOverride");
+      this._closePanels();
+      this._send("stopOverride", { active_mode: null, override_until: null });
       this._update();
     });
     this._el.presets.append(button);
@@ -472,17 +683,30 @@ class LoxoneRaumregelung extends HTMLElement {
     button.append(icon, textSpan(label));
     button.addEventListener("click", () => {
       menu.hidden = true;
-      this._send(command());
+      const [value, expected] = command();
+      this._send(value, expected);
       this._update();
     });
     menu.append(button);
     return button;
   }
 
-  _send(value) {
+  // expected: Attribute, die der Befehl ändern wird; sie werden sofort angezeigt.
+  _send(value, expected) {
     const uuid = this._attributes().uuid;
     if (!uuid) return;
-    return this._hass.callService("loxone", "event_websocket_command", { uuid, value });
+    for (const [key, next] of Object.entries(expected ?? {})) {
+      this._pending[key] = { value: next, expires: Date.now() + PENDING_MS };
+    }
+    const call = this._hass.callService("loxone", "event_websocket_command", { uuid, value });
+    if (expected) {
+      call?.catch(() => {
+        for (const key of Object.keys(expected)) delete this._pending[key];
+        this._update();
+      });
+      setTimeout(() => this._update(), PENDING_MS + 100);
+    }
+    return call;
   }
 
   _update() {
@@ -493,7 +717,7 @@ class LoxoneRaumregelung extends HTMLElement {
     for (const node of this.shadowRoot.querySelectorAll("[data-aria]")) node.setAttribute("aria-label", t[node.dataset.aria]);
     for (const node of this.shadowRoot.querySelectorAll(".menu button")) node.dataset.badge = t.current;
     const state = this._hass.states[this._config.entity];
-    const attr = state?.attributes ?? {};
+    const attr = this._attributes();
     const available = Boolean(state) && state.state !== "unavailable" && Boolean(attr.uuid);
     const operating = isNumber(Number(attr.operating_mode ?? NaN)) ? Number(attr.operating_mode) : null;
 
@@ -508,6 +732,13 @@ class LoxoneRaumregelung extends HTMLElement {
     const status = available ? t[statusKey(attr)] ?? "" : "";
     el.status.textContent = status;
     el.status.hidden = !status;
+
+    // Nur vorhanden, wenn ein passender Sensor an der Regelung hängt.
+    const sensors = [];
+    if (isNumber(attr.current_humidity)) sensors.push(`${t.humidity} ${Math.round(attr.current_humidity)} %`);
+    if (isNumber(attr.co2)) sensors.push(`CO₂ ${Math.round(attr.co2)} ppm`);
+    el.sensors.textContent = sensors.join(" · ");
+    el.sensors.hidden = !available || !sensors.length;
 
     const cooling = [2, 5].includes(operating) || ([0, 3].includes(operating) && attr.hvac_action === "cooling");
     const colour = !available || operating === null || operating === -1 ? "" : cooling ? "cool" : "heat";
@@ -542,23 +773,37 @@ class LoxoneRaumregelung extends HTMLElement {
       // Zeitlich begrenzte Modi gibt es in den manuellen Betriebsarten nicht.
       if (preset !== undefined && preset !== "schedule") button.disabled = manual && preset !== "fixed";
     }
+    // Endet die Übersteuerung, während ihr Ende geändert wird, schließt sich der Bereich.
+    for (const panel of this._panels) if (panel.dataset.change && !attr.override_until) panel.hidden = true;
     // Ein fixer Sollwert braucht eine Betriebsart: bei "Aus" nicht wählbar.
     el.fixedEntry.disabled = operating === -1;
     if (operating === -1) this._closePanels();
     // "Beenden" steht wie in Loxone direkt unter dem laufenden Modus.
     const running = overridden ? el.presets.querySelector(".current") : null;
-    if (running && running.nextElementSibling !== el.end) running.after(el.end);
+    // Der Bereich zum Ändern des Endes bleibt direkt am Eintrag, "Beenden" folgt darunter.
+    const anchor = running?.nextElementSibling?.classList.contains("panel") ? running.nextElementSibling : running;
+    if (anchor && anchor.nextElementSibling !== el.end) anchor.after(el.end);
     // Unbegrenzt hat wie in Loxone kein "Beenden", zurück geht es über "Nach Zeitplan".
     el.end.hidden = !overridden || manual;
     // "Manuell" hat keinen eigenen Eintrag: Knopf ans Ende.
     if (overridden && !running) el.presets.append(el.end);
     const until = overridden && !manual ? formatUntil(attr.override_until, language, t.until) : "";
     el.until.textContent = until;
-    el.until.hidden = !until || !el.menu.hidden || !el.presets.hidden;
+    el.until.hidden = !until || !el.menu.hidden || !el.presets.hidden || !el.comfort.hidden;
 
     // Wie in Loxone: bei "Aus" keine Solltemperatur.
     // Bei offener Liste ebenfalls ausblenden, damit nie zwei Temperaturen zugleich zu sehen sind.
-    const listOpen = !el.menu.hidden || !el.presets.hidden;
+    let comforts = 0;
+    for (const { key, row } of this._comfortRows) {
+      const value = this._comfortValue(key);
+      row.hidden = !isNumber(value);
+      if (!row.hidden) comforts += 1;
+      row.querySelector(".value").textContent = `${format(value, language)}°`;
+    }
+    el.comfortToggle.hidden = !available || !comforts;
+    if (el.comfortToggle.hidden) el.comfort.hidden = true;
+    const listOpen = !el.menu.hidden || !el.presets.hidden || !el.comfort.hidden;
+    el.historyBox.hidden = listOpen;
     el.setpoint.hidden = !available || operating === -1 || listOpen;
     // Bei Heizen und Kühlen zugleich liefert die Entity zwei Grenzen statt eines Sollwerts.
     const target = attr.temperature ?? (cooling ? attr.target_temp_high : attr.target_temp_low);
@@ -578,8 +823,13 @@ class LoxoneRaumregelung extends HTMLElement {
 const SCHEMA = [
   { name: "entity", required: true, selector: { entity: { domain: "climate", integration: "loxone" } } },
   { name: "name", selector: { text: {} } },
+  { name: "comfort_heat_entity", selector: { entity: { domain: "sensor" } } },
+  { name: "comfort_cool_entity", selector: { entity: { domain: "sensor" } } },
 ];
-const LABELS = { entity: "editorEntity", name: "editorName" };
+const LABELS = {
+  entity: "editorEntity", name: "editorName",
+  comfort_heat_entity: "editorHeat", comfort_cool_entity: "editorCool",
+};
 
 class LoxoneRaumregelungEditor extends HTMLElement {
   setConfig(config) {
