@@ -9,8 +9,8 @@ Home Assistant dashboard cards with a Loxone-like user experience, built for the
 Home Assistant theme.
 
 > [!NOTE]
-> This project is at an early stage. It contains one card, and the card's user interface is
-> currently **German only**.
+> This project is at an early stage and contains one card. Its user interface is available in
+> English and German, following your Home Assistant language.
 
 If you want to support my work on PyLoxone you can buy me a coffee:
 
@@ -32,7 +32,7 @@ The card sends its commands through PyLoxone's `loxone.event_websocket_command` 
 
 1. In Home Assistant open **Settings → Marketplace** and choose **Add from link**.
 2. Enter `https://github.com/JoDehli/PyLoxone-Ui` and add it, type **Dashboard**.
-3. Install **PyLoxone UI**, reload the browser and add the card **Loxone Raumregelung** to your
+3. Install **PyLoxone UI**, reload the browser and add the card **Loxone Room Controller** to your
    dashboard.
 
 On Home Assistant versions older than 2026.11, add the URL in HACS under
@@ -43,7 +43,7 @@ On Home Assistant versions older than 2026.11, add the URL in HACS under
 1. Copy `pyloxone-ui.js` to `/config/www/` in Home Assistant.
 2. Go to **Settings → Dashboards → ⋮ → Resources** and add `/local/pyloxone-ui.js` as a
    **JavaScript module**.
-3. Reload the page and add the card **Loxone Raumregelung** to your dashboard.
+3. Reload the page and add the card **Loxone Room Controller** to your dashboard.
 
 After updating the file, change the resource URL (for example to `/local/pyloxone-ui.js?v=2`)
 so that the browser loads the new version.

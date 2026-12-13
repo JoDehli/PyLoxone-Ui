@@ -7,24 +7,49 @@
 
 const CARD = "loxone-raumregelung";
 
+// Texte der Oberfläche. Deutsch, wenn Home Assistant auf Deutsch steht, sonst Englisch.
+const TEXTS = {
+  en: {
+    auto: "Auto", heating: "Heating", cooling: "Cooling", off: "Off",
+    comfort: "Comfort", eco: "Eco", protection: "Building protection",
+    fixed: "Fixed setpoint", manual: "Manual", overridden: "Overridden", schedule: "Schedule",
+    heats: "Heating now", cools: "Cooling now", preheats: "Preheating", paused: "Paused, window open",
+    current: "Current", end: "End", start: "Start", unlimited: "Unlimited", stop: "Stop",
+    colder: "Colder", warmer: "Warmer", close: "Close", until: "until",
+    unknown: "Unknown", unavailable: "Unavailable",
+    editorEntity: "Room controller", editorName: "Name (optional)",
+  },
+  de: {
+    auto: "Auto", heating: "Heizen", cooling: "Kühlen", off: "Aus",
+    comfort: "Komfort", eco: "Eco", protection: "Gebäudeschutz",
+    fixed: "Fixer Sollwert", manual: "Manuell", overridden: "Übersteuert", schedule: "Nach Zeitplan",
+    heats: "Heizt", cools: "Kühlt", preheats: "Heizt vor", paused: "Pausiert, Fenster offen",
+    current: "Aktuell", end: "Ende", start: "Start", unlimited: "Unbegrenzt", stop: "Beenden",
+    colder: "Kälter", warmer: "Wärmer", close: "Schließen", until: "bis",
+    unknown: "Unbekannt", unavailable: "Nicht verfügbar",
+    editorEntity: "Raumregelung", editorName: "Name (optional)",
+  },
+};
+const texts = (hass) => TEXTS[(hass?.locale?.language ?? hass?.language)?.startsWith("de") ? "de" : "en"];
+
 // Wert des Attributs "operating_mode" (= setOperatingMode/<n>)
 const MODES = {
-  "-1": { label: "Aus", icon: "mdi:home-off-outline" },
-  0: { label: "Auto", icon: "mdi:sun-snowflake-variant" },
-  1: { label: "Heizen", icon: "mdi:fire" },
-  2: { label: "Kühlen", icon: "mdi:snowflake" },
+  "-1": { label: "off", icon: "mdi:home-off-outline" },
+  0: { label: "auto", icon: "mdi:sun-snowflake-variant" },
+  1: { label: "heating", icon: "mdi:fire" },
+  2: { label: "cooling", icon: "mdi:snowflake" },
   // 3–5 sind die manuellen Betriebsarten ("Unbegrenzt"); Loxone beschriftet sie wie 0–2.
-  3: { label: "Auto", icon: "mdi:sun-snowflake-variant" },
-  4: { label: "Heizen", icon: "mdi:fire" },
-  5: { label: "Kühlen", icon: "mdi:snowflake" },
+  3: { label: "auto", icon: "mdi:sun-snowflake-variant" },
+  4: { label: "heating", icon: "mdi:fire" },
+  5: { label: "cooling", icon: "mdi:snowflake" },
 };
 const MENU = [0, 2, 1, -1]; // Reihenfolge wie in Loxone
 
 // Temperaturmodi: Die Nummern sind in Loxone fest vergeben (override/<n>).
 const PRESETS = [
-  { id: 1, label: "Komfort", icon: "mdi:thermometer" },
-  { id: 0, label: "Eco", icon: "mdi:leaf" },
-  { id: 2, label: "Gebäudeschutz", icon: "mdi:shield-outline" },
+  { id: 1, label: "comfort", icon: "mdi:thermometer" },
+  { id: 0, label: "eco", icon: "mdi:leaf" },
+  { id: 2, label: "protection", icon: "mdi:shield-outline" },
 ];
 
 // Loxone zählt Zeit in Sekunden seit dem 01.01.2009 UTC.
@@ -57,9 +82,9 @@ const toLoxoneTime = (input) => {
 // Name des laufenden Modus aus dem Attribut "active_mode".
 const presetLabel = (active) => {
   // Fixe Sollwerte stecken als Temperatur * 2560 + Kennung im selben Wert.
-  if (active >= 256 || active === 14 || active === 112) return "Fixer Sollwert";
-  if (active === 3) return "Manuell";
-  return PRESETS.find((preset) => preset.id === active)?.label ?? "Übersteuert";
+  if (active >= 256 || active === 14 || active === 112) return "fixed";
+  if (active === 3) return "manual";
+  return PRESETS.find((preset) => preset.id === active)?.label ?? "overridden";
 };
 
 // Kennung eines fixen Sollwerts wie im Loxone-Webinterface:
@@ -70,12 +95,12 @@ const fixedSetpoint = (temperature, operating) => {
   return Math.round(temperature * 10) * 256 + 16 + (heat ? 32 : 0) + (cool ? 64 : 0);
 };
 
-const formatUntil = (iso, locale) => {
+const formatUntil = (iso, locale, prefix) => {
   const until = new Date(iso ?? "");
   if (Number.isNaN(until.getTime())) return "";
   const time = until.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
-  if (until.toDateString() === new Date().toDateString()) return `bis ${time}`;
-  return `bis ${until.toLocaleDateString(locale, { day: "2-digit", month: "2-digit" })} ${time}`;
+  if (until.toDateString() === new Date().toDateString()) return `${prefix} ${time}`;
+  return `${prefix} ${until.toLocaleDateString(locale, { day: "2-digit", month: "2-digit" })} ${time}`;
 };
 
 // Alle Farben kommen aus dem aktiven Home-Assistant-Theme; der Wert nach dem Komma ist nur der Ersatz.
@@ -133,7 +158,7 @@ const STYLE = `
   .menu button { display: flex; align-items: center; gap: 10px; padding: 14px; text-align: left; }
   .menu button.current { outline: 2px solid var(--primary-color, #6fd34f); }
   .menu button.current::after {
-    content: "Aktuell"; margin-left: auto; padding: 4px 8px; border-radius: 6px;
+    content: attr(data-badge); margin-left: auto; padding: 4px 8px; border-radius: 6px;
     font-size: 12px; font-weight: 600; text-transform: uppercase;
     background: color-mix(in srgb, var(--success-color, #43a047) 18%, transparent);
     color: var(--success-color, #43a047);
@@ -164,7 +189,7 @@ const TEMPLATE = `
     </button>
   </ha-card>
   <dialog>
-    <button class="close" aria-label="Schließen">✕</button>
+    <button class="close" data-aria="close">✕</button>
     <div class="name"></div>
     <div class="status" hidden></div>
     <div class="actual">
@@ -179,9 +204,9 @@ const TEMPLATE = `
     <div class="menu presets" hidden></div>
     <div class="until" hidden></div>
     <div class="setpoint">
-      <button class="minus" aria-label="Kälter">−</button>
+      <button class="minus" data-aria="colder">−</button>
       <div class="target"></div>
-      <button class="plus" aria-label="Wärmer">+</button>
+      <button class="plus" data-aria="warmer">+</button>
     </div>
   </dialog>
 `;
@@ -194,9 +219,15 @@ const format = (value, language) =>
     : "–";
 
 // Was die Regelung gerade tut; bei "idle" wird nichts angezeigt.
-const ACTIONS = { heating: "Heizt", cooling: "Kühlt", preheating: "Heizt vor" };
-const statusText = (attr) =>
-  attr.preset_mode === "paused_door_window" ? "Pausiert, Fenster offen" : ACTIONS[attr.hvac_action] ?? "";
+const ACTIONS = { heating: "heats", cooling: "cools", preheating: "preheats" };
+const statusKey = (attr) =>
+  attr.preset_mode === "paused_door_window" ? "paused" : ACTIONS[attr.hvac_action];
+
+const textSpan = (key) => {
+  const span = document.createElement("span");
+  span.dataset.t = key;
+  return span;
+};
 
 class LoxoneRaumregelung extends HTMLElement {
   static getConfigElement() {
@@ -212,7 +243,7 @@ class LoxoneRaumregelung extends HTMLElement {
 
   setConfig(config) {
     if (!config.entity || !config.entity.startsWith("climate.")) {
-      throw new Error("Bitte eine climate-Entity der Loxone-Raumregelung angeben");
+      throw new Error("Please set a climate entity of a Loxone room controller");
     }
     this._config = config;
     if (!this.shadowRoot) this._build();
@@ -288,7 +319,7 @@ class LoxoneRaumregelung extends HTMLElement {
     // Aus einer manuellen Betriebsart führt wie in Loxone "Auto" zurück, sonst stopOverride.
     const schedule = () =>
       isManual(Number(this._attributes().operating_mode)) ? "setOperatingMode/0" : "stopOverride";
-    this._addEntry(this._el.presets, "mdi:calendar", "Nach Zeitplan", schedule).dataset.preset = "schedule";
+    this._addEntry(this._el.presets, "mdi:calendar", "schedule", schedule).dataset.preset = "schedule";
     this._panels = [];
     for (const preset of PRESETS) this._addPreset(preset);
     this._addFixedSetpoint();
@@ -301,14 +332,14 @@ class LoxoneRaumregelung extends HTMLElement {
     entry.dataset.preset = preset;
     const icon = document.createElement("ha-icon");
     icon.setAttribute("icon", iconName);
-    entry.append(icon, label);
+    entry.append(icon, textSpan(label));
 
     const panel = document.createElement("div");
     panel.className = "panel";
     panel.hidden = true;
     panel.innerHTML = `${content}
-      <label class="row end-time"><span>Ende</span><input type="datetime-local" class="until-input"></label>
-      <button class="start">Start</button>`;
+      <label class="row end-time"><span data-t="end"></span><input type="datetime-local" class="until-input"></label>
+      <button class="start" data-t="start"></button>`;
     const input = panel.querySelector(".until-input");
 
     entry.addEventListener("click", () => {
@@ -357,11 +388,11 @@ class LoxoneRaumregelung extends HTMLElement {
       (panel.querySelector(".target").textContent = `${format(value, this._hass.locale?.language)}°`);
     const content = `
       <div class="setpoint">
-        <button class="minus" aria-label="Kälter">−</button>
+        <button class="minus" data-aria="colder">−</button>
         <div class="target"></div>
-        <button class="plus" aria-label="Wärmer">+</button>
+        <button class="plus" data-aria="warmer">+</button>
       </div>
-      <label class="row"><span>Unbegrenzt</span><input type="checkbox" class="unlimited"></label>`;
+      <label class="row"><span data-t="unlimited"></span><input type="checkbox" class="unlimited"></label>`;
 
     const onOpen = (panel) => {
       const attr = this._attributes();
@@ -391,7 +422,7 @@ class LoxoneRaumregelung extends HTMLElement {
     };
 
     const { entry, panel } = this._addExpandable(
-      "fixed", "mdi:record-circle-outline", "Fixer Sollwert", content, onOpen, onStart
+      "fixed", "mdi:record-circle-outline", "fixed", content, onOpen, onStart
     );
     const change = (delta) => {
       const attr = this._attributes();
@@ -423,7 +454,7 @@ class LoxoneRaumregelung extends HTMLElement {
   _addEndButton() {
     const button = document.createElement("button");
     button.className = "end";
-    button.textContent = "Beenden";
+    button.dataset.t = "stop";
     button.hidden = true;
     button.addEventListener("click", () => {
       this._el.presets.hidden = true;
@@ -438,7 +469,7 @@ class LoxoneRaumregelung extends HTMLElement {
     const button = document.createElement("button");
     const icon = document.createElement("ha-icon");
     icon.setAttribute("icon", iconName);
-    button.append(icon, label);
+    button.append(icon, textSpan(label));
     button.addEventListener("click", () => {
       menu.hidden = true;
       this._send(command());
@@ -457,6 +488,10 @@ class LoxoneRaumregelung extends HTMLElement {
   _update() {
     if (!this._hass || !this._config) return;
     const el = this._el;
+    const t = texts(this._hass);
+    for (const node of this.shadowRoot.querySelectorAll("[data-t]")) node.textContent = t[node.dataset.t];
+    for (const node of this.shadowRoot.querySelectorAll("[data-aria]")) node.setAttribute("aria-label", t[node.dataset.aria]);
+    for (const node of this.shadowRoot.querySelectorAll(".menu button")) node.dataset.badge = t.current;
     const state = this._hass.states[this._config.entity];
     const attr = state?.attributes ?? {};
     const available = Boolean(state) && state.state !== "unavailable" && Boolean(attr.uuid);
@@ -470,7 +505,7 @@ class LoxoneRaumregelung extends HTMLElement {
     el.int.textContent = split < 0 ? actual : actual.slice(0, split);
     el.dec.textContent = split < 0 ? "" : actual.slice(split);
 
-    const status = available ? statusText(attr) : "";
+    const status = available ? t[statusKey(attr)] ?? "" : "";
     el.status.textContent = status;
     el.status.hidden = !status;
 
@@ -479,9 +514,9 @@ class LoxoneRaumregelung extends HTMLElement {
     el.actual.className = `actual ${colour}`;
     el.mode.className = `mode ${colour}`;
 
-    const mode = MODES[operating] ?? { label: available ? "Unbekannt" : "Nicht verfügbar", icon: "mdi:help" };
+    const mode = MODES[operating] ?? { label: available ? "unknown" : "unavailable", icon: "mdi:help" };
     el.modeIcon.setAttribute("icon", mode.icon);
-    el.modeLabel.textContent = mode.label;
+    el.modeLabel.textContent = t[mode.label];
     el.mode.disabled = !available;
     if (!available) el.menu.hidden = true;
     for (const button of el.menu.children) {
@@ -495,7 +530,7 @@ class LoxoneRaumregelung extends HTMLElement {
     const manual = available && isManual(operating);
     const overridden = manual || (available && (Boolean(attr.override_until) || active === 3 || active >= 256));
     el.presetIcon.setAttribute("icon", overridden ? "mdi:calendar-remove-outline" : "mdi:calendar");
-    el.presetLabel.textContent = manual ? "Fixer Sollwert" : overridden ? presetLabel(active) : "Nach Zeitplan";
+    el.presetLabel.textContent = t[manual ? "fixed" : overridden ? presetLabel(active) : "schedule"];
     el.preset.disabled = !available;
     if (!available) el.presets.hidden = true;
     for (const button of el.presets.children) {
@@ -517,7 +552,7 @@ class LoxoneRaumregelung extends HTMLElement {
     el.end.hidden = !overridden || manual;
     // "Manuell" hat keinen eigenen Eintrag: Knopf ans Ende.
     if (overridden && !running) el.presets.append(el.end);
-    const until = overridden && !manual ? formatUntil(attr.override_until, language) : "";
+    const until = overridden && !manual ? formatUntil(attr.override_until, language, t.until) : "";
     el.until.textContent = until;
     el.until.hidden = !until || !el.menu.hidden || !el.presets.hidden;
 
@@ -534,8 +569,8 @@ class LoxoneRaumregelung extends HTMLElement {
     el.title.textContent = el.name.textContent;
     // In der Kachel ersetzt der Status (falls vorhanden) den Temperaturmodus, damit er nicht abgeschnitten wird.
     el.state.textContent = available
-      ? `${actual}° · ${mode.label} · ${status || el.presetLabel.textContent}`
-      : mode.label;
+      ? `${actual}° · ${t[mode.label]} · ${status || el.presetLabel.textContent}`
+      : t[mode.label];
   }
 }
 
@@ -544,7 +579,7 @@ const SCHEMA = [
   { name: "entity", required: true, selector: { entity: { domain: "climate", integration: "loxone" } } },
   { name: "name", selector: { text: {} } },
 ];
-const LABELS = { entity: "Raumregelung", name: "Name (optional)" };
+const LABELS = { entity: "editorEntity", name: "editorName" };
 
 class LoxoneRaumregelungEditor extends HTMLElement {
   setConfig(config) {
@@ -561,7 +596,7 @@ class LoxoneRaumregelungEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (field) => LABELS[field.name];
+      this._form.computeLabel = (field) => texts(this._hass)[LABELS[field.name]];
       this._form.addEventListener("value-changed", (event) => {
         const config = event.detail.value;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
@@ -579,7 +614,7 @@ customElements.define(CARD, LoxoneRaumregelung);
 window.customCards = window.customCards || [];
 window.customCards.push({
   type: CARD,
-  name: "Loxone Raumregelung",
-  description: "Intelligente Raumregelung von PyLoxone im Loxone-Stil",
+  name: "Loxone Room Controller",
+  description: "Intelligent room controller of PyLoxone in Loxone style",
   preview: true,
 });
