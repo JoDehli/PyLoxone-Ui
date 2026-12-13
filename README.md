@@ -1,18 +1,89 @@
 # PyLoxone UI Elements
 
-Dashboard-Karten im Loxone-Stil für [PyLoxone](https://github.com/JoDehli/PyLoxone).
+[![PyLoxone installations](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=PyLoxone%20installations&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.loxone.total)](https://github.com/JoDehli/PyLoxone)
+[![Latest PyLoxone release](https://img.shields.io/github/v/release/JoDehli/PyLoxone?label=PyLoxone)](https://github.com/JoDehli/PyLoxone/releases/latest)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-## Raumregelung
+Home Assistant dashboard cards with a Loxone-like user experience, built for the
+[PyLoxone](https://github.com/JoDehli/PyLoxone) integration. The cards follow your active
+Home Assistant theme.
 
-1. `loxone-raumregelung.js` nach `/config/www/` in Home Assistant kopieren.
-2. Einstellungen → Dashboards → ⋮ → Ressourcen: `/local/loxone-raumregelung.js`, Typ "JavaScript-Modul".
-3. Seite neu laden und eine manuelle Karte anlegen:
+> [!NOTE]
+> This project is at an early stage. It contains one card, and the card's user interface is
+> currently **German only**.
 
-        type: custom:loxone-raumregelung
-        entity: climate.intelligente_raumregelung
+If you want to support my work on PyLoxone you can buy me a coffee:
 
-Der zweite Knopf wählt den Temperaturmodus oder einen fixen Sollwert mit wählbarer Endzeit (Vorschlag: heute 23:59), der fixe Sollwert auch "Unbegrenzt", oder kehrt zum Zeitplan zurück.
+<a href="https://www.buymeacoffee.com/JoDehli" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy Me A Coffee" height="41" width="174"></a>
 
-Im Dashboard ist die Karte eine kleine Kachel; die Bedienung öffnet sich beim Antippen.
+## Requirements
 
-`−`/`+` verhalten sich wie in Loxone: Im Zeitplanbetrieb wird die Komforttemperatur dauerhaft gespeichert.
+- [PyLoxone](https://github.com/JoDehli/PyLoxone) 0.14.0 or newer, set up and connected to your
+  Miniserver. See the [PyLoxone quick start](https://github.com/JoDehli/PyLoxone#quick-start).
+- For the room controller card: an *Intelligent Room Controller* (`IRoomControllerV2`), which
+  PyLoxone exposes as a `climate` entity.
+
+The card sends its commands through PyLoxone's `loxone.event_websocket_command` action, see
+[Advanced usage](https://jodehli.github.io/PyLoxone/advanced/).
+
+## Installation
+
+### Marketplace (HACS)
+
+1. In Home Assistant open **Settings → Marketplace** and choose **Add from link**.
+2. Enter `https://github.com/JoDehli/PyLoxone-Ui` and add it, type **Dashboard**.
+3. Install **PyLoxone UI**, reload the browser and add the card **Loxone Raumregelung** to your
+   dashboard.
+
+On Home Assistant versions older than 2026.11, add the URL in HACS under
+**⋮ → Custom repositories** instead.
+
+### Manual
+
+1. Copy `pyloxone-ui.js` to `/config/www/` in Home Assistant.
+2. Go to **Settings → Dashboards → ⋮ → Resources** and add `/local/pyloxone-ui.js` as a
+   **JavaScript module**.
+3. Reload the page and add the card **Loxone Raumregelung** to your dashboard.
+
+After updating the file, change the resource URL (for example to `/local/pyloxone-ui.js?v=2`)
+so that the browser loads the new version.
+
+## Room controller card
+
+Pick the room controller in the card editor, or use YAML:
+
+```yaml
+type: custom:loxone-raumregelung
+entity: climate.intelligente_raumregelung
+name: Living room # optional
+```
+
+On the dashboard the card is a compact tile showing the temperature, the operating mode and the
+status. Tap it to open the controls:
+
+- **Operating mode:** auto, heating and cooling, heating, cooling or off.
+- **Temperature mode:** comfort, eco or building protection until an end time of your choice
+  (default: today 23:59), or back to the schedule.
+- **Fixed setpoint:** until an end time, or unlimited.
+- **Status:** heating, cooling, or paused because a window is open.
+
+`−` and `+` behave as in Loxone: while the schedule is running, the new comfort temperature is
+saved permanently.
+
+Editing the schedule and the comfort, eco and protection temperatures is not supported yet.
+
+## Help and links
+
+- Problems and ideas for the cards: [issues of this repository](https://github.com/JoDehli/PyLoxone-Ui/issues)
+- Problems with entities or the connection: [PyLoxone issues](https://github.com/JoDehli/PyLoxone/issues)
+- [PyLoxone documentation](https://jodehli.github.io/PyLoxone/):
+  [supported devices](https://jodehli.github.io/PyLoxone/supported-devices/),
+  [setup and configuration](https://jodehli.github.io/PyLoxone/setup/)
+- [Loxone Structure File](https://www.loxone.com/wp-content/uploads/datasheets/StructureFile.pdf):
+  commands and states of each control
+
+## License
+
+[Apache License 2.0](LICENSE), like PyLoxone.
+
+This is a community project. It is not affiliated with or endorsed by Loxone.
