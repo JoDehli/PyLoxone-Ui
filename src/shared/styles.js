@@ -1,0 +1,41 @@
+// Kachel, Fenster und Knöpfe, die alle Karten teilen.
+// Alle Farben kommen aus dem aktiven Home-Assistant-Theme; der Wert nach dem Komma ist nur der Ersatz.
+export const BASE_STYLE = `
+  :host {
+    --lox-heat: var(--state-climate-heat-color, #ff7d32);
+    --lox-cool: var(--state-climate-cool-color, #3ba7ff);
+    --lox-tile: var(--secondary-background-color, #e8e8e8);
+  }
+  ha-card { display: block; height: 100%; color: var(--primary-text-color); }
+  .tile {
+    display: flex; align-items: center; gap: 10px; width: 100%; height: 100%; min-height: 56px;
+    padding: 10px; text-align: left; background: none; border-radius: inherit;
+  }
+  .tile .icon {
+    display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
+    color: var(--secondary-text-color); background: color-mix(in srgb, currentColor 18%, transparent);
+  }
+  .tile .icon.heat { color: var(--lox-heat); }
+  .tile .icon.cool { color: var(--lox-cool); }
+  .tile .text { display: grid; min-width: 0; line-height: 1.35; }
+  .tile .text span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .title { font-size: 14px; font-weight: 500; }
+  .state { font-size: 12px; color: var(--secondary-text-color); }
+  dialog {
+    box-sizing: border-box; width: min(420px, calc(100vw - 24px)); max-height: 90vh; overflow: auto;
+    padding: 16px; border: 0; border-radius: var(--ha-card-border-radius, 12px);
+    color: var(--primary-text-color);
+    background: var(--ha-card-background, var(--card-background-color, #fff));
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, .55); }
+  .close { float: right; width: 36px; height: 36px; font-size: 20px; border-radius: 50%; }
+  .heat { color: var(--lox-heat); }
+  .cool { color: var(--lox-cool); }
+  button {
+    font: inherit; color: inherit; border: 0; border-radius: 10px;
+    background: var(--lox-tile); cursor: pointer;
+  }
+  button:hover { filter: brightness(.95); }
+  button:disabled { opacity: .4; cursor: default; }
+  [hidden] { display: none !important; }
+`;

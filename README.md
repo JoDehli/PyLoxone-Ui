@@ -84,20 +84,30 @@ Editing the schedule is not supported yet.
 
 ## Development
 
-The sources are in `src/`. `pyloxone-ui.js` in the root is generated from them, so do not edit it.
-After a change run
+The sources are ES modules in `src/`:
+
+| Path | Content |
+|---|---|
+| `src/index.js` | imports the cards |
+| `src/shared/` | what every card uses: tile and dialog, sending commands, texts, editor |
+| `src/room-controller/` | the room controller card |
+| `src/translations/` | one JSON file per language |
+
+`pyloxone-ui.js` in the root is generated from them with [esbuild](https://esbuild.github.io/), so
+do not edit it. You need Node.js:
 
 ```sh
-python3 build.py
+npm ci
+npm run build   # or: npm run watch
 ```
 
-and commit the result; it needs nothing but Python.
+Commit the generated file together with your change.
 
 ### Translations
 
-Each language has its own file in `src/translations/`. To add one, copy `en.json` to the language
-code Home Assistant uses (for example `fr.json` or `pt-BR.json`), translate the values and run
-`python3 build.py`. Missing texts are shown in English.
+To add a language, copy `src/translations/en.json` to the language code Home Assistant uses (for
+example `fr.json` or `pt-BR.json`), translate the values, list the file in
+`src/translations/index.js` and run `npm run build`. Missing texts are shown in English.
 
 ## Help and links
 
