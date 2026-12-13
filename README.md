@@ -50,6 +50,11 @@ so that the browser loads the new version.
 
 ## Room controller card
 
+<p>
+  <img src="images/room-controller.png" alt="Room controller card: actual temperature, operating mode and target temperature" width="380">
+  <img src="images/room-controller-modes.png" alt="Room controller card with the list of temperature modes" width="380">
+</p>
+
 Pick the room controller in the card editor, or use YAML:
 
 ```yaml
