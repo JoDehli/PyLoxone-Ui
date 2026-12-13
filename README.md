@@ -10,7 +10,7 @@ Home Assistant theme.
 
 > [!NOTE]
 > This project is at an early stage and contains one card. Its user interface is available in
-> English and German, following your Home Assistant language.
+> English, German and Czech, following your Home Assistant language.
 
 If you want to support my work on PyLoxone you can buy me a coffee:
 
@@ -81,6 +81,23 @@ status. Tap it to open the controls:
 saved permanently.
 
 Editing the schedule is not supported yet.
+
+## Development
+
+The sources are in `src/`. `pyloxone-ui.js` in the root is generated from them, so do not edit it.
+After a change run
+
+```sh
+python3 build.py
+```
+
+and commit the result; it needs nothing but Python.
+
+### Translations
+
+Each language has its own file in `src/translations/`. To add one, copy `en.json` to the language
+code Home Assistant uses (for example `fr.json` or `pt-BR.json`), translate the values and run
+`python3 build.py`. Missing texts are shown in English.
 
 ## Help and links
 

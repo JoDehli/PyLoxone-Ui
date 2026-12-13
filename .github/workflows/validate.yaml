@@ -17,3 +17,12 @@ jobs:
         uses: hacs/action@main
         with:
           category: plugin
+
+  build-up-to-date:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that pyloxone-ui.js matches src/
+        run: python3 build.py --check
