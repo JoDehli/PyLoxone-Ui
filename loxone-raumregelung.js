@@ -44,6 +44,14 @@ const presetLabel = (active) => {
   return PRESETS.find((preset) => preset.id === active)?.label ?? "Übersteuert";
 };
 
+// Kennung eines fixen Sollwerts wie im Loxone-Webinterface:
+// Temperatur * 10 * 256 + 16 (fixer Sollwert) + 32 (Heizen) + 64 (Kühlen).
+const fixedSetpoint = (temperature, operating) => {
+  const heat = ![2, 5].includes(operating);
+  const cool = ![1, 4].includes(operating);
+  return Math.round(temperature * 10) * 256 + 16 + (heat ? 32 : 0) + (cool ? 64 : 0);
+};
+
 const formatUntil = (iso, locale) => {
   const until = new Date(iso ?? "");
   if (Number.isNaN(until.getTime())) return "";
@@ -90,6 +98,9 @@ const STYLE = `
     color: var(--success-color, #43a047);
   }
   .menu button.end { justify-content: center; }
+  .fixed { display: grid; gap: 6px; }
+  .fixed .setpoint { margin-top: 0; }
+  .menu .fixed button { justify-content: center; }
   .setpoint { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 8px; }
   .setpoint button { height: 64px; font-size: 30px; }
   .target { font-size: 32px; min-width: 80px; text-align: center; }
@@ -164,10 +175,13 @@ class LoxoneRaumregelung extends HTMLElement {
     this._el.mode.addEventListener("click", () => {
       this._el.presets.hidden = true;
       this._el.menu.hidden = !this._el.menu.hidden;
+      this._update();
     });
     this._el.preset.addEventListener("click", () => {
       this._el.menu.hidden = true;
+      this._el.fixedPanel.hidden = true;
       this._el.presets.hidden = !this._el.presets.hidden;
+      this._update();
     });
     // Im Zeitplanbetrieb speichert der Miniserver damit die Komforttemperatur.
     this._el.minus.addEventListener("click", () => this._send("decreasetemperature/0.500000"));
@@ -185,7 +199,63 @@ class LoxoneRaumregelung extends HTMLElement {
       const button = this._addEntry(this._el.presets, icon, label, () => `override/${id}/${endOfToday()}/NaN`);
       button.dataset.preset = id;
     }
+    this._addFixedSetpoint();
     this._el.end = this._addEndButton();
+  }
+
+  _addFixedSetpoint() {
+    const entry = document.createElement("button");
+    entry.dataset.preset = "fixed";
+    const icon = document.createElement("ha-icon");
+    icon.setAttribute("icon", "mdi:record-circle-outline");
+    entry.append(icon, "Fixer Sollwert");
+
+    const panel = document.createElement("div");
+    panel.className = "fixed";
+    panel.hidden = true;
+    panel.innerHTML = `
+      <div class="setpoint">
+        <button class="minus" aria-label="Kälter">−</button>
+        <div class="target"></div>
+        <button class="plus" aria-label="Wärmer">+</button>
+      </div>
+      <button class="start">Start (bis 23:59)</button>`;
+
+    const output = panel.querySelector(".target");
+    let value;
+    const show = () => (output.textContent = `${format(value)}°`);
+    const change = (delta) => {
+      const attr = this._attributes();
+      value = Math.min(attr.max_temp ?? 40, Math.max(attr.min_temp ?? 5, value + delta));
+      show();
+    };
+
+    entry.addEventListener("click", () => {
+      if (entry.classList.contains("current")) return;
+      const attr = this._attributes();
+      // Vorschlag: aktueller Sollwert, auf 0,5° gerundet.
+      const start = attr.temperature ?? attr.target_temp_low ?? attr.current_temperature ?? 22;
+      value = Math.round(start * 2) / 2;
+      show();
+      panel.hidden = !panel.hidden;
+    });
+    panel.querySelector(".minus").addEventListener("click", () => change(-0.5));
+    panel.querySelector(".plus").addEventListener("click", () => change(0.5));
+    panel.querySelector(".start").addEventListener("click", () => {
+      const mode = fixedSetpoint(value, Number(this._attributes().operating_mode));
+      this._el.presets.hidden = true;
+      panel.hidden = true;
+      this._update();
+      this._send(`override/${mode}/${endOfToday()}/${value.toFixed(6)}`);
+    });
+
+    this._el.presets.append(entry, panel);
+    this._el.fixedEntry = entry;
+    this._el.fixedPanel = panel;
+  }
+
+  _attributes() {
+    return this._hass.states[this._config.entity]?.attributes ?? {};
   }
 
   _addEndButton() {
@@ -196,6 +266,7 @@ class LoxoneRaumregelung extends HTMLElement {
     button.addEventListener("click", () => {
       this._el.presets.hidden = true;
       this._send("stopOverride");
+      this._update();
     });
     this._el.presets.append(button);
     return button;
@@ -209,13 +280,14 @@ class LoxoneRaumregelung extends HTMLElement {
     button.addEventListener("click", () => {
       menu.hidden = true;
       this._send(command());
+      this._update();
     });
     menu.append(button);
     return button;
   }
 
   _send(value) {
-    const uuid = this._hass.states[this._config.entity]?.attributes.uuid;
+    const uuid = this._attributes().uuid;
     if (!uuid) return;
     this._hass.callService("loxone", "event_websocket_command", { uuid, value });
   }
@@ -256,21 +328,28 @@ class LoxoneRaumregelung extends HTMLElement {
     el.preset.disabled = !available;
     if (!available) el.presets.hidden = true;
     for (const button of el.presets.children) {
-      const current = overridden ? Number(button.dataset.preset) === active : button.dataset.preset === "schedule";
+      const { preset } = button.dataset;
+      let current = preset === "schedule";
+      if (overridden) current = preset === "fixed" ? active >= 256 : Number(preset) === active;
       button.classList.toggle("current", current);
     }
+    // Ein fixer Sollwert braucht eine Betriebsart: bei "Aus" nicht wählbar.
+    el.fixedEntry.disabled = operating === -1;
+    if (operating === -1) el.fixedPanel.hidden = true;
     // "Beenden" steht wie in Loxone direkt unter dem laufenden Modus.
     const running = overridden ? el.presets.querySelector(".current") : null;
     if (running && running.nextElementSibling !== el.end) running.after(el.end);
     el.end.hidden = !overridden;
-    // Fixer Sollwert und "Manuell" haben keinen eigenen Eintrag: Knopf ans Ende.
+    // "Manuell" hat keinen eigenen Eintrag: Knopf ans Ende.
     if (overridden && !running) el.presets.append(el.end);
     const until = overridden ? formatUntil(attr.override_until, this._hass.locale?.language) : "";
     el.until.textContent = until;
-    el.until.hidden = !until;
+    el.until.hidden = !until || !el.menu.hidden || !el.presets.hidden;
 
     // Wie in Loxone: bei "Aus" keine Solltemperatur.
-    el.setpoint.hidden = !available || operating === -1;
+    // Bei offener Liste ebenfalls ausblenden, damit nie zwei Temperaturen zugleich zu sehen sind.
+    const listOpen = !el.menu.hidden || !el.presets.hidden;
+    el.setpoint.hidden = !available || operating === -1 || listOpen;
     // Bei Heizen und Kühlen zugleich liefert die Entity zwei Grenzen statt eines Sollwerts.
     const target = attr.temperature ?? (cooling ? attr.target_temp_high : attr.target_temp_low);
     el.target.textContent = `${format(target)}°`;
