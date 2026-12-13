@@ -18,9 +18,9 @@ const TEXTS = {
     colder: "Colder", warmer: "Warmer", close: "Close", until: "until",
     unknown: "Unknown", unavailable: "Unavailable",
     editorEntity: "Room controller", editorName: "Name (optional)",
-    editorHeat: "Sensor comfort temperature heating (optional)", editorCool: "Sensor comfort temperature cooling (optional)",
     apply: "Change", in1h: "1 h", in3h: "3 h", tomorrow: "Tomorrow 06:00", humidity: "Humidity",
-    temperatures: "Comfort temperatures", comfortHeat: "Heating", comfortCool: "Cooling",
+    temperatures: "Temperatures", comfortHeat: "Comfort heating", comfortCool: "Comfort cooling",
+    ecoHeat: "Eco heating", ecoCool: "Eco cooling", frost: "Frost protection", heatProtect: "Heat protection",
   },
   de: {
     auto: "Auto", heating: "Heizen", cooling: "Kühlen", off: "Aus",
@@ -31,9 +31,9 @@ const TEXTS = {
     colder: "Kälter", warmer: "Wärmer", close: "Schließen", until: "bis",
     unknown: "Unbekannt", unavailable: "Nicht verfügbar",
     editorEntity: "Raumregelung", editorName: "Name (optional)",
-    editorHeat: "Sensor Komforttemperatur Heizen (optional)", editorCool: "Sensor Komforttemperatur Kühlen (optional)",
     apply: "Ändern", in1h: "1 Std", in3h: "3 Std", tomorrow: "Morgen 06:00", humidity: "Feuchte",
-    temperatures: "Komforttemperaturen", comfortHeat: "Heizen", comfortCool: "Kühlen",
+    temperatures: "Temperaturen", comfortHeat: "Komfort Heizen", comfortCool: "Komfort Kühlen",
+    ecoHeat: "Eco Heizen", ecoCool: "Eco Kühlen", frost: "Frostschutz", heatProtect: "Hitzeschutz",
   },
 };
 const texts = (hass) => TEXTS[(hass?.locale?.language ?? hass?.language)?.startsWith("de") ? "de" : "en"];
@@ -99,10 +99,15 @@ const QUICK = {
 
 const toIso = (loxoneTime) => new Date(LOXONE_EPOCH + loxoneTime * 1000).toISOString();
 
-// Komforttemperaturen: Sensor aus der Kartenkonfiguration und zugehöriger Befehl.
-const COMFORT = [
-  { key: "comfort_heat_entity", label: "comfortHeat", command: "setComfortTemperature" },
-  { key: "comfort_cool_entity", label: "comfortCool", command: "setComfortTemperatureCool" },
+// Einstellbare Temperaturen: Attribut der Entity und zugehöriger Befehl. Eco wird in Loxone als
+// Abweichung von der Komforttemperatur ("base") gespeichert, angezeigt wird die Temperatur selbst.
+const TEMPERATURES = [
+  { attribute: "comfort_temperature", label: "comfortHeat", command: "setComfortTemperature" },
+  { attribute: "comfort_temperature_cool", label: "comfortCool", command: "setComfortTemperatureCool" },
+  { attribute: "absent_min_offset", label: "ecoHeat", command: "setAbsentMinTemperature", base: "comfort_temperature", sign: -1 },
+  { attribute: "absent_max_offset", label: "ecoCool", command: "setAbsentMaxTemperature", base: "comfort_temperature_cool", sign: 1 },
+  { attribute: "frost_protect_temperature", label: "frost", command: "setecoplusmintemperature" },
+  { attribute: "heat_protect_temperature", label: "heatProtect", command: "setecoplusmaxtemperature" },
 ];
 
 // Hat der Miniserver den erwarteten Wert gemeldet?
@@ -334,7 +339,7 @@ class LoxoneRaumregelung extends HTMLElement {
       sensors: $(".sensors"), comfortToggle: $(".comfort-toggle"), comfort: $(".comfort"), historyBox: $(".history"),
     };
     this._pending = {};
-    this._comfort = {};
+    this._changed = {};
 
     const dialog = this._el.dialog;
     $(".tile").addEventListener("click", () => {
@@ -351,7 +356,7 @@ class LoxoneRaumregelung extends HTMLElement {
     });
     // Beim nächsten Öffnen beginnt die Ansicht wieder ohne aufgeklappte Listen.
     dialog.addEventListener("close", () => {
-      this._flushComfort();
+      this._flushTemperatures();
       this._el.comfort.hidden = true;
       this._el.menu.hidden = true;
       this._el.presets.hidden = true;
@@ -377,14 +382,14 @@ class LoxoneRaumregelung extends HTMLElement {
     this._el.plus.addEventListener("click", () => this._step(0.5));
 
     this._el.comfortToggle.addEventListener("click", () => {
-      if (!this._el.comfort.hidden) this._flushComfort();
+      if (!this._el.comfort.hidden) this._flushTemperatures();
       this._el.menu.hidden = true;
       this._el.presets.hidden = true;
       this._closePanels();
       this._el.comfort.hidden = !this._el.comfort.hidden;
       this._update();
     });
-    this._addComfortRows();
+    this._addTemperatureRows();
 
     for (const mode of MENU) {
       const { icon, label } = MODES[mode];
@@ -591,58 +596,66 @@ class LoxoneRaumregelung extends HTMLElement {
     return attr;
   }
 
-  _addComfortRows() {
-    this._comfortRows = COMFORT.map((comfort) => {
+  _addTemperatureRows() {
+    this._temperatureRows = TEMPERATURES.map((setting) => {
       const row = document.createElement("div");
       row.className = "comfort-row";
-      row.innerHTML = `<span data-t="${comfort.label}"></span>
+      row.innerHTML = `<span data-t="${setting.label}"></span>
         <button class="down" data-aria="colder">−</button>
         <div class="value"></div>
         <button class="up" data-aria="warmer">+</button>`;
-      row.querySelector(".down").addEventListener("click", () => this._stepComfort(comfort, -0.5));
-      row.querySelector(".up").addEventListener("click", () => this._stepComfort(comfort, 0.5));
+      row.querySelector(".down").addEventListener("click", () => this._stepTemperature(setting, -0.5));
+      row.querySelector(".up").addEventListener("click", () => this._stepTemperature(setting, 0.5));
       this._el.comfort.append(row);
-      return { ...comfort, row };
+      return { ...setting, row };
     });
   }
 
-  _comfortValue(key) {
-    const actual = parseFloat(this._hass.states[this._config[key]]?.state);
-    const pending = this._comfort[key];
+  // Gespeicherter Wert (bei Eco die Abweichung), oder NaN, wenn PyLoxone ihn nicht liefert.
+  _setting(attribute) {
+    const actual = this._attributes()[attribute];
+    const pending = this._changed[attribute];
+    if (!isNumber(actual)) return NaN;
     if (!pending) return actual;
     // Solange der Befehl noch nicht gesendet ist, gilt immer der eingestellte Wert.
     if (!pending.timer && (actual === pending.value || Date.now() >= pending.expires)) {
-      delete this._comfort[key];
+      delete this._changed[attribute];
       return actual;
     }
     return pending.value;
   }
 
+  // Angezeigte Temperatur.
+  _temperature({ attribute, base, sign }) {
+    const value = this._setting(attribute);
+    return base ? this._setting(base) + sign * value : value;
+  }
+
   // Erst senden, wenn kurz nicht mehr getippt wurde (Loxone sendet beim Schließen).
-  _stepComfort({ key, command }, delta) {
-    const current = this._comfortValue(key);
+  _stepTemperature({ attribute, command, sign }, delta) {
+    const current = this._setting(attribute);
     if (!isNumber(current)) return;
-    clearTimeout(this._comfort[key]?.timer);
-    const attr = this._attributes();
-    const value = Math.min(attr.max_temp ?? 40, Math.max(attr.min_temp ?? 5, current + delta));
+    clearTimeout(this._changed[attribute]?.timer);
+    // Eine Abweichung wird nie negativ.
+    const value = sign ? Math.max(0, current + sign * delta) : current + delta;
     const pending = { value };
     pending.send = () => {
       clearTimeout(pending.timer);
       pending.timer = undefined;
       pending.expires = Date.now() + PENDING_MS;
       this._send(`${command}/${value.toFixed(6)}`)?.catch(() => {
-        delete this._comfort[key];
+        delete this._changed[attribute];
         this._update();
       });
       setTimeout(() => this._update(), PENDING_MS + 100);
     };
     pending.timer = setTimeout(pending.send, 1500);
-    this._comfort[key] = pending;
+    this._changed[attribute] = pending;
     this._update();
   }
 
-  _flushComfort() {
-    for (const pending of Object.values(this._comfort)) if (pending.timer) pending.send();
+  _flushTemperatures() {
+    for (const pending of Object.values(this._changed)) if (pending.timer) pending.send();
   }
 
   // Die Verlaufskarte von Home Assistant, erst beim ersten Öffnen erzeugt.
@@ -793,14 +806,15 @@ class LoxoneRaumregelung extends HTMLElement {
 
     // Wie in Loxone: bei "Aus" keine Solltemperatur.
     // Bei offener Liste ebenfalls ausblenden, damit nie zwei Temperaturen zugleich zu sehen sind.
-    let comforts = 0;
-    for (const { key, row } of this._comfortRows) {
-      const value = this._comfortValue(key);
-      row.hidden = !isNumber(value);
-      if (!row.hidden) comforts += 1;
-      row.querySelector(".value").textContent = `${format(value, language)}°`;
+    // Zeilen ohne Attribut (ältere PyLoxone-Version) bleiben ausgeblendet.
+    let shown = 0;
+    for (const setting of this._temperatureRows) {
+      const value = this._temperature(setting);
+      setting.row.hidden = !isNumber(value);
+      if (!setting.row.hidden) shown += 1;
+      setting.row.querySelector(".value").textContent = `${format(value, language)}°`;
     }
-    el.comfortToggle.hidden = !available || !comforts;
+    el.comfortToggle.hidden = !available || !shown;
     if (el.comfortToggle.hidden) el.comfort.hidden = true;
     const listOpen = !el.menu.hidden || !el.presets.hidden || !el.comfort.hidden;
     el.historyBox.hidden = listOpen;
@@ -823,13 +837,8 @@ class LoxoneRaumregelung extends HTMLElement {
 const SCHEMA = [
   { name: "entity", required: true, selector: { entity: { domain: "climate", integration: "loxone" } } },
   { name: "name", selector: { text: {} } },
-  { name: "comfort_heat_entity", selector: { entity: { domain: "sensor" } } },
-  { name: "comfort_cool_entity", selector: { entity: { domain: "sensor" } } },
 ];
-const LABELS = {
-  entity: "editorEntity", name: "editorName",
-  comfort_heat_entity: "editorHeat", comfort_cool_entity: "editorCool",
-};
+const LABELS = { entity: "editorEntity", name: "editorName" };
 
 class LoxoneRaumregelungEditor extends HTMLElement {
   setConfig(config) {

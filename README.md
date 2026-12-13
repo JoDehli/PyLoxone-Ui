@@ -61,9 +61,6 @@ Pick the room controller in the card editor, or use YAML:
 type: custom:loxone-raumregelung
 entity: climate.intelligente_raumregelung
 name: Living room # optional
-# optional, the sensors PyLoxone creates for the comfort temperatures
-comfort_heat_entity: sensor.living_room_comfort_temperature
-comfort_cool_entity: sensor.living_room_comfort_temperature_cool
 ```
 
 On the dashboard the card is a compact tile showing the temperature, the operating mode and the
@@ -77,12 +74,13 @@ status. Tap it to open the controls:
 - **Status:** heating, cooling, or paused because a window is open; humidity and CO₂ if the
   controller has these sensors.
 - **History:** the last 24 hours, using Home Assistant's history graph.
-- **Comfort temperatures:** change them if you set the two sensors (see below).
+- **Temperatures:** comfort, eco, frost and heat protection. This needs a PyLoxone version newer
+  than 0.14.0; with older versions the section is hidden.
 
 `−` and `+` behave as in Loxone: while the schedule is running, the new comfort temperature is
 saved permanently.
 
-Editing the schedule and the eco and protection temperatures is not supported yet.
+Editing the schedule is not supported yet.
 
 ## Help and links
 
