@@ -13,9 +13,10 @@ const MODES = {
   0: { label: "Auto", icon: "mdi:sun-snowflake-variant" },
   1: { label: "Heizen", icon: "mdi:fire" },
   2: { label: "Kühlen", icon: "mdi:snowflake" },
-  3: { label: "Manuell Heizen/Kühlen", icon: "mdi:sun-snowflake-variant" },
-  4: { label: "Manuell Heizen", icon: "mdi:fire" },
-  5: { label: "Manuell Kühlen", icon: "mdi:snowflake" },
+  // 3–5 sind die manuellen Betriebsarten ("Unbegrenzt"); Loxone beschriftet sie wie 0–2.
+  3: { label: "Auto", icon: "mdi:sun-snowflake-variant" },
+  4: { label: "Heizen", icon: "mdi:fire" },
+  5: { label: "Kühlen", icon: "mdi:snowflake" },
 };
 const MENU = [0, 2, 1, -1]; // Reihenfolge wie in Loxone
 
@@ -29,11 +30,28 @@ const PRESETS = [
 // Loxone zählt Zeit in Sekunden seit dem 01.01.2009 UTC.
 const LOXONE_EPOCH = Date.UTC(2009, 0, 1);
 
-// Wie der Vorschlag im Loxone-Webinterface: bis heute 23:59:59.
+const isManual = (operating) => operating >= 3;
+
+// Wert für <input type="datetime-local"> in Ortszeit.
+const toInput = (date) => {
+  const pad = (number) => String(number).padStart(2, "0");
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
+// Vorschlag wie im Loxone-Webinterface: heute 23:59.
 const endOfToday = () => {
   const end = new Date();
-  end.setHours(23, 59, 59, 0);
-  return Math.floor((end.getTime() - LOXONE_EPOCH) / 1000);
+  end.setHours(23, 59, 0, 0);
+  return toInput(end);
+};
+
+// Endzeit aus dem Eingabefeld in Loxone-Sekunden, oder null, wenn leer oder vergangen.
+const toLoxoneTime = (input) => {
+  let time = new Date(input).getTime();
+  // "23:59" meint wie in Loxone das Tagesende einschließlich der letzten Minute.
+  if (input.endsWith("23:59")) time += 59000;
+  return time > Date.now() ? Math.floor((time - LOXONE_EPOCH) / 1000) : null;
 };
 
 // Name des laufenden Modus aus dem Attribut "active_mode".
@@ -98,9 +116,16 @@ const STYLE = `
     color: var(--success-color, #43a047);
   }
   .menu button.end { justify-content: center; }
-  .fixed { display: grid; gap: 6px; }
-  .fixed .setpoint { margin-top: 0; }
-  .menu .fixed button { justify-content: center; }
+  .panel { display: grid; gap: 6px; }
+  .panel .setpoint { margin-top: 0; }
+  .menu .panel button { justify-content: center; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 6px; }
+  .row input[type="datetime-local"] {
+    font: inherit; color: inherit; background: var(--lox-tile); color-scheme: light dark;
+    border: 0; border-radius: 8px; padding: 8px;
+  }
+  .row input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--primary-color, #03a9f4); }
+  .invalid input[type="datetime-local"] { outline: 2px solid var(--error-color, #db4437); }
   .setpoint { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 8px; }
   .setpoint button { height: 64px; font-size: 30px; }
   .target { font-size: 32px; min-width: 80px; text-align: center; }
@@ -179,13 +204,12 @@ class LoxoneRaumregelung extends HTMLElement {
     });
     this._el.preset.addEventListener("click", () => {
       this._el.menu.hidden = true;
-      this._el.fixedPanel.hidden = true;
+      this._closePanels();
       this._el.presets.hidden = !this._el.presets.hidden;
       this._update();
     });
-    // Im Zeitplanbetrieb speichert der Miniserver damit die Komforttemperatur.
-    this._el.minus.addEventListener("click", () => this._send("decreasetemperature/0.500000"));
-    this._el.plus.addEventListener("click", () => this._send("increasetemperature/0.500000"));
+    this._el.minus.addEventListener("click", () => this._step(-0.5));
+    this._el.plus.addEventListener("click", () => this._step(0.5));
 
     for (const mode of MENU) {
       const { icon, label } = MODES[mode];
@@ -193,65 +217,134 @@ class LoxoneRaumregelung extends HTMLElement {
       button.dataset.mode = mode;
     }
 
-    this._addEntry(this._el.presets, "mdi:calendar", "Nach Zeitplan", () => "stopOverride").dataset.preset = "schedule";
-    for (const { id, label, icon } of PRESETS) {
-      // Das abschließende NaN (= keine eigene Temperatur) sendet auch Loxone.
-      const button = this._addEntry(this._el.presets, icon, label, () => `override/${id}/${endOfToday()}/NaN`);
-      button.dataset.preset = id;
-    }
+    // Aus einer manuellen Betriebsart führt wie in Loxone "Auto" zurück, sonst stopOverride.
+    const schedule = () =>
+      isManual(Number(this._attributes().operating_mode)) ? "setOperatingMode/0" : "stopOverride";
+    this._addEntry(this._el.presets, "mdi:calendar", "Nach Zeitplan", schedule).dataset.preset = "schedule";
+    this._panels = [];
+    for (const preset of PRESETS) this._addPreset(preset);
     this._addFixedSetpoint();
     this._el.end = this._addEndButton();
   }
 
-  _addFixedSetpoint() {
+  // Eintrag mit aufklappbarem Bereich; content steht über "Ende" und "Start".
+  _addExpandable(preset, iconName, label, content, onOpen, onStart) {
     const entry = document.createElement("button");
-    entry.dataset.preset = "fixed";
+    entry.dataset.preset = preset;
     const icon = document.createElement("ha-icon");
-    icon.setAttribute("icon", "mdi:record-circle-outline");
-    entry.append(icon, "Fixer Sollwert");
+    icon.setAttribute("icon", iconName);
+    entry.append(icon, label);
 
     const panel = document.createElement("div");
-    panel.className = "fixed";
+    panel.className = "panel";
     panel.hidden = true;
-    panel.innerHTML = `
+    panel.innerHTML = `${content}
+      <label class="row end-time"><span>Ende</span><input type="datetime-local" class="until-input"></label>
+      <button class="start">Start</button>`;
+    const input = panel.querySelector(".until-input");
+
+    entry.addEventListener("click", () => {
+      // Der laufende Modus bietet wie in Loxone nur "Beenden".
+      if (entry.classList.contains("current")) return;
+      const open = panel.hidden;
+      this._closePanels();
+      if (!open) return;
+      input.value = endOfToday();
+      input.min = toInput(new Date());
+      panel.querySelector(".end-time").classList.remove("invalid");
+      onOpen(panel);
+      panel.hidden = false;
+    });
+    panel.querySelector(".start").addEventListener("click", () => {
+      if (!onStart(panel, input.value)) {
+        panel.querySelector(".end-time").classList.add("invalid");
+        return;
+      }
+      this._el.presets.hidden = true;
+      this._closePanels();
+      this._update();
+    });
+
+    this._el.presets.append(entry, panel);
+    this._panels.push(panel);
+    return { entry, panel };
+  }
+
+  _closePanels() {
+    for (const panel of this._panels) panel.hidden = true;
+  }
+
+  _addPreset({ id, label, icon }) {
+    this._addExpandable(id, icon, label, "", () => {}, (panel, value) => {
+      const until = toLoxoneTime(value);
+      // Das abschließende NaN (= keine eigene Temperatur) sendet auch Loxone.
+      if (until !== null) this._send(`override/${id}/${until}/NaN`);
+      return until !== null;
+    });
+  }
+
+  _addFixedSetpoint() {
+    let value;
+    const show = (panel) => (panel.querySelector(".target").textContent = `${format(value)}°`);
+    const content = `
       <div class="setpoint">
         <button class="minus" aria-label="Kälter">−</button>
         <div class="target"></div>
         <button class="plus" aria-label="Wärmer">+</button>
       </div>
-      <button class="start">Start (bis 23:59)</button>`;
+      <label class="row"><span>Unbegrenzt</span><input type="checkbox" class="unlimited"></label>`;
 
-    const output = panel.querySelector(".target");
-    let value;
-    const show = () => (output.textContent = `${format(value)}°`);
-    const change = (delta) => {
-      const attr = this._attributes();
-      value = Math.min(attr.max_temp ?? 40, Math.max(attr.min_temp ?? 5, value + delta));
-      show();
-    };
-
-    entry.addEventListener("click", () => {
-      if (entry.classList.contains("current")) return;
+    const onOpen = (panel) => {
       const attr = this._attributes();
       // Vorschlag: aktueller Sollwert, auf 0,5° gerundet.
       const start = attr.temperature ?? attr.target_temp_low ?? attr.current_temperature ?? 22;
       value = Math.round(start * 2) / 2;
-      show();
-      panel.hidden = !panel.hidden;
-    });
+      show(panel);
+      panel.querySelector(".unlimited").checked = false;
+      panel.querySelector(".end-time").hidden = false;
+    };
+
+    const onStart = (panel, input) => {
+      const operating = Number(this._attributes().operating_mode);
+      if (panel.querySelector(".unlimited").checked) {
+        // Unbegrenzt ist keine Übersteuerung, sondern die manuelle Betriebsart (0–2 wird 3–5).
+        const temperature = value.toFixed(6);
+        this._send(`setOperatingMode/${(operating % 3) + 3}`)?.then(() =>
+          this._send(`setManualTemperature/${temperature}`)
+        );
+        return true;
+      }
+      const until = toLoxoneTime(input);
+      if (until !== null) {
+        this._send(`override/${fixedSetpoint(value, operating)}/${until}/${value.toFixed(6)}`);
+      }
+      return until !== null;
+    };
+
+    const { entry, panel } = this._addExpandable(
+      "fixed", "mdi:record-circle-outline", "Fixer Sollwert", content, onOpen, onStart
+    );
+    const change = (delta) => {
+      const attr = this._attributes();
+      value = Math.min(attr.max_temp ?? 40, Math.max(attr.min_temp ?? 5, value + delta));
+      show(panel);
+    };
     panel.querySelector(".minus").addEventListener("click", () => change(-0.5));
     panel.querySelector(".plus").addEventListener("click", () => change(0.5));
-    panel.querySelector(".start").addEventListener("click", () => {
-      const mode = fixedSetpoint(value, Number(this._attributes().operating_mode));
-      this._el.presets.hidden = true;
-      panel.hidden = true;
-      this._update();
-      this._send(`override/${mode}/${endOfToday()}/${value.toFixed(6)}`);
+    panel.querySelector(".unlimited").addEventListener("change", (event) => {
+      panel.querySelector(".end-time").hidden = event.target.checked;
     });
-
-    this._el.presets.append(entry, panel);
     this._el.fixedEntry = entry;
-    this._el.fixedPanel = panel;
+  }
+
+  _step(delta) {
+    const attr = this._attributes();
+    if (isManual(Number(attr.operating_mode))) {
+      if (isNumber(attr.temperature)) this._send(`setManualTemperature/${(attr.temperature + delta).toFixed(6)}`);
+      return;
+    }
+    // Im Zeitplanbetrieb speichert der Miniserver damit die Komforttemperatur.
+    this._send(`${delta > 0 ? "increase" : "decrease"}temperature/${Math.abs(delta).toFixed(6)}`);
   }
 
   _attributes() {
@@ -289,7 +382,7 @@ class LoxoneRaumregelung extends HTMLElement {
   _send(value) {
     const uuid = this._attributes().uuid;
     if (!uuid) return;
-    this._hass.callService("loxone", "event_websocket_command", { uuid, value });
+    return this._hass.callService("loxone", "event_websocket_command", { uuid, value });
   }
 
   _update() {
@@ -316,33 +409,39 @@ class LoxoneRaumregelung extends HTMLElement {
     el.mode.disabled = !available;
     if (!available) el.menu.hidden = true;
     for (const button of el.menu.children) {
-      button.classList.toggle("current", Number(button.dataset.mode) === operating);
+      const current = operating === -1 ? -1 : operating % 3;
+      button.classList.toggle("current", Number(button.dataset.mode) === current);
     }
 
     const active = Number(attr.active_mode);
     // is_overridden ist bei jedem overrideReason wahr, etwa auch bei "kein Heizen verfügbar".
     // Selbst gewählt ist ein Modus nur mit laufendem Timer oder als (unbegrenzter) fixer Sollwert.
-    const overridden = available && (Boolean(attr.override_until) || active === 3 || active >= 256);
+    const manual = available && isManual(operating);
+    const overridden = manual || (available && (Boolean(attr.override_until) || active === 3 || active >= 256));
     el.presetIcon.setAttribute("icon", overridden ? "mdi:calendar-remove-outline" : "mdi:calendar");
-    el.presetLabel.textContent = overridden ? presetLabel(active) : "Nach Zeitplan";
+    el.presetLabel.textContent = manual ? "Fixer Sollwert" : overridden ? presetLabel(active) : "Nach Zeitplan";
     el.preset.disabled = !available;
     if (!available) el.presets.hidden = true;
     for (const button of el.presets.children) {
       const { preset } = button.dataset;
       let current = preset === "schedule";
-      if (overridden) current = preset === "fixed" ? active >= 256 : Number(preset) === active;
+      if (manual) current = preset === "fixed";
+      else if (overridden) current = preset === "fixed" ? active >= 256 : Number(preset) === active;
       button.classList.toggle("current", current);
+      // Zeitlich begrenzte Modi gibt es in den manuellen Betriebsarten nicht.
+      if (preset !== undefined && preset !== "schedule") button.disabled = manual && preset !== "fixed";
     }
     // Ein fixer Sollwert braucht eine Betriebsart: bei "Aus" nicht wählbar.
     el.fixedEntry.disabled = operating === -1;
-    if (operating === -1) el.fixedPanel.hidden = true;
+    if (operating === -1) this._closePanels();
     // "Beenden" steht wie in Loxone direkt unter dem laufenden Modus.
     const running = overridden ? el.presets.querySelector(".current") : null;
     if (running && running.nextElementSibling !== el.end) running.after(el.end);
-    el.end.hidden = !overridden;
+    // Unbegrenzt hat wie in Loxone kein "Beenden", zurück geht es über "Nach Zeitplan".
+    el.end.hidden = !overridden || manual;
     // "Manuell" hat keinen eigenen Eintrag: Knopf ans Ende.
     if (overridden && !running) el.presets.append(el.end);
-    const until = overridden ? formatUntil(attr.override_until, this._hass.locale?.language) : "";
+    const until = overridden && !manual ? formatUntil(attr.override_until, this._hass.locale?.language) : "";
     el.until.textContent = until;
     el.until.hidden = !until || !el.menu.hidden || !el.presets.hidden;
 
