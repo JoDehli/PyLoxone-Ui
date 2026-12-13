@@ -13,4 +13,6 @@ Dashboard-Karten im Loxone-Stil für [PyLoxone](https://github.com/JoDehli/PyLox
 
 Der zweite Knopf wählt den Temperaturmodus oder einen fixen Sollwert mit wählbarer Endzeit (Vorschlag: heute 23:59), der fixe Sollwert auch "Unbegrenzt", oder kehrt zum Zeitplan zurück.
 
+Im Dashboard ist die Karte eine kleine Kachel; die Bedienung öffnet sich beim Antippen.
+
 `−`/`+` verhalten sich wie in Loxone: Im Zeitplanbetrieb wird die Komforttemperatur dauerhaft gespeichert.

@@ -85,7 +85,29 @@ const STYLE = `
     --lox-cool: var(--state-climate-cool-color, #3ba7ff);
     --lox-tile: var(--secondary-background-color, #e8e8e8);
   }
-  ha-card { display: block; padding: 16px; color: var(--primary-text-color); }
+  ha-card { display: block; height: 100%; color: var(--primary-text-color); }
+  .tile {
+    display: flex; align-items: center; gap: 10px; width: 100%; height: 100%; min-height: 56px;
+    padding: 10px; text-align: left; background: none; border-radius: inherit;
+  }
+  .tile .icon {
+    display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
+    color: var(--secondary-text-color); background: color-mix(in srgb, currentColor 18%, transparent);
+  }
+  .tile .icon.heat { color: var(--lox-heat); }
+  .tile .icon.cool { color: var(--lox-cool); }
+  .tile .text { display: grid; min-width: 0; line-height: 1.35; }
+  .tile .text span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .title { font-size: 14px; font-weight: 500; }
+  .state { font-size: 12px; color: var(--secondary-text-color); }
+  dialog {
+    box-sizing: border-box; width: min(420px, calc(100vw - 24px)); max-height: 90vh; overflow: auto;
+    padding: 16px; border: 0; border-radius: var(--ha-card-border-radius, 12px);
+    color: var(--primary-text-color);
+    background: var(--ha-card-background, var(--card-background-color, #fff));
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, .55); }
+  .close { float: right; width: 36px; height: 36px; font-size: 20px; border-radius: 50%; }
   .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
   .actual { display: flex; line-height: 1; margin: 12px 0 20px; }
   .actual .int { font-size: 88px; }
@@ -135,6 +157,13 @@ const STYLE = `
 const TEMPLATE = `
   <style>${STYLE}</style>
   <ha-card>
+    <button class="tile" aria-haspopup="dialog">
+      <span class="icon"><ha-icon></ha-icon></span>
+      <span class="text"><span class="title"></span><span class="state"></span></span>
+    </button>
+  </ha-card>
+  <dialog>
+    <button class="close" aria-label="Schließen">✕</button>
     <div class="name"></div>
     <div class="actual">
       <span class="int"></span>
@@ -152,7 +181,7 @@ const TEMPLATE = `
       <div class="target"></div>
       <button class="plus" aria-label="Wärmer">+</button>
     </div>
-  </ha-card>
+  </dialog>
 `;
 
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
@@ -181,7 +210,12 @@ class LoxoneRaumregelung extends HTMLElement {
   }
 
   getCardSize() {
-    return 5;
+    return 1;
+  }
+
+  // Größe in der Abschnitts-Ansicht, wie die Kachelkarte von Home Assistant.
+  getGridOptions() {
+    return { rows: 1, columns: 6, min_rows: 1, min_columns: 4 };
   }
 
   _build() {
@@ -193,8 +227,27 @@ class LoxoneRaumregelung extends HTMLElement {
       mode: $(".mode"), modeIcon: $(".mode ha-icon"), modeLabel: $(".mode span"),
       menu: $(".modes"), preset: $(".preset"), presetIcon: $(".preset ha-icon"),
       presetLabel: $(".preset span"), presets: $(".presets"), until: $(".until"), setpoint: $(".setpoint"), target: $(".target"),
-      minus: $(".minus"), plus: $(".plus"),
+      minus: $(".minus"), plus: $(".plus"), dialog: $("dialog"),
+      tileIcon: $(".tile .icon"), tileSymbol: $(".tile ha-icon"), title: $(".title"), state: $(".state"),
     };
+
+    const dialog = this._el.dialog;
+    $(".tile").addEventListener("click", () => dialog.showModal());
+    $(".close").addEventListener("click", () => dialog.close());
+    // Ein Klick auf den abgedunkelten Hintergrund trifft den Dialog selbst.
+    dialog.addEventListener("click", (event) => {
+      const box = dialog.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom;
+      if (event.target === dialog && outside) dialog.close();
+    });
+    // Beim nächsten Öffnen beginnt die Ansicht wieder ohne aufgeklappte Listen.
+    dialog.addEventListener("close", () => {
+      this._el.menu.hidden = true;
+      this._el.presets.hidden = true;
+      this._closePanels();
+      this._update();
+    });
 
     // Immer nur eine Liste offen.
     this._el.mode.addEventListener("click", () => {
@@ -452,6 +505,13 @@ class LoxoneRaumregelung extends HTMLElement {
     // Bei Heizen und Kühlen zugleich liefert die Entity zwei Grenzen statt eines Sollwerts.
     const target = attr.temperature ?? (cooling ? attr.target_temp_high : attr.target_temp_low);
     el.target.textContent = `${format(target)}°`;
+
+    el.tileIcon.className = `icon ${colour}`;
+    el.tileSymbol.setAttribute("icon", mode.icon);
+    el.title.textContent = el.name.textContent;
+    el.state.textContent = available
+      ? `${format(attr.current_temperature)}° · ${mode.label} · ${el.presetLabel.textContent}`
+      : mode.label;
   }
 }
 
