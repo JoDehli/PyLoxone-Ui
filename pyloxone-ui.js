@@ -20,7 +20,7 @@ const TEXTS = {
     editorEntity: "Room controller", editorName: "Name (optional)",
     apply: "Change", in1h: "1 h", in3h: "3 h", tomorrow: "Tomorrow 06:00", humidity: "Humidity",
     temperatures: "Temperatures", comfortHeat: "Comfort heating", comfortCool: "Comfort cooling",
-    ecoHeat: "Eco heating", ecoCool: "Eco cooling", frost: "Frost protection", heatProtect: "Heat protection",
+    ecoHeat: "Eco heating", ecoCool: "Eco cooling", frost: "Frost protection", heatProtect: "Heat protection", offset: "Offset",
   },
   de: {
     auto: "Auto", heating: "Heizen", cooling: "Kühlen", off: "Aus",
@@ -33,7 +33,7 @@ const TEXTS = {
     editorEntity: "Raumregelung", editorName: "Name (optional)",
     apply: "Ändern", in1h: "1 Std", in3h: "3 Std", tomorrow: "Morgen 06:00", humidity: "Feuchte",
     temperatures: "Temperaturen", comfortHeat: "Komfort Heizen", comfortCool: "Komfort Kühlen",
-    ecoHeat: "Eco Heizen", ecoCool: "Eco Kühlen", frost: "Frostschutz", heatProtect: "Hitzeschutz",
+    ecoHeat: "Eco Heizen", ecoCool: "Eco Kühlen", frost: "Frostschutz", heatProtect: "Hitzeschutz", offset: "Abweichung",
   },
 };
 const texts = (hass) => TEXTS[(hass?.locale?.language ?? hass?.language)?.startsWith("de") ? "de" : "en"];
@@ -101,13 +101,20 @@ const toIso = (loxoneTime) => new Date(LOXONE_EPOCH + loxoneTime * 1000).toISOSt
 
 // Einstellbare Temperaturen: Attribut der Entity und zugehöriger Befehl. Eco wird in Loxone als
 // Abweichung von der Komforttemperatur ("base") gespeichert, angezeigt wird die Temperatur selbst.
+// "line" und "column" sind der feste Platz neben der Skala, in derselben Reihenfolge wie in Loxone.
 const TEMPERATURES = [
-  { attribute: "comfort_temperature", label: "comfortHeat", command: "setComfortTemperature" },
-  { attribute: "comfort_temperature_cool", label: "comfortCool", command: "setComfortTemperatureCool" },
-  { attribute: "absent_min_offset", label: "ecoHeat", command: "setAbsentMinTemperature", base: "comfort_temperature", sign: -1 },
-  { attribute: "absent_max_offset", label: "ecoCool", command: "setAbsentMaxTemperature", base: "comfort_temperature_cool", sign: 1 },
-  { attribute: "frost_protect_temperature", label: "frost", command: "setecoplusmintemperature" },
-  { attribute: "heat_protect_temperature", label: "heatProtect", command: "setecoplusmaxtemperature" },
+  { attribute: "comfort_temperature", label: "comfortHeat", name: "comfort", icon: "mdi:fire", line: 4, column: 1,
+    command: "setComfortTemperature" },
+  { attribute: "comfort_temperature_cool", label: "comfortCool", name: "comfort", icon: "mdi:snowflake", line: 3, column: 1,
+    command: "setComfortTemperatureCool" },
+  { attribute: "absent_min_offset", label: "ecoHeat", name: "eco", icon: "mdi:fire", line: 5, column: 1,
+    command: "setAbsentMinTemperature", base: "comfort_temperature", sign: -1 },
+  { attribute: "absent_max_offset", label: "ecoCool", name: "eco", icon: "mdi:snowflake", line: 2, column: 1,
+    command: "setAbsentMaxTemperature", base: "comfort_temperature_cool", sign: 1 },
+  { attribute: "frost_protect_temperature", label: "frost", name: "frost", line: 6, column: 3,
+    command: "setecoplusmintemperature" },
+  { attribute: "heat_protect_temperature", label: "heatProtect", name: "heatProtect", line: 1, column: 3,
+    command: "setecoplusmaxtemperature" },
 ];
 
 // Hat der Miniserver den erwarteten Wert gemeldet?
@@ -222,10 +229,30 @@ const STYLE = `
   .menu .quick button { padding: 8px; font-size: 13px; }
   .sensors { text-align: center; font-size: 13px; margin-top: 4px; color: var(--secondary-text-color); }
   .comfort-toggle { width: 100%; margin-top: 8px; padding: 10px; }
-  .comfort { display: grid; gap: 6px; margin-top: 8px; }
-  .comfort-row { display: grid; grid-template-columns: 1fr 48px 72px 48px; align-items: center; gap: 8px; }
-  .comfort-row button { height: 44px; font-size: 24px; }
-  .comfort-row .value { text-align: center; font-size: 20px; }
+  .comfort { display: grid; grid-template-columns: 1fr 10px 1fr; gap: 6px 10px; margin-top: 12px; }
+  .scale {
+    grid-column: 2; grid-row: 1 / 7; border-radius: 5px;
+    background: linear-gradient(
+      color-mix(in srgb, var(--lox-cool) 15%, transparent), var(--lox-cool) 47%,
+      transparent 47%, transparent 53%,
+      var(--lox-heat) 53%, color-mix(in srgb, var(--lox-heat) 15%, transparent));
+  }
+  .comfort-row { align-self: center; border-radius: 10px; background: var(--lox-tile); }
+  /* Die Schutzwerte stehen wie in Loxone deutlich abgesetzt oben und unten. */
+  .comfort-row.outer-top { margin-bottom: 40px; }
+  .comfort-row.outer-bottom { margin-top: 40px; }
+  .comfort-row.open { outline: 2px solid var(--primary-color, #03a9f4); }
+  .comfort-row .head { display: grid; gap: 4px; width: 100%; padding: 10px; text-align: left; background: none; }
+  .comfort-row .line { display: flex; align-items: center; gap: 6px; font-size: 18px; }
+  .comfort-row .line ha-icon { --mdc-icon-size: 18px; }
+  .comfort-row .kind { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--secondary-text-color); }
+  .comfort-row .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success-color, #43a047); }
+  .comfort-row .dot-eco { background: var(--secondary-text-color, #9e9e9e); }
+  .comfort-row .offset { font-size: 12px; color: var(--secondary-text-color); }
+  .comfort-row .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 8px 8px; }
+  .comfort-row .controls button {
+    height: 44px; font-size: 24px; background: var(--ha-card-background, var(--card-background-color, #fff));
+  }
   .history { margin-top: 12px; --ha-card-box-shadow: none; --ha-card-border-width: 0; --ha-card-background: transparent; }
   [hidden] { display: none !important; }
 `;
@@ -356,7 +383,8 @@ class LoxoneRaumregelung extends HTMLElement {
     });
     // Beim nächsten Öffnen beginnt die Ansicht wieder ohne aufgeklappte Listen.
     dialog.addEventListener("close", () => {
-      this._flushTemperatures();
+      this._sendTemperatures();
+      this._tile = null;
       this._el.comfort.hidden = true;
       this._el.menu.hidden = true;
       this._el.presets.hidden = true;
@@ -367,12 +395,16 @@ class LoxoneRaumregelung extends HTMLElement {
     // Immer nur eine Liste offen.
     this._el.mode.addEventListener("click", () => {
       this._el.presets.hidden = true;
+      this._sendTemperatures();
+      this._tile = null;
       this._el.comfort.hidden = true;
       this._el.menu.hidden = !this._el.menu.hidden;
       this._update();
     });
     this._el.preset.addEventListener("click", () => {
       this._el.menu.hidden = true;
+      this._sendTemperatures();
+      this._tile = null;
       this._el.comfort.hidden = true;
       this._closePanels();
       this._el.presets.hidden = !this._el.presets.hidden;
@@ -382,7 +414,8 @@ class LoxoneRaumregelung extends HTMLElement {
     this._el.plus.addEventListener("click", () => this._step(0.5));
 
     this._el.comfortToggle.addEventListener("click", () => {
-      if (!this._el.comfort.hidden) this._flushTemperatures();
+      this._sendTemperatures();
+      this._tile = null;
       this._el.menu.hidden = true;
       this._el.presets.hidden = true;
       this._closePanels();
@@ -594,18 +627,46 @@ class LoxoneRaumregelung extends HTMLElement {
   }
 
   _addTemperatureRows() {
+    const scale = document.createElement("div");
+    scale.className = "scale";
+    this._el.comfort.append(scale);
     this._temperatureRows = TEMPERATURES.map((setting) => {
       const row = document.createElement("div");
       row.className = "comfort-row";
-      row.innerHTML = `<span data-t="${setting.label}"></span>
-        <button class="down" data-aria="colder">−</button>
-        <div class="value"></div>
-        <button class="up" data-aria="warmer">+</button>`;
+      if (setting.line === 1) row.classList.add("outer-top");
+      if (setting.line === 6) row.classList.add("outer-bottom");
+      row.style.gridColumn = setting.column;
+      row.style.gridRow = setting.line;
+      const mode = setting.icon ? `<span class="dot dot-${setting.name}"></span>` : "";
+      const colour = setting.icon === "mdi:fire" ? "heat" : "cool";
+      const icon = setting.icon ? `<ha-icon class="${colour}" icon="${setting.icon}"></ha-icon>` : "";
+      row.innerHTML = `<button class="head" data-aria="${setting.label}" aria-expanded="false">
+          <span class="line">${icon}<span class="value"></span></span>
+          <span class="kind">${mode}<span data-t="${setting.name}"></span></span>
+          <span class="offset" hidden></span>
+        </button>
+        <div class="controls" hidden>
+          <button class="down" data-aria="colder">−</button>
+          <button class="up" data-aria="warmer">+</button>
+        </div>`;
+      row.querySelector(".head").addEventListener("click", () => this._toggleTile(setting.attribute));
       row.querySelector(".down").addEventListener("click", () => this._stepTemperature(setting, -0.5));
       row.querySelector(".up").addEventListener("click", () => this._stepTemperature(setting, 0.5));
       this._el.comfort.append(row);
       return { ...setting, row };
     });
+    // Ein Tipp neben die Kacheln schließt die offene Kachel.
+    this._el.comfort.addEventListener("click", (event) => {
+      if (event.target === this._el.comfort || event.target === scale) this._toggleTile(null);
+    });
+  }
+
+  // Wie in Loxone ist nur eine Kachel offen; gesendet wird beim Schließen.
+  _toggleTile(attribute) {
+    const next = this._tile === attribute ? null : attribute;
+    this._sendTemperatures();
+    this._tile = next;
+    this._update();
   }
 
   // Gespeicherter Wert (bei Eco die Abweichung), oder NaN, wenn PyLoxone ihn nicht liefert.
@@ -615,7 +676,7 @@ class LoxoneRaumregelung extends HTMLElement {
     if (!isNumber(actual)) return NaN;
     if (!pending) return actual;
     // Solange der Befehl noch nicht gesendet ist, gilt immer der eingestellte Wert.
-    if (!pending.timer && (actual === pending.value || Date.now() >= pending.expires)) {
+    if (!pending.unsent && (actual === pending.value || Date.now() >= pending.expires)) {
       delete this._changed[attribute];
       return actual;
     }
@@ -628,32 +689,33 @@ class LoxoneRaumregelung extends HTMLElement {
     return base ? this._setting(base) + sign * value : value;
   }
 
-  // Erst senden, wenn kurz nicht mehr getippt wurde (Loxone sendet beim Schließen).
+  // Nur anzeigen; der Befehl geht erst beim Schließen der Kachel raus.
   _stepTemperature({ attribute, command, sign }, delta) {
     const current = this._setting(attribute);
     if (!isNumber(current)) return;
-    clearTimeout(this._changed[attribute]?.timer);
     // Wie in Loxone liegt Eco mindestens 0,5° von der Komforttemperatur entfernt.
     const value = sign ? Math.max(0.5, current + sign * delta) : current + delta;
     if (value === current) return;
-    const pending = { value };
-    pending.send = () => {
-      clearTimeout(pending.timer);
-      pending.timer = undefined;
+    // "from" ist der Stand vor dem ersten Tippen, auch wenn er noch nicht bestätigt war.
+    const pending = this._changed[attribute];
+    const from = pending?.unsent ? pending.from : current;
+    this._changed[attribute] = { value, from, command, unsent: true };
+    this._update();
+  }
+
+  _sendTemperatures() {
+    for (const [attribute, pending] of Object.entries(this._changed)) {
+      if (!pending.unsent) continue;
+      pending.unsent = false;
       pending.expires = Date.now() + PENDING_MS;
-      this._send(`${command}/${value.toFixed(6)}`)?.catch(() => {
+      // Hin und zurück getippt: nichts zu senden.
+      if (pending.value === pending.from) continue;
+      this._send(`${pending.command}/${pending.value.toFixed(6)}`)?.catch(() => {
         delete this._changed[attribute];
         this._update();
       });
       setTimeout(() => this._update(), PENDING_MS + 100);
-    };
-    pending.timer = setTimeout(pending.send, 1500);
-    this._changed[attribute] = pending;
-    this._update();
-  }
-
-  _flushTemperatures() {
-    for (const pending of Object.values(this._changed)) if (pending.timer) pending.send();
+    }
   }
 
   // Die Verlaufskarte von Home Assistant, erst beim ersten Öffnen erzeugt.
@@ -811,6 +873,16 @@ class LoxoneRaumregelung extends HTMLElement {
       setting.row.hidden = !isNumber(value);
       if (!setting.row.hidden) shown += 1;
       setting.row.querySelector(".value").textContent = `${format(value, language)}°`;
+      const open = this._tile === setting.attribute;
+      setting.row.classList.toggle("open", open);
+      setting.row.querySelector(".head").setAttribute("aria-expanded", String(open));
+      setting.row.querySelector(".controls").hidden = !open;
+      const offset = setting.row.querySelector(".offset");
+      offset.hidden = !open || !setting.sign;
+      if (!offset.hidden) {
+        const sign = setting.sign > 0 ? "+" : "−";
+        offset.textContent = `${t.offset}: ${sign}${format(this._setting(setting.attribute), language)}°`;
+      }
     }
     el.comfortToggle.hidden = !available || !shown;
     if (el.comfortToggle.hidden) el.comfort.hidden = true;
