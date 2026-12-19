@@ -188,8 +188,10 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
   // Stimmungen bearbeiten: umbenennen, Zustand speichern, verschieben, löschen, neu anlegen.
   _renderMoodEdit(moods, active, t, favourites) {
     const signature = JSON.stringify([moods, [...active], favourites]);
-    // Ein Eingabefeld, in dem gerade getippt wird, bleibt unberührt.
-    if (signature === this._moodSignature || this._el.moodEdit.contains(this.shadowRoot.activeElement)) return;
+    // Ein Textfeld, in dem gerade getippt wird, bleibt unberührt (ein Knopf, auf den man eben
+    // getippt hat, darf neu gezeichnet werden).
+    const typing = this.shadowRoot.activeElement;
+    if (signature === this._moodSignature || (typing?.tagName === "INPUT" && this._el.moodEdit.contains(typing))) return;
     this._moodSignature = signature;
     const icon = (name) => {
       const element = document.createElement("ha-icon");
