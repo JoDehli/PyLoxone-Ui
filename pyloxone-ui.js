@@ -1717,7 +1717,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     };
     const rows = moods.map((mood, index) => {
       const row = node2("div", `mood-row${active.has(mood.id) ? " current" : ""}`);
-      const fixed = mood.static || mood.id === 777 || mood.id === 778;
+      const fixed = mood.static;
       if (fixed) {
         row.append(node2("div", "name-static", mood.name), node2("div", "hint", t.lightFixedMood));
         return row;
