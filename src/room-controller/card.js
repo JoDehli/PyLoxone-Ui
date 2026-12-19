@@ -1,4 +1,4 @@
-import { CARD, MENU, MODES, PRESETS, isManual, presetLabel, reported, statusKey } from "./constants.js";
+import { CARD, MENU, MODES, OPERATING_NAMES, PRESETS, isManual, presetLabel, reported, statusKey } from "./constants.js";
 import { endTimeMethods } from "./end-time.js";
 import { CONTENT, STYLE } from "./styles.js";
 import { temperatureMethods } from "./temperatures.js";
@@ -113,6 +113,7 @@ export class LoxoneRaumregelung extends LoxoneCard {
         isManual(Number(this._attributes().operating_mode))
           ? { operating_mode: mode, active_mode: null, override_until: null }
           : { operating_mode: mode },
+        ["set_operating_mode", { mode: OPERATING_NAMES[mode] }],
       ]);
       button.dataset.mode = mode;
     }
@@ -121,8 +122,8 @@ export class LoxoneRaumregelung extends LoxoneCard {
     const schedule = () => {
       const ended = { active_mode: null, override_until: null };
       return isManual(Number(this._attributes().operating_mode))
-        ? ["setOperatingMode/0", { operating_mode: 0, ...ended }]
-        : ["stopOverride", ended];
+        ? ["setOperatingMode/0", { operating_mode: 0, ...ended }, ["return_to_schedule", {}]]
+        : ["stopOverride", ended, ["return_to_schedule", {}]];
     };
     this._addEntry(this._el.presets, "mdi:calendar", "schedule", schedule).dataset.preset = "schedule";
     this._panels = [];
@@ -144,7 +145,12 @@ export class LoxoneRaumregelung extends LoxoneCard {
     const expected = next === null ? undefined : { [key]: next };
     // Wie Loxone immer als Schritt, auch bei "Unbegrenzt". Im Zeitplanbetrieb speichert der
     // Miniserver damit die Komforttemperatur.
-    this._send(`${delta > 0 ? "increase" : "decrease"}temperature/${Math.abs(delta).toFixed(6)}`, expected);
+    this._act(
+      "step_temperature",
+      { step: delta },
+      `${delta > 0 ? "increase" : "decrease"}temperature/${Math.abs(delta).toFixed(6)}`,
+      expected
+    );
     this._update();
   }
 

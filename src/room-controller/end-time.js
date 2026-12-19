@@ -1,5 +1,5 @@
 // Einträge der Temperaturmodi mit Endzeit, fixer Sollwert und "Beenden".
-import { fixedSetpoint } from "./constants.js";
+import { PRESET_NAMES, fixedSetpoint } from "./constants.js";
 import { QUICK, endOfToday, toInput, toIso, toLoxoneTime } from "./time.js";
 import { format, textSpan } from "../shared/format.js";
 
@@ -75,7 +75,12 @@ export const endTimeMethods = {
     const active = Number(this._attributes().active_mode);
     // Beim fixen Sollwert steckt die Temperatur in der Kennung.
     const temperature = active >= 256 ? (Math.floor(active / 256) / 10).toFixed(6) : "NaN";
-    this._send(`override/${active}/${until}/${temperature}`, { override_until: toIso(until) });
+    this._act(
+      "set_override_end",
+      { until: toIso(until) },
+      `override/${active}/${until}/${temperature}`,
+      { override_until: toIso(until) }
+    );
     return true;
   },
 
@@ -88,7 +93,12 @@ export const endTimeMethods = {
       const until = toLoxoneTime(value);
       // Das abschließende NaN (= keine eigene Temperatur) sendet auch Loxone.
       if (until !== null) {
-        this._send(`override/${id}/${until}/NaN`, { active_mode: id, override_until: toIso(until) });
+        this._act(
+          "set_temperature_mode",
+          { mode: PRESET_NAMES[id], until: toIso(until) },
+          `override/${id}/${until}/NaN`,
+          { active_mode: id, override_until: toIso(until) }
+        );
       }
       return until !== null;
     });
@@ -123,16 +133,23 @@ export const endTimeMethods = {
         const temperature = value.toFixed(6);
         const manual = (operating % 3) + 3;
         const expected = { operating_mode: manual, active_mode: 3, temperature: value, override_until: null };
-        this._send(`setOperatingMode/${manual}`, expected)?.then(() =>
-          this._send(`setManualTemperature/${temperature}`)
-        );
+        // Die Aktion schaltet selbst auf die manuelle Betriebsart um.
+        this._act("set_fixed_setpoint", { temperature: value }, () =>
+          this._send(`setOperatingMode/${manual}`, expected)?.then(() =>
+            this._send(`setManualTemperature/${temperature}`)
+          ), expected);
         return true;
       }
       const until = toLoxoneTime(input);
       if (until !== null) {
         const code = fixedSetpoint(value, operating);
         const expected = { active_mode: code, temperature: value, override_until: toIso(until) };
-        this._send(`override/${code}/${until}/${value.toFixed(6)}`, expected);
+        this._act(
+          "set_fixed_setpoint",
+          { temperature: value, until: toIso(until) },
+          `override/${code}/${until}/${value.toFixed(6)}`,
+          expected
+        );
       }
       return until !== null;
     };
@@ -161,7 +178,7 @@ export const endTimeMethods = {
     button.addEventListener("click", () => {
       this._el.presets.hidden = true;
       this._closePanels();
-      this._send("stopOverride", { active_mode: null, override_until: null });
+      this._act("return_to_schedule", {}, "stopOverride", { active_mode: null, override_until: null });
       this._update();
     });
     this._el.presets.append(button);
@@ -175,8 +192,9 @@ export const endTimeMethods = {
     button.append(icon, textSpan(label));
     button.addEventListener("click", () => {
       menu.hidden = true;
-      const [value, expected] = command();
-      this._send(value, expected);
+      const [value, expected, action] = command();
+      if (action) this._act(action[0], action[1], value, expected);
+      else this._send(value, expected);
       this._update();
     });
     menu.append(button);
