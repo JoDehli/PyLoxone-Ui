@@ -10,6 +10,9 @@ const node = (tag, className, text) => {
   return element;
 };
 
+// Sekunden zwischen zwei Farben, ganzzahlig und im erlaubten Bereich.
+const clampInterval = (value) => Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, Math.round(Number(value)) || MIN_INTERVAL));
+
 export class LoxoneLichtsteuerung extends LoxoneCard {
   static getConfigElement() {
     return document.createElement(`${CARD}-editor`);
@@ -417,17 +420,20 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     seqBox.append(node("h4", "", t.lightColourChanger));
     const colours = node("div", "seq-colours");
     const interval = document.createElement("input");
-    interval.type = "range";
+    interval.type = "number";
+    interval.inputMode = "numeric";
     interval.min = MIN_INTERVAL;
     interval.max = MAX_INTERVAL;
-    interval.step = 30;
+    interval.step = 1;
     interval.value = 60;
+    interval.className = "seq-seconds";
     const intervalText = node("span", "seq-interval");
     const showInterval = () => {
-      const s = Number(interval.value);
-      intervalText.textContent = `${t.lightInterval}: ${s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`}`;
+      const s = clampInterval(interval.value);
+      intervalText.textContent = `${s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`}`;
     };
     interval.addEventListener("input", showInterval);
+    interval.addEventListener("change", () => { interval.value = clampInterval(interval.value); showInterval(); });
     showInterval();
     const start = node("button", "seq-start", t.lightStartChanger);
     const add = node("button", "seq-add", "+");
@@ -457,11 +463,13 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     start.addEventListener("click", () =>
       this._action("set_color_sequence", {
         circuit: "masterColor",
-        interval: Number(interval.value),
+        interval: clampInterval(interval.value),
         colors: picks.map((input) => hexToHsv(input.value)),
       })
     );
-    seqBox.append(colours, interval, intervalText, start);
+    const intervalRow = node("label", "seq-row");
+    intervalRow.append(node("span", "", `${t.lightInterval} (s)`), interval);
+    seqBox.append(colours, intervalRow, intervalText, start);
     panel.append(favBox, seqBox);
     row.sequenceFill = (sequence) => {
       // Der laufende Farbwechsler wird einmal übernommen, danach gilt die Eingabe des Nutzers.
@@ -473,7 +481,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       picks.length = 0;
       list.slice(0, MAX_SEQUENCE_COLOURS).forEach((value) => addColour(value));
       if (Number.isFinite(sequence.interval)) {
-        interval.value = Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, sequence.interval));
+        interval.value = clampInterval(sequence.interval);
         showInterval();
       }
     };

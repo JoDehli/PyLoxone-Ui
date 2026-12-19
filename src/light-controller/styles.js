@@ -57,6 +57,8 @@ export const STYLE = `
   .seq-remove, .seq-add { width: 28px; height: 28px; padding: 0; border-radius: 50%; }
   .seq-add { width: 36px; height: 36px; font-size: 20px; }
   .fav-save, .seq-start { width: 100%; padding: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .seq-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--secondary-text-color); }
+  .seq-seconds { width: 90px; font: inherit; color: var(--primary-text-color); padding: 8px; border: 0; border-radius: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .seq-interval { font-size: 13px; color: var(--secondary-text-color); }
   .notice { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--lox-tile); color: var(--secondary-text-color); }
 `;
