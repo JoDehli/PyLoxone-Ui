@@ -40,6 +40,8 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
   _onDialogClose() {
     this._editing = false;
     this._moodSignature = null;
+    // Beim nächsten Öffnen sind die Farbbereiche wieder eingeklappt.
+    for (const panel of this.shadowRoot.querySelectorAll(".colour-panel")) panel.hidden = true;
     this._log.reset();
   }
 
