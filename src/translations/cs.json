@@ -84,5 +84,9 @@
   "lightCustomMode": "Vlastní časy",
   "lightFrom": "Od",
   "lightUntil": "Do",
-  "lightEditMoods": "Upravit nálady"
+  "lightEditMoods": "Upravit nálady",
+  "lightSaveAs": "Uložit jako náladu",
+  "lightSaveAsHint": "Vyberte náladu, která se přepíše aktuálním osvětlením, nebo vytvořte novou.",
+  "lightOverwrite": "Přepsat",
+  "lightConfirmOverwrite": "Přepsat?"
 }

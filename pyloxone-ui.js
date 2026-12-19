@@ -87,7 +87,11 @@ var cs_default = {
   lightCustomMode: "Vlastní časy",
   lightFrom: "Od",
   lightUntil: "Do",
-  lightEditMoods: "Upravit nálady"
+  lightEditMoods: "Upravit nálady",
+  lightSaveAs: "Uložit jako náladu",
+  lightSaveAsHint: "Vyberte náladu, která se přepíše aktuálním osvětlením, nebo vytvořte novou.",
+  lightOverwrite: "Přepsat",
+  lightConfirmOverwrite: "Přepsat?"
 };
 
 // src/translations/de.json
@@ -177,7 +181,11 @@ var de_default = {
   lightCustomMode: "Eigene Zeiten",
   lightFrom: "Von",
   lightUntil: "Bis",
-  lightEditMoods: "Stimmungen bearbeiten"
+  lightEditMoods: "Stimmungen bearbeiten",
+  lightSaveAs: "Als Stimmung speichern",
+  lightSaveAsHint: "Wähle die Stimmung, die mit dem aktuellen Licht überschrieben wird, oder lege eine neue an.",
+  lightOverwrite: "Überschreiben",
+  lightConfirmOverwrite: "Überschreiben?"
 };
 
 // src/translations/en.json
@@ -267,7 +275,11 @@ var en_default = {
   lightCustomMode: "Custom times",
   lightFrom: "From",
   lightUntil: "Until",
-  lightEditMoods: "Edit moods"
+  lightEditMoods: "Edit moods",
+  lightSaveAs: "Save as mood",
+  lightSaveAsHint: "Pick the mood that is overwritten with the current lighting, or create a new one.",
+  lightOverwrite: "Overwrite",
+  lightConfirmOverwrite: "Overwrite?"
 };
 
 // src/translations/index.js
@@ -1443,6 +1455,11 @@ var STYLE2 = `
   .master-box { margin-top: 12px; display: grid; gap: 6px; }
   .master-box .circuit { margin: 0; }
   .head { display: flex; align-items: center; justify-content: space-between; }
+  .save-as { width: 100%; margin-top: 6px; padding: 12px; background: color-mix(in srgb, var(--primary-color, #03a9f4) 18%, transparent); }
+  .save-dialog { width: min(480px, calc(100vw - 24px)); }
+  .save-dialog .name { margin-bottom: 8px; font-size: 16px; text-align: center; }
+  .save-list { display: grid; gap: 6px; margin-top: 8px; }
+  .save-list button { padding: 12px; text-align: left; }
   .edit-toggle { padding: 6px 12px; font-size: 13px; }
   .mood-dialog { width: min(560px, calc(100vw - 24px)); }
   .mood-dialog .name { margin-bottom: 8px; font-size: 16px; text-align: center; }
@@ -1455,6 +1472,7 @@ var STYLE2 = `
   .mood-tools { display: flex; flex-wrap: wrap; gap: 6px; }
   .mood-tools button { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .mood-tools button.on { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, transparent); }
+  .save-dialog .hint { font-size: 13px; text-align: center; color: var(--secondary-text-color); }
   .mood-tools button.danger.confirm { background: var(--error-color, #db4437); color: #fff; font-size: 13px; }
   .moods { display: grid; gap: 6px; }
   .mood { display: flex; align-items: center; gap: 10px; padding: 14px; text-align: left; }
@@ -1518,6 +1536,7 @@ var CONTENT2 = `
     <div class="moods-box">
       <div class="head"><h3 data-t="moods"></h3><button class="edit-toggle" hidden></button></div>
       <div class="moods"></div>
+      <button class="save-as" hidden></button>
     </div>
     <div class="circuits-box"><h3 data-t="lightCircuits"></h3><div class="circuits"></div></div>
 `;
@@ -1555,6 +1574,8 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
   }
   _onDialogClose() {
     this._moodDialog.close();
+    this._saveDialog.close();
+    this._dirty = false;
     this._moodSignature = null;
     for (const panel of this.shadowRoot.querySelectorAll(".colour-panel")) panel.hidden = true;
     for (const row of [...this._rows.values(), this._masterRow]) row?.showSection?.("color");
@@ -1573,6 +1594,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       moodsBox: $(".moods-box"),
       moods: $(".moods"),
       editToggle: $(".edit-toggle"),
+      saveAs: $(".save-as"),
       circuitsBox: $(".circuits-box"),
       circuits: $(".circuits")
     };
@@ -1595,6 +1617,28 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     dialog.addEventListener("close", () => this._moodSignature = null);
     this._moodDialog = dialog;
     this.shadowRoot.append(dialog);
+    const saveDialog = node2("dialog", "save-dialog");
+    const saveClose = node2("button", "close", "✕");
+    saveClose.dataset.aria = "close";
+    const saveTitle = node2("div", "name");
+    saveTitle.dataset.t = "lightSaveAs";
+    const saveHint = node2("div", "hint");
+    saveHint.dataset.t = "lightSaveAsHint";
+    this._el.saveList = node2("div", "save-list");
+    saveDialog.append(saveClose, saveTitle, saveHint, this._el.saveList);
+    saveClose.addEventListener("click", () => saveDialog.close());
+    saveDialog.addEventListener("click", (event) => {
+      const box = saveDialog.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+      if (event.target === saveDialog && outside) saveDialog.close();
+    });
+    this._saveDialog = saveDialog;
+    this.shadowRoot.append(saveDialog);
+    this._el.saveAs.addEventListener("click", () => {
+      this._fillSaveDialog();
+      saveDialog.showModal();
+      this._translate();
+    });
     this._el.editToggle.addEventListener("click", () => {
       this._moodSignature = null;
       dialog.showModal();
@@ -1608,6 +1652,8 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
   }
   // Eine Aktion von PyLoxone an diese Lichtsteuerung.
   _action(service, data, expected) {
+    if (["set_circuit", "set_color", "set_master_brightness", "start_daylight"].includes(service)) this._dirty = true;
+    else if (["select_mood", "add_mood", "remove_mood", "save_mood", "create_mood"].includes(service)) this._dirty = false;
     for (const [key, next] of Object.entries(expected ?? {})) {
       this._pending[key] = { value: next, expires: Date.now() + 8e3 };
     }
@@ -1677,7 +1723,10 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
   }
   _renderMoods(moods, active, t) {
     const canEdit = !!this._hass.services?.loxone?.create_mood;
+    this._lastMoods = moods;
     if (!canEdit && this._moodDialog.open) this._moodDialog.close();
+    this._el.saveAs.hidden = !(canEdit && this._dirty);
+    this._el.saveAs.textContent = t.lightSaveAs;
     this._el.editToggle.hidden = !canEdit;
     this._el.editToggle.textContent = t.lightEdit;
     if (this._moodDialog.open) this._renderMoodEdit(moods, active, t);
@@ -1703,6 +1752,30 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       button.dataset.badge = t.current;
       button.classList.toggle("current", active.has(mood.id));
     }
+  }
+  _fillSaveDialog() {
+    const t = this._translate();
+    const save = (action, data) => {
+      this._saveDialog.close();
+      this._action(action, data);
+    };
+    const list = (this._lastMoods ?? []).filter((mood) => !mood.static).map((mood) => {
+      const button = node2("button", "", `${t.lightOverwrite}: ${mood.name}`);
+      button.addEventListener("click", () => save("save_mood", { mood_id: mood.id }));
+      return button;
+    });
+    const create = node2("div", "mood-row");
+    const name = node2("input");
+    name.type = "text";
+    name.maxLength = 64;
+    name.placeholder = t.lightNewMoodName;
+    const make = node2("button", "", t.lightCreateMood);
+    make.addEventListener("click", () => {
+      const value = name.value.trim();
+      if (value) save("create_mood", { name: value });
+    });
+    create.append(name, make);
+    this._el.saveList.replaceChildren(...list, create);
   }
   // Stimmungen bearbeiten: umbenennen, Zustand speichern, verschieben, löschen, neu anlegen.
   _renderMoodEdit(moods, active, t) {
@@ -1744,9 +1817,18 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       const tools = node2("div", "mood-tools");
       tools.append(
         tool("mdi:arrow-up", t.lightMoveUp, () => this._action("move_mood", { mood_id: mood.id, position: index - 1 })),
-        tool("mdi:arrow-down", t.lightMoveDown, () => this._action("move_mood", { mood_id: mood.id, position: index + 1 })),
-        tool("mdi:content-save-outline", t.lightSaveMood, () => this._action("save_mood", { mood_id: mood.id }))
+        tool("mdi:arrow-down", t.lightMoveDown, () => this._action("move_mood", { mood_id: mood.id, position: index + 1 }))
       );
+      const saveButton = tool("mdi:content-save-outline", t.lightSaveMood, () => {
+        if (!saveButton.classList.contains("confirm")) {
+          saveButton.classList.add("confirm");
+          saveButton.textContent = t.lightConfirmOverwrite;
+          setTimeout(() => this._moodSignature = null, 4e3);
+          return;
+        }
+        this._action("save_mood", { mood_id: mood.id });
+      }, "danger");
+      tools.append(saveButton);
       tools.children[0].disabled = index === 0;
       tools.children[1].disabled = index === moods.length - 1;
       const del = tool("mdi:delete-outline", t.lightDeleteMood, () => {

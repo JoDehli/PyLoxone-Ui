@@ -99,7 +99,7 @@ The tile shows whether the light is on and which mood is active. Tap it to open:
   several circuits), with a colour changer and favourite colours. The Miniserver does not let
   Home Assistant read its favourite colours, so the card keeps its own list in the browser.
 - **Moods:** pick a mood; the active one is marked. Edit opens a window that renames, reorders, deletes, saves the
-  current lighting into a mood, and creates new moods.
+  current lighting into a mood, and creates new moods. After you changed the lighting, Save as mood writes it into a mood.
 - **Daylight:** white-tone circuits can follow the daylight; sunrise to sunset or custom times.
 - **Light circuits:** switch circuits on and off, dim dimmers (tap a colour circuit to set colour or white tone and brightness).
 - **Activity log:** as on the room controller card.
