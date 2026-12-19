@@ -57,5 +57,6 @@
   "lightSaturation": "Sytost",
   "lightWhite": "Bílá",
   "lightBrightness": "Jas",
-  "lightColour": "Barva"
+  "lightColour": "Barva",
+  "masterColour": "Hlavní barva"
 }

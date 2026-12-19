@@ -57,5 +57,6 @@
   "lightSaturation": "Sättigung",
   "lightWhite": "Weiß",
   "lightBrightness": "Helligkeit",
-  "lightColour": "Farbe"
+  "lightColour": "Farbe",
+  "masterColour": "Master-Farbe"
 }

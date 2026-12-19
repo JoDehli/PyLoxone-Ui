@@ -57,5 +57,6 @@
   "lightSaturation": "Saturation",
   "lightWhite": "White",
   "lightBrightness": "Brightness",
-  "lightColour": "Colour"
+  "lightColour": "Colour",
+  "masterColour": "Master colour"
 }
