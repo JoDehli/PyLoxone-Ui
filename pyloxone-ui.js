@@ -1454,6 +1454,10 @@ var STYLE2 = `
   h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); text-transform: uppercase; }
   .master-box { margin-top: 12px; display: grid; gap: 6px; }
   .master-box .circuit { margin: 0; }
+  .circuits-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 16px; padding: 12px; font-size: 13px; font-weight: 500; text-transform: uppercase; color: var(--secondary-text-color); }
+  .circuits-toggle ha-icon { transition: transform .15s; }
+  .circuits-toggle[aria-expanded="true"] ha-icon { transform: rotate(180deg); }
+  .circuits-box .circuits { margin-top: 6px; }
   .head { display: flex; align-items: center; justify-content: space-between; }
   .save-as { width: 100%; margin-top: 6px; padding: 12px; background: color-mix(in srgb, var(--primary-color, #03a9f4) 18%, transparent); }
   .save-dialog { width: min(480px, calc(100vw - 24px)); }
@@ -1538,7 +1542,10 @@ var CONTENT2 = `
       <div class="moods"></div>
       <button class="save-as" hidden></button>
     </div>
-    <div class="circuits-box"><h3 data-t="lightCircuits"></h3><div class="circuits"></div></div>
+    <div class="circuits-box">
+      <button class="circuits-toggle" aria-expanded="false"><span class="circuits-title"></span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
+      <div class="circuits"></div>
+    </div>
 `;
 
 // src/light-controller/card.js
@@ -1572,7 +1579,11 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
   _reported(key, actual, expected) {
     return key === "active_moods" ? sameIds(actual, expected) : actual === expected;
   }
+  _circuitsAreOpen() {
+    return this._circuitsOpen ?? (this._circuitCount ?? 0) <= 3;
+  }
   _onDialogClose() {
+    this._circuitsOpen = void 0;
     this._moodDialog.close();
     this._saveDialog.close();
     this._dirty = false;
@@ -1596,7 +1607,9 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       editToggle: $(".edit-toggle"),
       saveAs: $(".save-as"),
       circuitsBox: $(".circuits-box"),
-      circuits: $(".circuits")
+      circuits: $(".circuits"),
+      circuitsToggle: $(".circuits-toggle"),
+      circuitsTitle: $(".circuits-title")
     };
     const slider = this._el.masterSlider;
     slider.addEventListener("input", () => this._el.masterValue.textContent = `${slider.value} %`);
@@ -1642,6 +1655,10 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     this._el.editToggle.addEventListener("click", () => {
       this._moodSignature = null;
       dialog.showModal();
+      this._update();
+    });
+    this._el.circuitsToggle.addEventListener("click", () => {
+      this._circuitsOpen = !this._circuitsAreOpen();
       this._update();
     });
     this._moodButtons = /* @__PURE__ */ new Map();
@@ -1697,6 +1714,11 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     if (masterColour && several) this._renderMasterColour(masterColour, available, t);
     el.moodsBox.hidden = !moods?.length;
     el.circuitsBox.hidden = !attr.circuits?.length;
+    this._circuitCount = attr.circuits?.length ?? 0;
+    const open = this._circuitsAreOpen();
+    el.circuits.hidden = !open;
+    el.circuitsToggle.setAttribute("aria-expanded", String(open));
+    el.circuitsTitle.textContent = `${t.lightCircuits} (${this._circuitCount})`;
     if (moods) this._renderMoods(moods, active, t);
     if (attr.circuits) this._renderCircuits(attr.circuits, available);
     this._log.update(this._hass, this._config.entity, t);

@@ -5,6 +5,10 @@ export const STYLE = `
   h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); text-transform: uppercase; }
   .master-box { margin-top: 12px; display: grid; gap: 6px; }
   .master-box .circuit { margin: 0; }
+  .circuits-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 16px; padding: 12px; font-size: 13px; font-weight: 500; text-transform: uppercase; color: var(--secondary-text-color); }
+  .circuits-toggle ha-icon { transition: transform .15s; }
+  .circuits-toggle[aria-expanded="true"] ha-icon { transform: rotate(180deg); }
+  .circuits-box .circuits { margin-top: 6px; }
   .head { display: flex; align-items: center; justify-content: space-between; }
   .save-as { width: 100%; margin-top: 6px; padding: 12px; background: color-mix(in srgb, var(--primary-color, #03a9f4) 18%, transparent); }
   .save-dialog { width: min(480px, calc(100vw - 24px)); }
@@ -90,5 +94,8 @@ export const CONTENT = `
       <div class="moods"></div>
       <button class="save-as" hidden></button>
     </div>
-    <div class="circuits-box"><h3 data-t="lightCircuits"></h3><div class="circuits"></div></div>
+    <div class="circuits-box">
+      <button class="circuits-toggle" aria-expanded="false"><span class="circuits-title"></span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
+      <div class="circuits"></div>
+    </div>
 `;
