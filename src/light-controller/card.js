@@ -40,7 +40,12 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     return key === "active_moods" ? sameIds(actual, expected) : actual === expected;
   }
 
+  _circuitsAreOpen() {
+    return this._circuitsOpen ?? (this._circuitCount ?? 0) <= 3;
+  }
+
   _onDialogClose() {
+    this._circuitsOpen = undefined;
     this._moodDialog.close();
     this._saveDialog.close();
     this._dirty = false;
@@ -57,7 +62,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       name: $(".name"), status: $(".status"), notice: $(".notice"),
       masterBox: $(".master-box"), masterColour: $(".master-colour"), masterValue: $(".master-box .value"), masterSlider: $(".master-box input"),
       moodsBox: $(".moods-box"), moods: $(".moods"), editToggle: $(".edit-toggle"), saveAs: $(".save-as"),
-      circuitsBox: $(".circuits-box"), circuits: $(".circuits"),
+      circuitsBox: $(".circuits-box"), circuits: $(".circuits"), circuitsToggle: $(".circuits-toggle"), circuitsTitle: $(".circuits-title"),
     };
     const slider = this._el.masterSlider;
     slider.addEventListener("input", () => (this._el.masterValue.textContent = `${slider.value} %`));
@@ -108,6 +113,11 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this._el.editToggle.addEventListener("click", () => {
       this._moodSignature = null;
       dialog.showModal();
+      this._update();
+    });
+    // Die Liste der Lichtkreise kann lang sein: bei mehr als drei ist sie zugeklappt.
+    this._el.circuitsToggle.addEventListener("click", () => {
+      this._circuitsOpen = !this._circuitsAreOpen();
       this._update();
     });
     this._moodButtons = new Map();
@@ -169,6 +179,11 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     if (masterColour && several) this._renderMasterColour(masterColour, available, t);
     el.moodsBox.hidden = !moods?.length;
     el.circuitsBox.hidden = !attr.circuits?.length;
+    this._circuitCount = attr.circuits?.length ?? 0;
+    const open = this._circuitsAreOpen();
+    el.circuits.hidden = !open;
+    el.circuitsToggle.setAttribute("aria-expanded", String(open));
+    el.circuitsTitle.textContent = `${t.lightCircuits} (${this._circuitCount})`;
     if (moods) this._renderMoods(moods, active, t);
     if (attr.circuits) this._renderCircuits(attr.circuits, available);
     this._log.update(this._hass, this._config.entity, t);
