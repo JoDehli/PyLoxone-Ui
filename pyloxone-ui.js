@@ -305,6 +305,8 @@ var BASE_STYLE = `
   .log { margin-top: 12px; }
   .log[data-unsupported] { display: none; }
   .log-toggle { width: 100%; padding: 10px; }
+  .log-dialog { width: min(560px, calc(100vw - 24px)); }
+  .log-dialog .name { margin-bottom: 8px; font-size: 16px; text-align: center; }
   .log-list { display: grid; gap: 6px; margin-top: 8px; }
   .log-day { margin-top: 6px; font-size: 13px; font-weight: 500; }
   .log-entry { display: flex; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }
@@ -932,13 +934,25 @@ var node = (tag, className, text) => {
 var ActivityLog = class {
   constructor() {
     this.element = node("div", "log");
-    this._toggle = node("button", "log-toggle");
-    this._toggle.append(textSpan("activityLog"));
-    this._toggle.setAttribute("aria-expanded", "false");
+    const toggle = node("button", "log-toggle");
+    toggle.append(textSpan("activityLog"));
+    toggle.setAttribute("aria-haspopup", "dialog");
+    toggle.addEventListener("click", () => this._open());
+    this.element.append(toggle);
+    this.dialog = node("dialog", "log-dialog");
+    const close = node("button", "close", "✕");
+    close.dataset.aria = "close";
+    close.addEventListener("click", () => this.dialog.close());
+    this._title = node("div", "name");
+    this._title.append(textSpan("activityLog"));
     this._list = node("div", "log-list");
-    this._list.hidden = true;
-    this._toggle.addEventListener("click", () => this._list.hidden ? this._open() : this.reset());
-    this.element.append(this._toggle, this._list);
+    this.dialog.append(close, this._title, this._list);
+    this.dialog.addEventListener("click", (event) => {
+      const box = this.dialog.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+      if (event.target === this.dialog && outside) this.dialog.close();
+    });
+    this.dialog.addEventListener("close", () => this.reset());
     this._request = 0;
   }
   update(hass, entity, t) {
@@ -948,18 +962,16 @@ var ActivityLog = class {
     this._texts = t;
     this.element.toggleAttribute("data-unsupported", !hass.services?.loxone?.get_control_history);
   }
-  // Zugeklappt; eine noch laufende Abfrage wird verworfen.
+  // Geschlossen; eine noch laufende Abfrage wird verworfen.
   reset() {
     this._request += 1;
-    this._list.hidden = true;
     this._list.replaceChildren();
-    this._toggle.setAttribute("aria-expanded", "false");
+    if (this.dialog.open) this.dialog.close();
   }
   // Bei jedem Öffnen neu geholt.
   async _open() {
     const request = ++this._request;
-    this._list.hidden = false;
-    this._toggle.setAttribute("aria-expanded", "true");
+    if (!this.dialog.open) this.dialog.showModal();
     this._message("loading");
     try {
       const result = await this._hass.callService(
@@ -1073,6 +1085,7 @@ var LoxoneRaumregelung = class extends LoxoneCard {
     this._changed = {};
     this._log = new ActivityLog();
     this._el.historyBox.after(this._log.element);
+    this.shadowRoot.append(this._log.dialog);
     this._el.mode.addEventListener("click", () => {
       this._el.presets.hidden = true;
       this._sendTemperatures();

@@ -46,6 +46,8 @@ export const BASE_STYLE = `
   .log { margin-top: 12px; }
   .log[data-unsupported] { display: none; }
   .log-toggle { width: 100%; padding: 10px; }
+  .log-dialog { width: min(560px, calc(100vw - 24px)); }
+  .log-dialog .name { margin-bottom: 8px; font-size: 16px; text-align: center; }
   .log-list { display: grid; gap: 6px; margin-top: 8px; }
   .log-day { margin-top: 6px; font-size: 13px; font-weight: 500; }
   .log-entry { display: flex; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }

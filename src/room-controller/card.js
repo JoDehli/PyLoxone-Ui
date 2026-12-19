@@ -71,6 +71,7 @@ export class LoxoneRaumregelung extends LoxoneCard {
     this._changed = {};
     this._log = new ActivityLog();
     this._el.historyBox.after(this._log.element);
+    this.shadowRoot.append(this._log.dialog);
 
     // Immer nur eine Liste offen.
     this._el.mode.addEventListener("click", () => {
