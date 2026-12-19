@@ -55,7 +55,12 @@ var cs_default = {
   lightOn: "Zapnuto",
   lightNeedsUpdate: "Pro nálady a okruhy aktualizujte PyLoxone.",
   editorLightEntity: "Řízení osvětlení",
-  masterBrightness: "Hlavní jas"
+  masterBrightness: "Hlavní jas",
+  lightHue: "Odstín",
+  lightSaturation: "Sytost",
+  lightWhite: "Bílá",
+  lightBrightness: "Jas",
+  lightColour: "Barva"
 };
 
 // src/translations/de.json
@@ -113,7 +118,12 @@ var de_default = {
   lightOn: "Ein",
   lightNeedsUpdate: "PyLoxone aktualisieren, um hier Stimmungen und Lichtkreise zu nutzen.",
   editorLightEntity: "Lichtsteuerung",
-  masterBrightness: "Master-Helligkeit"
+  masterBrightness: "Master-Helligkeit",
+  lightHue: "Farbton",
+  lightSaturation: "Sättigung",
+  lightWhite: "Weiß",
+  lightBrightness: "Helligkeit",
+  lightColour: "Farbe"
 };
 
 // src/translations/en.json
@@ -171,7 +181,12 @@ var en_default = {
   lightOn: "On",
   lightNeedsUpdate: "Update PyLoxone to use moods and circuits here.",
   editorLightEntity: "Light controller",
-  masterBrightness: "Master brightness"
+  masterBrightness: "Master brightness",
+  lightHue: "Hue",
+  lightSaturation: "Saturation",
+  lightWhite: "White",
+  lightBrightness: "Brightness",
+  lightColour: "Colour"
 };
 
 // src/translations/index.js
@@ -1306,6 +1321,15 @@ var cssColour = (value) => {
   }
   return null;
 };
+var parseColour = (value) => {
+  const hsv = /^hsv\((\d+),(\d+),(\d+)\)$/.exec(value ?? "");
+  if (hsv) return { mode: "color", hue: +hsv[1], saturation: +hsv[2], brightness: +hsv[3] };
+  const temp = /^temp\((\d+),(\d+)\)$/.exec(value ?? "");
+  if (temp) return { mode: "white", brightness: +temp[1], kelvin: +temp[2] };
+  return null;
+};
+var canColour = (picker) => picker !== "TunableWhite";
+var canWhite = (picker) => picker !== "Rgb";
 var sameIds = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 // src/light-controller/styles.js
@@ -1332,6 +1356,17 @@ var STYLE2 = `
   .circuit input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--primary-color, #03a9f4); }
   .circuit .switch { min-width: 64px; padding: 8px 12px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .circuit .switch.on { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, transparent); font-weight: 600; }
+  .circuit .tappable { cursor: pointer; }
+  .colour-panel { grid-column: 1 / -1; display: grid; gap: 8px; }
+  .colour-panel .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .colour-panel .tabs button { padding: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .colour-panel .tabs button.on { outline: 2px solid var(--primary-color, #6fd34f); }
+  .colour-panel .field { display: grid; gap: 2px; font-size: 13px; color: var(--secondary-text-color); }
+  .colour-panel input[type="range"] { width: 100%; accent-color: var(--primary-color, #03a9f4); }
+  .colour-panel input.hue { accent-color: auto; background: linear-gradient(to right, red, #ff0, lime, cyan, blue, #f0f, red); height: 8px; border-radius: 4px; appearance: none; }
+  .colour-panel input.kelvin { background: linear-gradient(to right, #ffa94d, #fff, #9ec9ff); height: 8px; border-radius: 4px; appearance: none; }
+  .colour-panel input.hue::-webkit-slider-thumb, .colour-panel input.kelvin::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--primary-color, #03a9f4); }
+  .colour-panel input.hue::-moz-range-thumb, .colour-panel input.kelvin::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--primary-color, #03a9f4); }
   .notice { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--lox-tile); color: var(--secondary-text-color); }
 `;
 var CONTENT2 = `
@@ -1512,8 +1547,85 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       );
       row.box.append(row.slider);
     }
+    if (circuit.type === "ColorPickerV2") this._buildColourPanel(row, circuit);
     this._rows.set(circuit.key, row);
     return row.box;
+  }
+  // Tippen auf den Namen klappt Farbe, Weißton und Helligkeit auf.
+  _buildColourPanel(row, circuit) {
+    const t = this._translate();
+    const panel = node2("div", "colour-panel");
+    panel.hidden = true;
+    const field = (label, min, max, className) => {
+      const wrap = node2("label", "field");
+      const text = node2("span", "", label);
+      const input = node2("input", className);
+      input.type = "range";
+      input.min = min;
+      input.max = max;
+      wrap.append(text, input);
+      return { wrap, input, text };
+    };
+    const hue = field(t.lightHue, 0, 360, "hue");
+    const saturation = field(t.lightSaturation, 0, 100, "saturation");
+    const kelvin = field(t.lightWhite, circuit.tw_min ?? 2200, circuit.tw_max ?? 6500, "kelvin");
+    const brightness = field(t.lightBrightness, 0, 100, "");
+    const tabs = node2("div", "tabs");
+    const colourTab = node2("button", "", t.lightColour);
+    const whiteTab = node2("button", "", t.lightWhite);
+    tabs.append(colourTab, whiteTab);
+    tabs.hidden = !(canColour(circuit.picker) && canWhite(circuit.picker));
+    panel.append(tabs, hue.wrap, saturation.wrap, kelvin.wrap, brightness.wrap);
+    row.box.append(panel);
+    Object.assign(row, { panel, fields: { hue, saturation, kelvin, brightness }, colourTab, whiteTab });
+    row.mode = canColour(circuit.picker) ? "color" : "white";
+    const showMode = () => {
+      const color = row.mode === "color";
+      hue.wrap.hidden = saturation.wrap.hidden = !color;
+      kelvin.wrap.hidden = color;
+      colourTab.classList.toggle("on", color);
+      whiteTab.classList.toggle("on", !color);
+    };
+    row.showMode = showMode;
+    showMode();
+    const send = () => {
+      const common = { circuit: circuit.key, brightness: Number(brightness.input.value) };
+      if (row.mode === "color") {
+        this._action("set_color", { ...common, hue: Number(hue.input.value), saturation: Number(saturation.input.value) });
+      } else {
+        this._action("set_color", { ...common, color_temp_kelvin: Number(kelvin.input.value) });
+      }
+    };
+    for (const { input } of [hue, saturation, kelvin, brightness]) input.addEventListener("change", send);
+    colourTab.addEventListener("click", () => {
+      row.mode = "color";
+      showMode();
+      send();
+    });
+    whiteTab.addEventListener("click", () => {
+      row.mode = "white";
+      showMode();
+      send();
+    });
+    row.label.parentElement.classList.add("tappable");
+    row.label.parentElement.addEventListener("click", () => panel.hidden = !panel.hidden);
+  }
+  _fillColourPanel(row, circuit, available) {
+    const { hue, saturation, kelvin, brightness } = row.fields;
+    const colour = parseColour(circuit.color);
+    if (colour && !row.panel.contains(this.shadowRoot.activeElement)) {
+      row.mode = colour.mode;
+      row.showMode();
+      brightness.input.value = colour.brightness;
+      if (colour.mode === "color") {
+        hue.input.value = colour.hue;
+        saturation.input.value = colour.saturation;
+      } else {
+        kelvin.input.value = colour.kelvin;
+      }
+    }
+    for (const { input } of [hue, saturation, kelvin, brightness]) input.disabled = !available;
+    row.colourTab.disabled = row.whiteTab.disabled = !available;
   }
   _fillRow(row, circuit, available) {
     const t = this._translate();
@@ -1531,6 +1643,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
         row.value.textContent = `${Math.round(circuit.position)} %`;
       }
     }
+    if (row.panel) this._fillColourPanel(row, circuit, available);
     const colour = cssColour(circuit.color);
     row.swatch.hidden = !colour;
     if (colour) row.swatch.style.background = colour;
