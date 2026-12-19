@@ -206,8 +206,8 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     };
     const rows = moods.map((mood, index) => {
       const row = node("div", `mood-row${active.has(mood.id) ? " current" : ""}`);
-      // 777 und 778 gibt es in jeder Lichtsteuerung fest vorgegeben.
-      const fixed = mood.static || mood.id === 777 || mood.id === 778;
+      // Nur was der Miniserver als statisch meldet ("Aus"), ist nicht änderbar.
+      const fixed = mood.static;
       if (fixed) {
         row.append(node("div", "name-static", mood.name), node("div", "hint", t.lightFixedMood));
         return row;
