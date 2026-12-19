@@ -103,7 +103,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     const moods = Array.isArray(attr.moods) ? attr.moods : null;
 
     const activeNames = (moods ?? []).filter((m) => active.has(m.id)).map((m) => m.name);
-    const state = !entity ? t.unknown : !available ? t.unavailable : on ? activeNames.join(", ") || t.lightOn : t.off;
+    const state = !entity ? t.unknown : !available ? t.unavailable : on ? activeNames.join(", ") || (moods ? t.lightManual : t.lightOn) : t.off;
     this._renderTile({ colour: on ? "on" : "", icon: on ? "mdi:lightbulb-group" : "mdi:lightbulb-group-outline", title: name, state });
 
     const el = this._el;

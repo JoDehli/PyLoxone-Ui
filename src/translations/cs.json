@@ -77,5 +77,6 @@
   "lightConfirmDelete": "Opravdu smazat?",
   "lightNewMoodName": "Název nové nálady",
   "lightNewMoodHint": "Nová nálada uloží osvětlení tak, jak je teď.",
-  "lightCreateMood": "Vytvořit náladu"
+  "lightCreateMood": "Vytvořit náladu",
+  "lightManual": "Ručně"
 }
