@@ -43,5 +43,8 @@
   "activityLog": "Aktivitätsprotokoll",
   "loading": "Wird geladen …",
   "activityLogEmpty": "Keine Einträge",
-  "activityLogError": "Das Aktivitätsprotokoll konnte nicht geladen werden"
+  "activityLogError": "Das Aktivitätsprotokoll konnte nicht geladen werden",
+  "range6h": "6 Std",
+  "range24h": "24 Std",
+  "range7d": "7 Tage"
 }

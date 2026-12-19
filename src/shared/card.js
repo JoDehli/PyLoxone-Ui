@@ -1,6 +1,7 @@
 // Gemeinsames Verhalten aller Karten: Kachel und Fenster, Befehle an den Miniserver
 // und die sofortige Anzeige gesendeter Werte.
 import { texts } from "./i18n.js";
+import { HistoryDialog } from "./history-dialog.js";
 import { BASE_STYLE } from "./styles.js";
 
 // So lange zeigt die Karte höchstens den erwarteten Wert, ohne dass er bestätigt wurde.
@@ -9,6 +10,7 @@ export const PENDING_MS = 8000;
 export class LoxoneCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
+    if (this._historyDialog) this._historyDialog.hass = hass;
     this._onHass(hass);
     this._update();
   }
@@ -63,6 +65,16 @@ export class LoxoneCard extends HTMLElement {
       if (event.target === dialog && outside) dialog.close();
     });
     dialog.addEventListener("close", () => this._onDialogClose());
+    // Ein Klick auf einen Eintrag des kleinen Verlaufs öffnet sonst den Standarddialog von
+    // Home Assistant; stattdessen kommt der größere Verlauf.
+    this._historyDialog = new HistoryDialog();
+    this._historyDialog.hass = this._hass;
+    root.append(this._historyDialog.element);
+    dialog.addEventListener("hass-more-info", (event) => {
+      event.stopPropagation();
+      const entity = event.detail?.entityId ?? this._config?.entity;
+      if (entity) this._historyDialog.open(entity, this._tileElements.title.textContent);
+    });
     return $;
   }
 

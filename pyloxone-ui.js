@@ -46,7 +46,10 @@ var cs_default = {
   activityLog: "Protokol aktivit",
   loading: "Načítání …",
   activityLogEmpty: "Žádné záznamy",
-  activityLogError: "Protokol aktivit se nepodařilo načíst"
+  activityLogError: "Protokol aktivit se nepodařilo načíst",
+  range6h: "6 h",
+  range24h: "24 h",
+  range7d: "7 dní"
 };
 
 // src/translations/de.json
@@ -95,7 +98,10 @@ var de_default = {
   activityLog: "Aktivitätsprotokoll",
   loading: "Wird geladen …",
   activityLogEmpty: "Keine Einträge",
-  activityLogError: "Das Aktivitätsprotokoll konnte nicht geladen werden"
+  activityLogError: "Das Aktivitätsprotokoll konnte nicht geladen werden",
+  range6h: "6 Std",
+  range24h: "24 Std",
+  range7d: "7 Tage"
 };
 
 // src/translations/en.json
@@ -144,7 +150,10 @@ var en_default = {
   activityLog: "Activity log",
   loading: "Loading …",
   activityLogEmpty: "No entries",
-  activityLogError: "The activity log could not be loaded"
+  activityLogError: "The activity log could not be loaded",
+  range6h: "6 h",
+  range24h: "24 h",
+  range7d: "7 days"
 };
 
 // src/translations/index.js
@@ -189,6 +198,66 @@ var defineEditor = (tag, schema, labels) => {
   );
 };
 
+// src/shared/history-dialog.js
+var RANGES = [
+  { hours: 6, label: "range6h" },
+  { hours: 24, label: "range24h" },
+  { hours: 168, label: "range7d" }
+];
+var HistoryDialog = class {
+  constructor() {
+    this.element = document.createElement("dialog");
+    this.element.className = "history-dialog";
+    this.element.innerHTML = `
+      <button class="close" data-aria="close">✕</button>
+      <div class="name"></div>
+      <div class="ranges"></div>
+      <div class="chart"></div>`;
+    const $ = (selector) => this.element.querySelector(selector);
+    this._name = $(".name");
+    this._chart = $(".chart");
+    $(".close").addEventListener("click", () => this.element.close());
+    this.element.addEventListener("click", (event) => {
+      const box = this.element.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+      if (event.target === this.element && outside) this.element.close();
+    });
+    this.element.addEventListener("close", () => this._chart.replaceChildren());
+    this._buttons = RANGES.map(({ hours, label }) => {
+      const button = document.createElement("button");
+      button.dataset.t = label;
+      button.addEventListener("click", () => this._show(hours));
+      $(".ranges").append(button);
+      return { hours, button };
+    });
+  }
+  set hass(hass) {
+    this._hass = hass;
+    if (this._card) this._card.hass = hass;
+  }
+  async open(entity, title) {
+    this._entity = entity;
+    this._name.textContent = title;
+    if (!this.element.open) this.element.showModal();
+    await this._show(24);
+  }
+  async _show(hours) {
+    if (!window.loadCardHelpers) return;
+    for (const item of this._buttons) item.button.classList.toggle("current", item.hours === hours);
+    const request = this._request = (this._request ?? 0) + 1;
+    const helpers = await window.loadCardHelpers();
+    if (request !== this._request) return;
+    const card = helpers.createCardElement({
+      type: "history-graph",
+      entities: [{ entity: this._entity }],
+      hours_to_show: hours
+    });
+    card.hass = this._hass;
+    this._card = card;
+    this._chart.replaceChildren(card);
+  }
+};
+
 // src/shared/styles.js
 var BASE_STYLE = `
   :host {
@@ -227,6 +296,12 @@ var BASE_STYLE = `
   }
   button:hover { filter: brightness(.95); }
   button:disabled { opacity: .4; cursor: default; }
+  .history-dialog { width: min(720px, calc(100vw - 24px)); }
+  .history-dialog .name { margin-bottom: 8px; font-size: 16px; text-align: center; }
+  .ranges { display: flex; gap: 6px; }
+  .ranges button { flex: 1; padding: 10px; }
+  .ranges button.current { outline: 2px solid var(--primary-color, #6fd34f); }
+  .history-dialog .chart { margin-top: 12px; --ha-card-box-shadow: none; --ha-card-border-width: 0; --ha-card-background: transparent; }
   .log { margin-top: 12px; }
   .log[data-unsupported] { display: none; }
   .log-toggle { width: 100%; padding: 10px; }
@@ -244,6 +319,7 @@ var PENDING_MS = 8e3;
 var LoxoneCard = class extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
+    if (this._historyDialog) this._historyDialog.hass = hass;
     this._onHass(hass);
     this._update();
   }
@@ -297,6 +373,14 @@ var LoxoneCard = class extends HTMLElement {
       if (event.target === dialog && outside) dialog.close();
     });
     dialog.addEventListener("close", () => this._onDialogClose());
+    this._historyDialog = new HistoryDialog();
+    this._historyDialog.hass = this._hass;
+    root.append(this._historyDialog.element);
+    dialog.addEventListener("hass-more-info", (event) => {
+      event.stopPropagation();
+      const entity = event.detail?.entityId ?? this._config?.entity;
+      if (entity) this._historyDialog.open(entity, this._tileElements.title.textContent);
+    });
     return $;
   }
   _renderTile({ colour, icon, title, state }) {

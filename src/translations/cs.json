@@ -43,5 +43,8 @@
   "activityLog": "Protokol aktivit",
   "loading": "Načítání …",
   "activityLogEmpty": "Žádné záznamy",
-  "activityLogError": "Protokol aktivit se nepodařilo načíst"
+  "activityLogError": "Protokol aktivit se nepodařilo načíst",
+  "range6h": "6 h",
+  "range24h": "24 h",
+  "range7d": "7 dní"
 }

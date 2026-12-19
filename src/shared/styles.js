@@ -37,6 +37,12 @@ export const BASE_STYLE = `
   }
   button:hover { filter: brightness(.95); }
   button:disabled { opacity: .4; cursor: default; }
+  .history-dialog { width: min(720px, calc(100vw - 24px)); }
+  .history-dialog .name { margin-bottom: 8px; font-size: 16px; text-align: center; }
+  .ranges { display: flex; gap: 6px; }
+  .ranges button { flex: 1; padding: 10px; }
+  .ranges button.current { outline: 2px solid var(--primary-color, #6fd34f); }
+  .history-dialog .chart { margin-top: 12px; --ha-card-box-shadow: none; --ha-card-border-width: 0; --ha-card-background: transparent; }
   .log { margin-top: 12px; }
   .log[data-unsupported] { display: none; }
   .log-toggle { width: 100%; padding: 10px; }
