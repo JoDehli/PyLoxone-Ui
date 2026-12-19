@@ -81,7 +81,14 @@ var cs_default = {
   lightNewMoodName: "Název nové nálady",
   lightNewMoodHint: "Nová nálada uloží osvětlení tak, jak je teď.",
   lightCreateMood: "Vytvořit náladu",
-  lightManual: "Ručně"
+  lightManual: "Ručně",
+  lightDaylight: "Denní světlo",
+  lightStartDaylight: "Sledovat denní světlo",
+  lightDaylightMode: "Běží",
+  lightSunMode: "Od východu do západu slunce",
+  lightCustomMode: "Vlastní časy",
+  lightFrom: "Od",
+  lightUntil: "Do"
 };
 
 // src/translations/de.json
@@ -165,7 +172,14 @@ var de_default = {
   lightNewMoodName: "Name der neuen Stimmung",
   lightNewMoodHint: "Eine neue Stimmung speichert das Licht, wie es jetzt ist.",
   lightCreateMood: "Stimmung anlegen",
-  lightManual: "Manuell"
+  lightManual: "Manuell",
+  lightDaylight: "Tageslicht",
+  lightStartDaylight: "Dem Tageslicht folgen",
+  lightDaylightMode: "Läuft",
+  lightSunMode: "Sonnenauf- bis Sonnenuntergang",
+  lightCustomMode: "Eigene Zeiten",
+  lightFrom: "Von",
+  lightUntil: "Bis"
 };
 
 // src/translations/en.json
@@ -249,7 +263,14 @@ var en_default = {
   lightNewMoodName: "Name of the new mood",
   lightNewMoodHint: "A new mood stores the lighting as it is now.",
   lightCreateMood: "Create mood",
-  lightManual: "Manual"
+  lightManual: "Manual",
+  lightDaylight: "Daylight",
+  lightStartDaylight: "Follow the daylight",
+  lightDaylightMode: "Runs",
+  lightSunMode: "Sunrise to sunset",
+  lightCustomMode: "Custom times",
+  lightFrom: "From",
+  lightUntil: "Until"
 };
 
 // src/translations/index.js
@@ -1479,6 +1500,9 @@ var STYLE2 = `
   .seq-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--secondary-text-color); }
   .seq-seconds { width: 90px; font: inherit; color: var(--primary-text-color); padding: 8px; border: 0; border-radius: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .seq-interval { font-size: 13px; color: var(--secondary-text-color); }
+  .daylight { display: grid; gap: 6px; }
+  .daylight-start { width: 100%; padding: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .daylight select, .daylight input[type="time"] { font: inherit; color: var(--primary-text-color); padding: 8px; border: 0; border-radius: 8px; color-scheme: light dark; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .notice { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--lox-tile); color: var(--secondary-text-color); }
 `;
 var CONTENT2 = `
@@ -1592,6 +1616,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     const attr = available ? this._attributes() : {};
     const name = this._config.name || attr.friendly_name || this._config.entity;
     const on = entity?.state === "on";
+    this._daylight = attr.daylight_config;
     const active = new Set(attr.active_moods ?? []);
     const moods = Array.isArray(attr.moods) ? attr.moods : null;
     const activeNames = (moods ?? []).filter((m) => active.has(m.id)).map((m) => m.name);
@@ -1838,6 +1863,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       send();
     });
     if (circuit.key === "masterColor") this._buildMasterExtras(row, panel, circuit);
+    else if (canWhite(circuit.picker)) this._buildDaylight(row, panel, circuit);
     row.label.parentElement.classList.add("tappable");
     row.label.parentElement.addEventListener("click", () => panel.hidden = !panel.hidden);
   }
@@ -1975,6 +2001,61 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       }
     };
   }
+  // Tageslicht: der Weißton folgt der Sonne; die Zeiten gelten für die ganze Lichtsteuerung.
+  _buildDaylight(row, panel, circuit) {
+    const t = this._translate();
+    const box = node2("div", "daylight");
+    box.append(node2("h4", "", t.lightDaylight));
+    const start = node2("button", "daylight-start", t.lightStartDaylight);
+    start.addEventListener(
+      "click",
+      () => this._action("start_daylight", { circuit: circuit.key, brightness: Number(row.fields.brightness.input.value) })
+    );
+    const mode = document.createElement("select");
+    for (const [value, label] of [["sun", t.lightSunMode], ["custom", t.lightCustomMode]]) {
+      const option = node2("option", "", label);
+      option.value = value;
+      mode.append(option);
+    }
+    const time = () => {
+      const input = document.createElement("input");
+      input.type = "time";
+      return input;
+    };
+    const from = time(), until = time();
+    const toMinutes = (value) => {
+      const [h, m] = value.split(":").map(Number);
+      return h * 60 + m;
+    };
+    const send = () => {
+      if (!from.value || !until.value) return;
+      this._action("set_daylight_config", {
+        mode: mode.value,
+        from_minutes: toMinutes(from.value),
+        until_minutes: toMinutes(until.value)
+      });
+    };
+    mode.addEventListener("change", send);
+    from.addEventListener("change", send);
+    until.addEventListener("change", send);
+    const line = (label, input) => {
+      const wrap = node2("label", "seq-row");
+      wrap.append(node2("span", "", label), input);
+      return wrap;
+    };
+    box.append(start, line(t.lightDaylightMode, mode), line(t.lightFrom, from), line(t.lightUntil, until));
+    panel.append(box);
+    const pad = (n) => String(n).padStart(2, "0");
+    const clock = (minutes) => `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
+    row.daylightFill = (config, available) => {
+      for (const input of [mode, from, until, start]) input.disabled = !available;
+      if (!config || panel.contains(this.shadowRoot.activeElement)) return;
+      mode.value = config.mode === 1 ? "custom" : "sun";
+      if (Number.isFinite(config.from)) from.value = clock(config.from);
+      if (Number.isFinite(config.until)) until.value = clock(config.until);
+      from.disabled = until.disabled = !available || mode.value === "sun";
+    };
+  }
   _fillColourPanel(row, circuit, available) {
     const { hue, saturation, kelvin, brightness } = row.fields;
     const colour = parseColour(circuit.color);
@@ -1990,6 +2071,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       }
     }
     row.sequenceFill?.(circuit.sequence);
+    row.daylightFill?.(this._daylight, available);
     for (const { input } of [hue, saturation, kelvin, brightness]) input.disabled = !available;
     row.colourTab.disabled = row.whiteTab.disabled = !available;
   }

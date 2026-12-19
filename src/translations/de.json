@@ -78,5 +78,12 @@
   "lightNewMoodName": "Name der neuen Stimmung",
   "lightNewMoodHint": "Eine neue Stimmung speichert das Licht, wie es jetzt ist.",
   "lightCreateMood": "Stimmung anlegen",
-  "lightManual": "Manuell"
+  "lightManual": "Manuell",
+  "lightDaylight": "Tageslicht",
+  "lightStartDaylight": "Dem Tageslicht folgen",
+  "lightDaylightMode": "Läuft",
+  "lightSunMode": "Sonnenauf- bis Sonnenuntergang",
+  "lightCustomMode": "Eigene Zeiten",
+  "lightFrom": "Von",
+  "lightUntil": "Bis"
 }

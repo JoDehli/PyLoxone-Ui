@@ -60,6 +60,9 @@ export const STYLE = `
   .seq-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--secondary-text-color); }
   .seq-seconds { width: 90px; font: inherit; color: var(--primary-text-color); padding: 8px; border: 0; border-radius: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .seq-interval { font-size: 13px; color: var(--secondary-text-color); }
+  .daylight { display: grid; gap: 6px; }
+  .daylight-start { width: 100%; padding: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .daylight select, .daylight input[type="time"] { font: inherit; color: var(--primary-text-color); padding: 8px; border: 0; border-radius: 8px; color-scheme: light dark; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .notice { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--lox-tile); color: var(--secondary-text-color); }
 `;
 
