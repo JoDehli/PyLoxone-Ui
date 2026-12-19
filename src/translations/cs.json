@@ -50,7 +50,7 @@
   "moods": "Nálady",
   "lightCircuits": "Světelné okruhy",
   "lightOn": "Zapnuto",
-  "lightNeedsUpdate": "Pro nálady a okruhy aktualizujte PyLoxone.",
+  "lightNeedsUpdate": "Pro nálady a okruhy aktualizujte PyLoxone na 0.15.0 nebo novější.",
   "editorLightEntity": "Řízení osvětlení",
   "masterBrightness": "Hlavní jas",
   "lightHue": "Odstín",

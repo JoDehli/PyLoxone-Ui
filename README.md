@@ -18,7 +18,8 @@ If you want to support my work on PyLoxone you can buy me a coffee:
 
 ## Requirements
 
-- [PyLoxone](https://github.com/JoDehli/PyLoxone) 0.14.0 or newer, set up and connected to your
+- [PyLoxone](https://github.com/JoDehli/PyLoxone) 0.15.0 or newer (the light controller card needs it; the
+  room controller card still works with 0.14.x, but falls back to raw commands), set up and connected to your
   Miniserver. See the [PyLoxone quick start](https://github.com/JoDehli/PyLoxone#quick-start).
 - For the room controller card: an *Intelligent Room Controller* (`IRoomControllerV2`), which
   PyLoxone exposes as a `climate` entity.
@@ -88,7 +89,7 @@ saved permanently.
 
 Editing the schedule is not supported yet.
 
-## Light controller card (work in progress)
+## Light controller card
 
 ```yaml
 type: custom:loxone-lichtsteuerung
@@ -109,8 +110,7 @@ The tile shows whether the light is on and which mood is active. Tap it to open:
 
 The card only talks to PyLoxone actions (`loxone.select_mood`, `loxone.set_circuit`, ...), never
 to the Miniserver directly. It needs a PyLoxone version with the light controller actions;
-without them the card shows only the tile. Master brightness and colour, editing moods, the
-colour changer and the daylight settings follow.
+without them (PyLoxone older than 0.15.0) the card shows only the tile and a hint.
 
 ## Development
 
