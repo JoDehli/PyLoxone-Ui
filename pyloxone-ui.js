@@ -80,7 +80,8 @@ var cs_default = {
   lightConfirmDelete: "Opravdu smazat?",
   lightNewMoodName: "Název nové nálady",
   lightNewMoodHint: "Nová nálada uloží osvětlení tak, jak je teď.",
-  lightCreateMood: "Vytvořit náladu"
+  lightCreateMood: "Vytvořit náladu",
+  lightManual: "Ručně"
 };
 
 // src/translations/de.json
@@ -163,7 +164,8 @@ var de_default = {
   lightConfirmDelete: "Wirklich löschen?",
   lightNewMoodName: "Name der neuen Stimmung",
   lightNewMoodHint: "Eine neue Stimmung speichert das Licht, wie es jetzt ist.",
-  lightCreateMood: "Stimmung anlegen"
+  lightCreateMood: "Stimmung anlegen",
+  lightManual: "Manuell"
 };
 
 // src/translations/en.json
@@ -246,7 +248,8 @@ var en_default = {
   lightConfirmDelete: "Really delete?",
   lightNewMoodName: "Name of the new mood",
   lightNewMoodHint: "A new mood stores the lighting as it is now.",
-  lightCreateMood: "Create mood"
+  lightCreateMood: "Create mood",
+  lightManual: "Manual"
 };
 
 // src/translations/index.js
@@ -1592,7 +1595,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     const active = new Set(attr.active_moods ?? []);
     const moods = Array.isArray(attr.moods) ? attr.moods : null;
     const activeNames = (moods ?? []).filter((m) => active.has(m.id)).map((m) => m.name);
-    const state = !entity ? t.unknown : !available ? t.unavailable : on ? activeNames.join(", ") || t.lightOn : t.off;
+    const state = !entity ? t.unknown : !available ? t.unavailable : on ? activeNames.join(", ") || (moods ? t.lightManual : t.lightOn) : t.off;
     this._renderTile({ colour: on ? "on" : "", icon: on ? "mdi:lightbulb-group" : "mdi:lightbulb-group-outline", title: name, state });
     const el = this._el;
     el.name.textContent = name;

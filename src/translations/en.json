@@ -77,5 +77,6 @@
   "lightConfirmDelete": "Really delete?",
   "lightNewMoodName": "Name of the new mood",
   "lightNewMoodHint": "A new mood stores the lighting as it is now.",
-  "lightCreateMood": "Create mood"
+  "lightCreateMood": "Create mood",
+  "lightManual": "Manual"
 }

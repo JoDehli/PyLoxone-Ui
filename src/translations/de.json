@@ -77,5 +77,6 @@
   "lightConfirmDelete": "Wirklich löschen?",
   "lightNewMoodName": "Name der neuen Stimmung",
   "lightNewMoodHint": "Eine neue Stimmung speichert das Licht, wie es jetzt ist.",
-  "lightCreateMood": "Stimmung anlegen"
+  "lightCreateMood": "Stimmung anlegen",
+  "lightManual": "Manuell"
 }
