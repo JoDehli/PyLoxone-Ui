@@ -60,6 +60,10 @@ export const STYLE = `
   .seq-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--secondary-text-color); }
   .seq-seconds { width: 90px; font: inherit; color: var(--primary-text-color); padding: 8px; border: 0; border-radius: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .seq-interval { font-size: 13px; color: var(--secondary-text-color); }
+  .section { display: grid; gap: 8px; }
+  .section-tabs { display: flex; gap: 6px; }
+  .section-tabs button { flex: 1; padding: 8px 4px; font-size: 13px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .section-tabs button.on { outline: 2px solid var(--primary-color, #6fd34f); font-weight: 600; }
   .daylight { display: grid; gap: 6px; }
   .daylight-start { width: 100%; padding: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .daylight select, .daylight input[type="time"] { font: inherit; color: var(--primary-text-color); padding: 8px; border: 0; border-radius: 8px; color-scheme: light dark; background: var(--ha-card-background, var(--card-background-color, #fff)); }

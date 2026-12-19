@@ -45,6 +45,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this._moodSignature = null;
     // Beim nächsten Öffnen sind die Farbbereiche wieder eingeklappt.
     for (const panel of this.shadowRoot.querySelectorAll(".colour-panel")) panel.hidden = true;
+    for (const row of [...this._rows.values(), this._masterRow]) row?.showSection?.("color");
     this._log.reset();
   }
 
@@ -330,7 +331,35 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     const whiteTab = node("button", "", t.lightWhite);
     tabs.append(colourTab, whiteTab);
     tabs.hidden = !(canColour(circuit.picker) && canWhite(circuit.picker));
-    panel.append(tabs, hue.wrap, saturation.wrap, kelvin.wrap, brightness.wrap);
+    // Farbe, Tageslicht und Farbwechsler sind getrennte Reiter wie in Loxone.
+    const colourSection = node("div", "section");
+    colourSection.append(tabs, hue.wrap, saturation.wrap, kelvin.wrap, brightness.wrap);
+    const sectionTabs = node("div", "section-tabs");
+    sectionTabs.hidden = true;
+    panel.append(sectionTabs, colourSection);
+    row.colourSection = colourSection;
+    const sections = new Map([["color", { element: colourSection, button: null }]]);
+    row.showSection = (name) => {
+      for (const [key, { element, button }] of sections) {
+        element.hidden = key !== name;
+        button?.classList.toggle("on", key === name);
+      }
+    };
+    row.addSection = (name, label, element) => {
+      if (!sections.get("color").button) {
+        const first = node("button", "", t.lightColour);
+        first.addEventListener("click", () => row.showSection("color"));
+        sections.get("color").button = first;
+        sectionTabs.append(first);
+      }
+      const button = node("button", "", label);
+      button.addEventListener("click", () => row.showSection(name));
+      sections.set(name, { element, button });
+      sectionTabs.append(button);
+      sectionTabs.hidden = false;
+      panel.append(element);
+      row.showSection("color");
+    };
     row.box.append(panel);
     Object.assign(row, { panel, fields: { hue, saturation, kelvin, brightness }, colourTab, whiteTab });
     row.mode = canColour(circuit.picker) ? "color" : "white";
@@ -419,7 +448,6 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
 
     // Farbwechsler: alle paar Sekunden die nächste Farbe.
     const seqBox = node("div", "sequence");
-    seqBox.append(node("h4", "", t.lightColourChanger));
     const colours = node("div", "seq-colours");
     const interval = document.createElement("input");
     interval.type = "number";
@@ -472,7 +500,8 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     const intervalRow = node("label", "seq-row");
     intervalRow.append(node("span", "", `${t.lightInterval} (s)`), interval);
     seqBox.append(colours, intervalRow, intervalText, start);
-    panel.append(favBox, seqBox);
+    row.colourSection.append(favBox);
+    row.addSection("sequence", t.lightColourChanger, seqBox);
     row.sequenceFill = (sequence) => {
       // Der laufende Farbwechsler wird einmal übernommen, danach gilt die Eingabe des Nutzers.
       if (row.sequenceLoaded || !sequence || !Array.isArray(sequence.colors)) return;
@@ -493,10 +522,16 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
   _buildDaylight(row, panel, circuit) {
     const t = this._translate();
     const box = node("div", "daylight");
-    box.append(node("h4", "", t.lightDaylight));
+    const level = document.createElement("input");
+    level.type = "range";
+    level.min = 0;
+    level.max = 100;
+    level.value = 100;
+    const levelRow = node("label", "field");
+    levelRow.append(node("span", "", t.lightBrightness), level);
     const start = node("button", "daylight-start", t.lightStartDaylight);
     start.addEventListener("click", () =>
-      this._action("start_daylight", { circuit: circuit.key, brightness: Number(row.fields.brightness.input.value) })
+      this._action("start_daylight", { circuit: circuit.key, brightness: Number(level.value) })
     );
     const mode = document.createElement("select");
     for (const [value, label] of [["sun", t.lightSunMode], ["custom", t.lightCustomMode]]) {
@@ -525,8 +560,8 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       wrap.append(node("span", "", label), input);
       return wrap;
     };
-    box.append(start, line(t.lightDaylightMode, mode), line(t.lightFrom, from), line(t.lightUntil, until));
-    panel.append(box);
+    box.append(levelRow, start, line(t.lightDaylightMode, mode), line(t.lightFrom, from), line(t.lightUntil, until));
+    row.addSection("daylight", t.lightDaylight, box);
     const pad = (n) => String(n).padStart(2, "0");
     const clock = (minutes) => `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
     row.daylightFill = (config, available) => {
