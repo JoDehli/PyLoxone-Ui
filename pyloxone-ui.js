@@ -70,7 +70,6 @@ var cs_default = {
   lightStartChanger: "Spustit měnič barev",
   lightAddColour: "Přidat barvu",
   lightEdit: "Upravit",
-  lightDone: "Hotovo",
   lightFixedMood: "Pevně daná, nelze změnit",
   lightMoveUp: "Nahoru",
   lightMoveDown: "Dolů",
@@ -87,7 +86,8 @@ var cs_default = {
   lightSunMode: "Od východu do západu slunce",
   lightCustomMode: "Vlastní časy",
   lightFrom: "Od",
-  lightUntil: "Do"
+  lightUntil: "Do",
+  lightEditMoods: "Upravit nálady"
 };
 
 // src/translations/de.json
@@ -160,7 +160,6 @@ var de_default = {
   lightStartChanger: "Farbwechsler starten",
   lightAddColour: "Farbe hinzufügen",
   lightEdit: "Bearbeiten",
-  lightDone: "Fertig",
   lightFixedMood: "Fest vorgegeben, nicht änderbar",
   lightMoveUp: "Nach oben",
   lightMoveDown: "Nach unten",
@@ -177,7 +176,8 @@ var de_default = {
   lightSunMode: "Sonnenauf- bis Sonnenuntergang",
   lightCustomMode: "Eigene Zeiten",
   lightFrom: "Von",
-  lightUntil: "Bis"
+  lightUntil: "Bis",
+  lightEditMoods: "Stimmungen bearbeiten"
 };
 
 // src/translations/en.json
@@ -250,7 +250,6 @@ var en_default = {
   lightStartChanger: "Start colour changer",
   lightAddColour: "Add colour",
   lightEdit: "Edit",
-  lightDone: "Done",
   lightFixedMood: "Built in, cannot be changed",
   lightMoveUp: "Move up",
   lightMoveDown: "Move down",
@@ -267,7 +266,8 @@ var en_default = {
   lightSunMode: "Sunrise to sunset",
   lightCustomMode: "Custom times",
   lightFrom: "From",
-  lightUntil: "Until"
+  lightUntil: "Until",
+  lightEditMoods: "Edit moods"
 };
 
 // src/translations/index.js
@@ -1444,8 +1444,9 @@ var STYLE2 = `
   .master-box .circuit { margin: 0; }
   .head { display: flex; align-items: center; justify-content: space-between; }
   .edit-toggle { padding: 6px 12px; font-size: 13px; }
-  .edit-toggle.on { outline: 2px solid var(--primary-color, #6fd34f); }
-  .mood-edit { display: grid; gap: 6px; }
+  .mood-dialog { width: min(560px, calc(100vw - 24px)); }
+  .mood-dialog .name { margin-bottom: 8px; font-size: 16px; text-align: center; }
+  .mood-edit { display: grid; gap: 6px; margin-top: 8px; }
   .mood-row { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }
   .mood-row.current { outline: 2px solid var(--primary-color, #6fd34f); }
   .mood-row input[type="text"] { font: inherit; color: inherit; width: 100%; box-sizing: border-box; padding: 8px; border: 0; border-radius: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
@@ -1517,7 +1518,6 @@ var CONTENT2 = `
     <div class="moods-box">
       <div class="head"><h3 data-t="moods"></h3><button class="edit-toggle" hidden></button></div>
       <div class="moods"></div>
-      <div class="mood-edit" hidden></div>
     </div>
     <div class="circuits-box"><h3 data-t="lightCircuits"></h3><div class="circuits"></div></div>
 `;
@@ -1554,7 +1554,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     return key === "active_moods" ? sameIds(actual, expected) : actual === expected;
   }
   _onDialogClose() {
-    this._editing = false;
+    this._moodDialog.close();
     this._moodSignature = null;
     for (const panel of this.shadowRoot.querySelectorAll(".colour-panel")) panel.hidden = true;
     for (const row of [...this._rows.values(), this._masterRow]) row?.showSection?.("color");
@@ -1572,7 +1572,6 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       masterSlider: $(".master-box input"),
       moodsBox: $(".moods-box"),
       moods: $(".moods"),
-      moodEdit: $(".mood-edit"),
       editToggle: $(".edit-toggle"),
       circuitsBox: $(".circuits-box"),
       circuits: $(".circuits")
@@ -1580,10 +1579,25 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     const slider = this._el.masterSlider;
     slider.addEventListener("input", () => this._el.masterValue.textContent = `${slider.value} %`);
     slider.addEventListener("change", () => this._action("set_master_brightness", { brightness: Number(slider.value) }));
-    this._editing = false;
+    const dialog = node2("dialog", "mood-dialog");
+    const close = node2("button", "close", "✕");
+    close.dataset.aria = "close";
+    const title = node2("div", "name");
+    title.dataset.t = "lightEditMoods";
+    this._el.moodEdit = node2("div", "mood-edit");
+    dialog.append(close, title, this._el.moodEdit);
+    close.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      const box = dialog.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+      if (event.target === dialog && outside) dialog.close();
+    });
+    dialog.addEventListener("close", () => this._moodSignature = null);
+    this._moodDialog = dialog;
+    this.shadowRoot.append(dialog);
     this._el.editToggle.addEventListener("click", () => {
-      this._editing = !this._editing;
       this._moodSignature = null;
+      dialog.showModal();
       this._update();
     });
     this._moodButtons = /* @__PURE__ */ new Map();
@@ -1663,14 +1677,10 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
   }
   _renderMoods(moods, active, t) {
     const canEdit = !!this._hass.services?.loxone?.create_mood;
-    if (!canEdit) this._editing = false;
-    const editing = this._editing;
+    if (!canEdit && this._moodDialog.open) this._moodDialog.close();
     this._el.editToggle.hidden = !canEdit;
-    this._el.editToggle.textContent = editing ? t.lightDone : t.lightEdit;
-    this._el.editToggle.classList.toggle("on", editing);
-    this._el.moods.hidden = editing;
-    this._el.moodEdit.hidden = !editing;
-    if (editing) return this._renderMoodEdit(moods, active, t);
+    this._el.editToggle.textContent = t.lightEdit;
+    if (this._moodDialog.open) this._renderMoodEdit(moods, active, t);
     const ids = moods.map((m) => m.id).join();
     if (ids !== this._moodIds) {
       this._moodIds = ids;

@@ -67,7 +67,6 @@
   "lightStartChanger": "Spustit měnič barev",
   "lightAddColour": "Přidat barvu",
   "lightEdit": "Upravit",
-  "lightDone": "Hotovo",
   "lightFixedMood": "Pevně daná, nelze změnit",
   "lightMoveUp": "Nahoru",
   "lightMoveDown": "Dolů",
@@ -84,5 +83,6 @@
   "lightSunMode": "Od východu do západu slunce",
   "lightCustomMode": "Vlastní časy",
   "lightFrom": "Od",
-  "lightUntil": "Do"
+  "lightUntil": "Do",
+  "lightEditMoods": "Upravit nálady"
 }
