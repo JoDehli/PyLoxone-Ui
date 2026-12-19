@@ -1338,6 +1338,7 @@ var STYLE2 = `
   .status { text-align: center; font-size: 13px; margin: 4px 0 8px; color: var(--secondary-text-color); }
   .tile .icon.on { color: var(--state-light-active-color, var(--state-active-color, #ffc107)); }
   h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); text-transform: uppercase; }
+  .master-box { margin-top: 12px; }
   .moods { display: grid; gap: 6px; }
   .mood { display: flex; align-items: center; gap: 10px; padding: 14px; text-align: left; }
   .mood.current { outline: 2px solid var(--primary-color, #6fd34f); }
@@ -1374,7 +1375,6 @@ var CONTENT2 = `
     <div class="status"></div>
     <div class="notice" data-t="lightNeedsUpdate" hidden></div>
     <div class="master-box" hidden>
-      <h3 data-t="masterBrightness"></h3>
       <div class="circuit"><div class="label"><span data-t="masterBrightness"></span></div><span class="value"></span><input type="range"></div>
     </div>
     <div class="moods-box"><h3 data-t="moods"></h3><div class="moods"></div></div>
