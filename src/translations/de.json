@@ -65,5 +65,17 @@
   "lightColourChanger": "Farbwechsler",
   "lightInterval": "Intervall",
   "lightStartChanger": "Farbwechsler starten",
-  "lightAddColour": "Farbe hinzufügen"
+  "lightAddColour": "Farbe hinzufügen",
+  "lightEdit": "Bearbeiten",
+  "lightDone": "Fertig",
+  "lightFixedMood": "Fest vorgegeben, nicht änderbar",
+  "lightMoveUp": "Nach oben",
+  "lightMoveDown": "Nach unten",
+  "lightSaveMood": "Aktuelles Licht in dieser Stimmung speichern",
+  "lightNextMood": "In Nächste Stimmung aufnehmen",
+  "lightDeleteMood": "Stimmung löschen",
+  "lightConfirmDelete": "Wirklich löschen?",
+  "lightNewMoodName": "Name der neuen Stimmung",
+  "lightNewMoodHint": "Eine neue Stimmung speichert das Licht, wie es jetzt ist.",
+  "lightCreateMood": "Stimmung anlegen"
 }

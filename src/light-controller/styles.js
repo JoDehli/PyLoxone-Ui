@@ -5,6 +5,19 @@ export const STYLE = `
   h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); text-transform: uppercase; }
   .master-box { margin-top: 12px; display: grid; gap: 6px; }
   .master-box .circuit { margin: 0; }
+  .head { display: flex; align-items: center; justify-content: space-between; }
+  .edit-toggle { padding: 6px 12px; font-size: 13px; }
+  .edit-toggle.on { outline: 2px solid var(--primary-color, #6fd34f); }
+  .mood-edit { display: grid; gap: 6px; }
+  .mood-row { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }
+  .mood-row.current { outline: 2px solid var(--primary-color, #6fd34f); }
+  .mood-row input[type="text"] { font: inherit; color: inherit; width: 100%; box-sizing: border-box; padding: 8px; border: 0; border-radius: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .mood-row .name-static { padding: 8px 0; }
+  .mood-row .hint { font-size: 12px; color: var(--secondary-text-color); }
+  .mood-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mood-tools button { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .mood-tools button.on { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, transparent); }
+  .mood-tools button.danger.confirm { background: var(--error-color, #db4437); color: #fff; font-size: 13px; }
   .moods { display: grid; gap: 6px; }
   .mood { display: flex; align-items: center; gap: 10px; padding: 14px; text-align: left; }
   .mood.current { outline: 2px solid var(--primary-color, #6fd34f); }
@@ -56,6 +69,10 @@ export const CONTENT = `
       <div class="circuit"><div class="label"><span data-t="masterBrightness"></span></div><span class="value"></span><input type="range"></div>
       <div class="master-colour"></div>
     </div>
-    <div class="moods-box"><h3 data-t="moods"></h3><div class="moods"></div></div>
+    <div class="moods-box">
+      <div class="head"><h3 data-t="moods"></h3><button class="edit-toggle" hidden></button></div>
+      <div class="moods"></div>
+      <div class="mood-edit" hidden></div>
+    </div>
     <div class="circuits-box"><h3 data-t="lightCircuits"></h3><div class="circuits"></div></div>
 `;

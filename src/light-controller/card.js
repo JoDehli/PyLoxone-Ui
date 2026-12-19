@@ -38,6 +38,8 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
   }
 
   _onDialogClose() {
+    this._editing = false;
+    this._moodSignature = null;
     this._log.reset();
   }
 
@@ -46,13 +48,19 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this._el = {
       name: $(".name"), status: $(".status"), notice: $(".notice"),
       masterBox: $(".master-box"), masterColour: $(".master-colour"), masterValue: $(".master-box .value"), masterSlider: $(".master-box input"),
-      moodsBox: $(".moods-box"), moods: $(".moods"),
+      moodsBox: $(".moods-box"), moods: $(".moods"), moodEdit: $(".mood-edit"), editToggle: $(".edit-toggle"),
       circuitsBox: $(".circuits-box"), circuits: $(".circuits"),
     };
     const slider = this._el.masterSlider;
     slider.addEventListener("input", () => (this._el.masterValue.textContent = `${slider.value} %`));
     // Gesendet wird erst beim Loslassen.
     slider.addEventListener("change", () => this._action("set_master_brightness", { brightness: Number(slider.value) }));
+    this._editing = false;
+    this._el.editToggle.addEventListener("click", () => {
+      this._editing = !this._editing;
+      this._moodSignature = null;
+      this._update();
+    });
     this._moodButtons = new Map();
     this._rows = new Map();
     this._log = new ActivityLog();
@@ -66,9 +74,13 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       this._pending[key] = { value: next, expires: Date.now() + 8000 };
     }
     const call = this._hass.callService("loxone", service, data, { entity_id: this._config.entity });
-    call?.catch(() => {
+    call?.catch((error) => {
       for (const key of Object.keys(expected ?? {})) delete this._pending[key];
       this._update();
+      // Home Assistant zeigt die Meldung unten im Fenster.
+      this.dispatchEvent(new CustomEvent("hass-notification", {
+        detail: { message: error?.message ?? String(error) }, bubbles: true, composed: true,
+      }));
     });
     this._update();
     return call;
@@ -104,7 +116,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     if (masterColour && several) this._renderMasterColour(masterColour, available, t);
     el.moodsBox.hidden = !moods?.length;
     el.circuitsBox.hidden = !attr.circuits?.length;
-    if (moods) this._renderMoods(moods, active, t);
+    if (moods) this._renderMoods(moods, active, t, attr.favorite_moods);
     if (attr.circuits) this._renderCircuits(attr.circuits, available);
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = !available;
@@ -132,7 +144,17 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     }
   }
 
-  _renderMoods(moods, active, t) {
+  _renderMoods(moods, active, t, favourites) {
+    // Bearbeiten braucht die Aktionen von PyLoxone.
+    const canEdit = !!this._hass.services?.loxone?.create_mood;
+    if (!canEdit) this._editing = false;
+    const editing = this._editing;
+    this._el.editToggle.hidden = !canEdit;
+    this._el.editToggle.textContent = editing ? t.lightDone : t.lightEdit;
+    this._el.editToggle.classList.toggle("on", editing);
+    this._el.moods.hidden = editing;
+    this._el.moodEdit.hidden = !editing;
+    if (editing) return this._renderMoodEdit(moods, active, t, favourites);
     const ids = moods.map((m) => m.id).join();
     if (ids !== this._moodIds) {
       this._moodIds = ids;
@@ -154,6 +176,86 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       button.dataset.badge = t.current;
       button.classList.toggle("current", active.has(mood.id));
     }
+  }
+
+  // Stimmungen bearbeiten: umbenennen, Zustand speichern, verschieben, löschen, neu anlegen.
+  _renderMoodEdit(moods, active, t, favourites) {
+    const signature = JSON.stringify([moods, [...active], favourites]);
+    // Ein Eingabefeld, in dem gerade getippt wird, bleibt unberührt.
+    if (signature === this._moodSignature || this._el.moodEdit.contains(this.shadowRoot.activeElement)) return;
+    this._moodSignature = signature;
+    const icon = (name) => {
+      const element = document.createElement("ha-icon");
+      element.setAttribute("icon", name);
+      return element;
+    };
+    const tool = (name, label, onClick, className = "") => {
+      const button = node("button", className);
+      button.append(icon(name));
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.addEventListener("click", onClick);
+      return button;
+    };
+    const rows = moods.map((mood, index) => {
+      const row = node("div", `mood-row${active.has(mood.id) ? " current" : ""}`);
+      // 777 und 778 gibt es in jeder Lichtsteuerung fest vorgegeben.
+      const fixed = mood.static || mood.id === 777 || mood.id === 778;
+      if (fixed) {
+        row.append(node("div", "name-static", mood.name), node("div", "hint", t.lightFixedMood));
+        return row;
+      }
+      const input = node("input");
+      input.type = "text";
+      input.maxLength = 64;
+      input.value = mood.name;
+      const rename = () => {
+        const name = input.value.trim();
+        if (name && name !== mood.name) this._action("rename_mood", { mood_id: mood.id, name });
+        else input.value = mood.name;
+      };
+      input.addEventListener("change", rename);
+      input.addEventListener("keydown", (event) => event.key === "Enter" && input.blur());
+      const tools = node("div", "mood-tools");
+      tools.append(
+        tool("mdi:arrow-up", t.lightMoveUp, () => this._action("move_mood", { mood_id: mood.id, position: index - 1 })),
+        tool("mdi:arrow-down", t.lightMoveDown, () => this._action("move_mood", { mood_id: mood.id, position: index + 1 })),
+        tool("mdi:content-save-outline", t.lightSaveMood, () => this._action("save_mood", { mood_id: mood.id }))
+      );
+      tools.children[0].disabled = index === 0;
+      tools.children[1].disabled = index === moods.length - 1;
+      if (Array.isArray(favourites)) {
+        const next = favourites.includes(mood.id);
+        tools.append(tool("mdi:skip-next-circle-outline", t.lightNextMood, () =>
+          this._action("set_next_mood", { mood_id: mood.id, enabled: !next }), next ? "on" : ""));
+      }
+      // Löschen verlangt einen zweiten Tipp.
+      const del = tool("mdi:delete-outline", t.lightDeleteMood, () => {
+        if (!del.classList.contains("confirm")) {
+          del.classList.add("confirm");
+          del.textContent = t.lightConfirmDelete;
+          setTimeout(() => (this._moodSignature = null), 4000);
+          return;
+        }
+        this._action("delete_mood", { mood_id: mood.id });
+      }, "danger");
+      tools.append(del);
+      row.append(input, tools);
+      return row;
+    });
+
+    const create = node("div", "mood-row");
+    const name = node("input");
+    name.type = "text";
+    name.maxLength = 64;
+    name.placeholder = t.lightNewMoodName;
+    const make = node("button", "", t.lightCreateMood);
+    make.addEventListener("click", () => {
+      const value = name.value.trim();
+      if (value) this._action("create_mood", { name: value });
+    });
+    create.append(node("div", "hint", t.lightNewMoodHint), name, make);
+    this._el.moodEdit.replaceChildren(...rows, create);
   }
 
   _renderCircuits(circuits, available) {

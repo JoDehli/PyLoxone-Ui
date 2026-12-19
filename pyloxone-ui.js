@@ -68,7 +68,19 @@ var cs_default = {
   lightColourChanger: "Měnič barev",
   lightInterval: "Interval",
   lightStartChanger: "Spustit měnič barev",
-  lightAddColour: "Přidat barvu"
+  lightAddColour: "Přidat barvu",
+  lightEdit: "Upravit",
+  lightDone: "Hotovo",
+  lightFixedMood: "Pevně daná, nelze změnit",
+  lightMoveUp: "Nahoru",
+  lightMoveDown: "Dolů",
+  lightSaveMood: "Uložit aktuální osvětlení do této nálady",
+  lightNextMood: "Zahrnout do další nálady",
+  lightDeleteMood: "Smazat náladu",
+  lightConfirmDelete: "Opravdu smazat?",
+  lightNewMoodName: "Název nové nálady",
+  lightNewMoodHint: "Nová nálada uloží osvětlení tak, jak je teď.",
+  lightCreateMood: "Vytvořit náladu"
 };
 
 // src/translations/de.json
@@ -139,7 +151,19 @@ var de_default = {
   lightColourChanger: "Farbwechsler",
   lightInterval: "Intervall",
   lightStartChanger: "Farbwechsler starten",
-  lightAddColour: "Farbe hinzufügen"
+  lightAddColour: "Farbe hinzufügen",
+  lightEdit: "Bearbeiten",
+  lightDone: "Fertig",
+  lightFixedMood: "Fest vorgegeben, nicht änderbar",
+  lightMoveUp: "Nach oben",
+  lightMoveDown: "Nach unten",
+  lightSaveMood: "Aktuelles Licht in dieser Stimmung speichern",
+  lightNextMood: "In Nächste Stimmung aufnehmen",
+  lightDeleteMood: "Stimmung löschen",
+  lightConfirmDelete: "Wirklich löschen?",
+  lightNewMoodName: "Name der neuen Stimmung",
+  lightNewMoodHint: "Eine neue Stimmung speichert das Licht, wie es jetzt ist.",
+  lightCreateMood: "Stimmung anlegen"
 };
 
 // src/translations/en.json
@@ -210,7 +234,19 @@ var en_default = {
   lightColourChanger: "Colour changer",
   lightInterval: "Interval",
   lightStartChanger: "Start colour changer",
-  lightAddColour: "Add colour"
+  lightAddColour: "Add colour",
+  lightEdit: "Edit",
+  lightDone: "Done",
+  lightFixedMood: "Built in, cannot be changed",
+  lightMoveUp: "Move up",
+  lightMoveDown: "Move down",
+  lightSaveMood: "Save the current lighting in this mood",
+  lightNextMood: "Include in next mood",
+  lightDeleteMood: "Delete mood",
+  lightConfirmDelete: "Really delete?",
+  lightNewMoodName: "Name of the new mood",
+  lightNewMoodHint: "A new mood stores the lighting as it is now.",
+  lightCreateMood: "Create mood"
 };
 
 // src/translations/index.js
@@ -1385,6 +1421,19 @@ var STYLE2 = `
   h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); text-transform: uppercase; }
   .master-box { margin-top: 12px; display: grid; gap: 6px; }
   .master-box .circuit { margin: 0; }
+  .head { display: flex; align-items: center; justify-content: space-between; }
+  .edit-toggle { padding: 6px 12px; font-size: 13px; }
+  .edit-toggle.on { outline: 2px solid var(--primary-color, #6fd34f); }
+  .mood-edit { display: grid; gap: 6px; }
+  .mood-row { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }
+  .mood-row.current { outline: 2px solid var(--primary-color, #6fd34f); }
+  .mood-row input[type="text"] { font: inherit; color: inherit; width: 100%; box-sizing: border-box; padding: 8px; border: 0; border-radius: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .mood-row .name-static { padding: 8px 0; }
+  .mood-row .hint { font-size: 12px; color: var(--secondary-text-color); }
+  .mood-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mood-tools button { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .mood-tools button.on { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, transparent); }
+  .mood-tools button.danger.confirm { background: var(--error-color, #db4437); color: #fff; font-size: 13px; }
   .moods { display: grid; gap: 6px; }
   .mood { display: flex; align-items: center; gap: 10px; padding: 14px; text-align: left; }
   .mood.current { outline: 2px solid var(--primary-color, #6fd34f); }
@@ -1435,7 +1484,11 @@ var CONTENT2 = `
       <div class="circuit"><div class="label"><span data-t="masterBrightness"></span></div><span class="value"></span><input type="range"></div>
       <div class="master-colour"></div>
     </div>
-    <div class="moods-box"><h3 data-t="moods"></h3><div class="moods"></div></div>
+    <div class="moods-box">
+      <div class="head"><h3 data-t="moods"></h3><button class="edit-toggle" hidden></button></div>
+      <div class="moods"></div>
+      <div class="mood-edit" hidden></div>
+    </div>
     <div class="circuits-box"><h3 data-t="lightCircuits"></h3><div class="circuits"></div></div>
 `;
 
@@ -1470,6 +1523,8 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     return key === "active_moods" ? sameIds(actual, expected) : actual === expected;
   }
   _onDialogClose() {
+    this._editing = false;
+    this._moodSignature = null;
     this._log.reset();
   }
   _build() {
@@ -1484,12 +1539,20 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       masterSlider: $(".master-box input"),
       moodsBox: $(".moods-box"),
       moods: $(".moods"),
+      moodEdit: $(".mood-edit"),
+      editToggle: $(".edit-toggle"),
       circuitsBox: $(".circuits-box"),
       circuits: $(".circuits")
     };
     const slider = this._el.masterSlider;
     slider.addEventListener("input", () => this._el.masterValue.textContent = `${slider.value} %`);
     slider.addEventListener("change", () => this._action("set_master_brightness", { brightness: Number(slider.value) }));
+    this._editing = false;
+    this._el.editToggle.addEventListener("click", () => {
+      this._editing = !this._editing;
+      this._moodSignature = null;
+      this._update();
+    });
     this._moodButtons = /* @__PURE__ */ new Map();
     this._rows = /* @__PURE__ */ new Map();
     this._log = new ActivityLog();
@@ -1502,9 +1565,14 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       this._pending[key] = { value: next, expires: Date.now() + 8e3 };
     }
     const call = this._hass.callService("loxone", service, data, { entity_id: this._config.entity });
-    call?.catch(() => {
+    call?.catch((error) => {
       for (const key of Object.keys(expected ?? {})) delete this._pending[key];
       this._update();
+      this.dispatchEvent(new CustomEvent("hass-notification", {
+        detail: { message: error?.message ?? String(error) },
+        bubbles: true,
+        composed: true
+      }));
     });
     this._update();
     return call;
@@ -1535,7 +1603,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     if (masterColour && several) this._renderMasterColour(masterColour, available, t);
     el.moodsBox.hidden = !moods?.length;
     el.circuitsBox.hidden = !attr.circuits?.length;
-    if (moods) this._renderMoods(moods, active, t);
+    if (moods) this._renderMoods(moods, active, t, attr.favorite_moods);
     if (attr.circuits) this._renderCircuits(attr.circuits, available);
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = !available;
@@ -1559,7 +1627,16 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       this._el.masterValue.textContent = `${Math.round(master.position)} %`;
     }
   }
-  _renderMoods(moods, active, t) {
+  _renderMoods(moods, active, t, favourites) {
+    const canEdit = !!this._hass.services?.loxone?.create_mood;
+    if (!canEdit) this._editing = false;
+    const editing = this._editing;
+    this._el.editToggle.hidden = !canEdit;
+    this._el.editToggle.textContent = editing ? t.lightDone : t.lightEdit;
+    this._el.editToggle.classList.toggle("on", editing);
+    this._el.moods.hidden = editing;
+    this._el.moodEdit.hidden = !editing;
+    if (editing) return this._renderMoodEdit(moods, active, t, favourites);
     const ids = moods.map((m) => m.id).join();
     if (ids !== this._moodIds) {
       this._moodIds = ids;
@@ -1582,6 +1659,80 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       button.dataset.badge = t.current;
       button.classList.toggle("current", active.has(mood.id));
     }
+  }
+  // Stimmungen bearbeiten: umbenennen, Zustand speichern, verschieben, löschen, neu anlegen.
+  _renderMoodEdit(moods, active, t, favourites) {
+    const signature = JSON.stringify([moods, [...active], favourites]);
+    if (signature === this._moodSignature || this._el.moodEdit.contains(this.shadowRoot.activeElement)) return;
+    this._moodSignature = signature;
+    const icon = (name2) => {
+      const element = document.createElement("ha-icon");
+      element.setAttribute("icon", name2);
+      return element;
+    };
+    const tool = (name2, label, onClick, className = "") => {
+      const button = node2("button", className);
+      button.append(icon(name2));
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.addEventListener("click", onClick);
+      return button;
+    };
+    const rows = moods.map((mood, index) => {
+      const row = node2("div", `mood-row${active.has(mood.id) ? " current" : ""}`);
+      const fixed = mood.static || mood.id === 777 || mood.id === 778;
+      if (fixed) {
+        row.append(node2("div", "name-static", mood.name), node2("div", "hint", t.lightFixedMood));
+        return row;
+      }
+      const input = node2("input");
+      input.type = "text";
+      input.maxLength = 64;
+      input.value = mood.name;
+      const rename = () => {
+        const name2 = input.value.trim();
+        if (name2 && name2 !== mood.name) this._action("rename_mood", { mood_id: mood.id, name: name2 });
+        else input.value = mood.name;
+      };
+      input.addEventListener("change", rename);
+      input.addEventListener("keydown", (event) => event.key === "Enter" && input.blur());
+      const tools = node2("div", "mood-tools");
+      tools.append(
+        tool("mdi:arrow-up", t.lightMoveUp, () => this._action("move_mood", { mood_id: mood.id, position: index - 1 })),
+        tool("mdi:arrow-down", t.lightMoveDown, () => this._action("move_mood", { mood_id: mood.id, position: index + 1 })),
+        tool("mdi:content-save-outline", t.lightSaveMood, () => this._action("save_mood", { mood_id: mood.id }))
+      );
+      tools.children[0].disabled = index === 0;
+      tools.children[1].disabled = index === moods.length - 1;
+      if (Array.isArray(favourites)) {
+        const next = favourites.includes(mood.id);
+        tools.append(tool("mdi:skip-next-circle-outline", t.lightNextMood, () => this._action("set_next_mood", { mood_id: mood.id, enabled: !next }), next ? "on" : ""));
+      }
+      const del = tool("mdi:delete-outline", t.lightDeleteMood, () => {
+        if (!del.classList.contains("confirm")) {
+          del.classList.add("confirm");
+          del.textContent = t.lightConfirmDelete;
+          setTimeout(() => this._moodSignature = null, 4e3);
+          return;
+        }
+        this._action("delete_mood", { mood_id: mood.id });
+      }, "danger");
+      tools.append(del);
+      row.append(input, tools);
+      return row;
+    });
+    const create = node2("div", "mood-row");
+    const name = node2("input");
+    name.type = "text";
+    name.maxLength = 64;
+    name.placeholder = t.lightNewMoodName;
+    const make = node2("button", "", t.lightCreateMood);
+    make.addEventListener("click", () => {
+      const value = name.value.trim();
+      if (value) this._action("create_mood", { name: value });
+    });
+    create.append(node2("div", "hint", t.lightNewMoodHint), name, make);
+    this._el.moodEdit.replaceChildren(...rows, create);
   }
   _renderCircuits(circuits, available) {
     const keys = circuits.map((c) => c.key).join();

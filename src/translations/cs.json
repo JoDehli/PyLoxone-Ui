@@ -65,5 +65,17 @@
   "lightColourChanger": "Měnič barev",
   "lightInterval": "Interval",
   "lightStartChanger": "Spustit měnič barev",
-  "lightAddColour": "Přidat barvu"
+  "lightAddColour": "Přidat barvu",
+  "lightEdit": "Upravit",
+  "lightDone": "Hotovo",
+  "lightFixedMood": "Pevně daná, nelze změnit",
+  "lightMoveUp": "Nahoru",
+  "lightMoveDown": "Dolů",
+  "lightSaveMood": "Uložit aktuální osvětlení do této nálady",
+  "lightNextMood": "Zahrnout do další nálady",
+  "lightDeleteMood": "Smazat náladu",
+  "lightConfirmDelete": "Opravdu smazat?",
+  "lightNewMoodName": "Název nové nálady",
+  "lightNewMoodHint": "Nová nálada uloží osvětlení tak, jak je teď.",
+  "lightCreateMood": "Vytvořit náladu"
 }
