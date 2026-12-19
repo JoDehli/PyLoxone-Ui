@@ -45,7 +45,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     const $ = this._buildShell(STYLE, CONTENT);
     this._el = {
       name: $(".name"), status: $(".status"), notice: $(".notice"),
-      masterBox: $(".master-box"), masterValue: $(".master-box .value"), masterSlider: $(".master-box input"),
+      masterBox: $(".master-box"), masterColour: $(".master-colour"), masterValue: $(".master-box .value"), masterSlider: $(".master-box input"),
       moodsBox: $(".moods-box"), moods: $(".moods"),
       circuitsBox: $(".circuits-box"), circuits: $(".circuits"),
     };
@@ -96,14 +96,28 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     el.notice.hidden = !available || moods !== null;
     // Wie in Loxone gibt es den Master erst bei mehreren Lichtkreisen.
     const master = attr.master_brightness;
-    el.masterBox.hidden = !master || (attr.circuits?.length ?? 0) < 2;
+    const masterColour = attr.master_color;
+    const several = (attr.circuits?.length ?? 0) >= 2;
+    el.masterBox.hidden = !(master || masterColour) || !several;
+    el.masterBox.querySelector(".circuit").hidden = !master;
     if (master) this._renderMaster(master, available);
+    if (masterColour && several) this._renderMasterColour(masterColour, available, t);
     el.moodsBox.hidden = !moods?.length;
     el.circuitsBox.hidden = !attr.circuits?.length;
     if (moods) this._renderMoods(moods, active, t);
     if (attr.circuits) this._renderCircuits(attr.circuits, available);
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = !available;
+  }
+
+  // Die Master-Farbe ist ein Farbkreis wie die anderen, nur für alle Kreise zusammen.
+  _renderMasterColour(master, available, t) {
+    const circuit = { ...master, key: "masterColor", name: t.masterColour, type: "ColorPickerV2" };
+    if (!this._masterRow) {
+      this._el.masterColour.append(this._buildRow(circuit));
+      this._masterRow = this._rows.get("masterColor");
+    }
+    this._fillRow(this._masterRow, circuit, available);
   }
 
   _renderMaster(master, available) {

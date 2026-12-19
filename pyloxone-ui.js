@@ -60,7 +60,8 @@ var cs_default = {
   lightSaturation: "Sytost",
   lightWhite: "Bílá",
   lightBrightness: "Jas",
-  lightColour: "Barva"
+  lightColour: "Barva",
+  masterColour: "Hlavní barva"
 };
 
 // src/translations/de.json
@@ -123,7 +124,8 @@ var de_default = {
   lightSaturation: "Sättigung",
   lightWhite: "Weiß",
   lightBrightness: "Helligkeit",
-  lightColour: "Farbe"
+  lightColour: "Farbe",
+  masterColour: "Master-Farbe"
 };
 
 // src/translations/en.json
@@ -186,7 +188,8 @@ var en_default = {
   lightSaturation: "Saturation",
   lightWhite: "White",
   lightBrightness: "Brightness",
-  lightColour: "Colour"
+  lightColour: "Colour",
+  masterColour: "Master colour"
 };
 
 // src/translations/index.js
@@ -1338,7 +1341,8 @@ var STYLE2 = `
   .status { text-align: center; font-size: 13px; margin: 4px 0 8px; color: var(--secondary-text-color); }
   .tile .icon.on { color: var(--state-light-active-color, var(--state-active-color, #ffc107)); }
   h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); text-transform: uppercase; }
-  .master-box { margin-top: 12px; }
+  .master-box { margin-top: 12px; display: grid; gap: 6px; }
+  .master-box .circuit { margin: 0; }
   .moods { display: grid; gap: 6px; }
   .mood { display: flex; align-items: center; gap: 10px; padding: 14px; text-align: left; }
   .mood.current { outline: 2px solid var(--primary-color, #6fd34f); }
@@ -1376,6 +1380,7 @@ var CONTENT2 = `
     <div class="notice" data-t="lightNeedsUpdate" hidden></div>
     <div class="master-box" hidden>
       <div class="circuit"><div class="label"><span data-t="masterBrightness"></span></div><span class="value"></span><input type="range"></div>
+      <div class="master-colour"></div>
     </div>
     <div class="moods-box"><h3 data-t="moods"></h3><div class="moods"></div></div>
     <div class="circuits-box"><h3 data-t="lightCircuits"></h3><div class="circuits"></div></div>
@@ -1421,6 +1426,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       status: $(".status"),
       notice: $(".notice"),
       masterBox: $(".master-box"),
+      masterColour: $(".master-colour"),
       masterValue: $(".master-box .value"),
       masterSlider: $(".master-box input"),
       moodsBox: $(".moods-box"),
@@ -1468,14 +1474,27 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     el.status.textContent = state;
     el.notice.hidden = !available || moods !== null;
     const master = attr.master_brightness;
-    el.masterBox.hidden = !master || (attr.circuits?.length ?? 0) < 2;
+    const masterColour = attr.master_color;
+    const several = (attr.circuits?.length ?? 0) >= 2;
+    el.masterBox.hidden = !(master || masterColour) || !several;
+    el.masterBox.querySelector(".circuit").hidden = !master;
     if (master) this._renderMaster(master, available);
+    if (masterColour && several) this._renderMasterColour(masterColour, available, t);
     el.moodsBox.hidden = !moods?.length;
     el.circuitsBox.hidden = !attr.circuits?.length;
     if (moods) this._renderMoods(moods, active, t);
     if (attr.circuits) this._renderCircuits(attr.circuits, available);
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = !available;
+  }
+  // Die Master-Farbe ist ein Farbkreis wie die anderen, nur für alle Kreise zusammen.
+  _renderMasterColour(master, available, t) {
+    const circuit = { ...master, key: "masterColor", name: t.masterColour, type: "ColorPickerV2" };
+    if (!this._masterRow) {
+      this._el.masterColour.append(this._buildRow(circuit));
+      this._masterRow = this._rows.get("masterColor");
+    }
+    this._fillRow(this._masterRow, circuit, available);
   }
   _renderMaster(master, available) {
     const slider = this._el.masterSlider;
