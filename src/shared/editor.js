@@ -2,6 +2,8 @@
 import { texts } from "./i18n.js";
 
 export const defineEditor = (tag, schema, labels) => {
+  // Wird die Datei zweimal geladen (z. B. von Hand und über HACS), gilt die erste Kopie.
+  if (customElements.get(tag)) return;
   customElements.define(
     tag,
     class extends HTMLElement {

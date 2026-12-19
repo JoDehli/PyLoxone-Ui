@@ -118,6 +118,7 @@ export class LoxoneCard extends HTMLElement {
 
 // Karte bei Home Assistant anmelden, damit sie in der Kartenauswahl erscheint.
 export const registerCard = ({ type, name, description, card }) => {
+  if (customElements.get(type)) return;
   customElements.define(type, card);
   window.customCards = window.customCards || [];
   window.customCards.push({ type, name, description, preview: true });

@@ -158,6 +158,7 @@ var texts = (hass) => {
 
 // src/shared/editor.js
 var defineEditor = (tag, schema, labels) => {
+  if (customElements.get(tag)) return;
   customElements.define(
     tag,
     class extends HTMLElement {
@@ -344,6 +345,7 @@ var LoxoneCard = class extends HTMLElement {
   }
 };
 var registerCard = ({ type, name, description, card }) => {
+  if (customElements.get(type)) return;
   customElements.define(type, card);
   window.customCards = window.customCards || [];
   window.customCards.push({ type, name, description, preview: true });
