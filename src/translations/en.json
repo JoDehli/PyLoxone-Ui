@@ -46,5 +46,10 @@
   "activityLogError": "The activity log could not be loaded",
   "range6h": "6 h",
   "range24h": "24 h",
-  "range7d": "7 days"
+  "range7d": "7 days",
+  "moods": "Moods",
+  "lightCircuits": "Light circuits",
+  "lightOn": "On",
+  "lightNeedsUpdate": "Update PyLoxone to use moods and circuits here.",
+  "editorLightEntity": "Light controller"
 }

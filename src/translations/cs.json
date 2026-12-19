@@ -46,5 +46,10 @@
   "activityLogError": "Protokol aktivit se nepodařilo načíst",
   "range6h": "6 h",
   "range24h": "24 h",
-  "range7d": "7 dní"
+  "range7d": "7 dní",
+  "moods": "Nálady",
+  "lightCircuits": "Světelné okruhy",
+  "lightOn": "Zapnuto",
+  "lightNeedsUpdate": "Pro nálady a okruhy aktualizujte PyLoxone.",
+  "editorLightEntity": "Řízení osvětlení"
 }
