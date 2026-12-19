@@ -1500,6 +1500,10 @@ var STYLE2 = `
   .seq-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--secondary-text-color); }
   .seq-seconds { width: 90px; font: inherit; color: var(--primary-text-color); padding: 8px; border: 0; border-radius: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .seq-interval { font-size: 13px; color: var(--secondary-text-color); }
+  .section { display: grid; gap: 8px; }
+  .section-tabs { display: flex; gap: 6px; }
+  .section-tabs button { flex: 1; padding: 8px 4px; font-size: 13px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .section-tabs button.on { outline: 2px solid var(--primary-color, #6fd34f); font-weight: 600; }
   .daylight { display: grid; gap: 6px; }
   .daylight-start { width: 100%; padding: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .daylight select, .daylight input[type="time"] { font: inherit; color: var(--primary-text-color); padding: 8px; border: 0; border-radius: 8px; color-scheme: light dark; background: var(--ha-card-background, var(--card-background-color, #fff)); }
@@ -1556,6 +1560,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     this._editing = false;
     this._moodSignature = null;
     for (const panel of this.shadowRoot.querySelectorAll(".colour-panel")) panel.hidden = true;
+    for (const row of [...this._rows.values(), this._masterRow]) row?.showSection?.("color");
     this._log.reset();
   }
   _build() {
@@ -1830,7 +1835,34 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     const whiteTab = node2("button", "", t.lightWhite);
     tabs.append(colourTab, whiteTab);
     tabs.hidden = !(canColour(circuit.picker) && canWhite(circuit.picker));
-    panel.append(tabs, hue.wrap, saturation.wrap, kelvin.wrap, brightness.wrap);
+    const colourSection = node2("div", "section");
+    colourSection.append(tabs, hue.wrap, saturation.wrap, kelvin.wrap, brightness.wrap);
+    const sectionTabs = node2("div", "section-tabs");
+    sectionTabs.hidden = true;
+    panel.append(sectionTabs, colourSection);
+    row.colourSection = colourSection;
+    const sections = /* @__PURE__ */ new Map([["color", { element: colourSection, button: null }]]);
+    row.showSection = (name) => {
+      for (const [key, { element, button }] of sections) {
+        element.hidden = key !== name;
+        button?.classList.toggle("on", key === name);
+      }
+    };
+    row.addSection = (name, label, element) => {
+      if (!sections.get("color").button) {
+        const first = node2("button", "", t.lightColour);
+        first.addEventListener("click", () => row.showSection("color"));
+        sections.get("color").button = first;
+        sectionTabs.append(first);
+      }
+      const button = node2("button", "", label);
+      button.addEventListener("click", () => row.showSection(name));
+      sections.set(name, { element, button });
+      sectionTabs.append(button);
+      sectionTabs.hidden = false;
+      panel.append(element);
+      row.showSection("color");
+    };
     row.box.append(panel);
     Object.assign(row, { panel, fields: { hue, saturation, kelvin, brightness }, colourTab, whiteTab });
     row.mode = canColour(circuit.picker) ? "color" : "white";
@@ -1929,7 +1961,6 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     });
     drawFavourites();
     const seqBox = node2("div", "sequence");
-    seqBox.append(node2("h4", "", t.lightColourChanger));
     const colours = node2("div", "seq-colours");
     const interval = document.createElement("input");
     interval.type = "number";
@@ -1986,7 +2017,8 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     const intervalRow = node2("label", "seq-row");
     intervalRow.append(node2("span", "", `${t.lightInterval} (s)`), interval);
     seqBox.append(colours, intervalRow, intervalText, start);
-    panel.append(favBox, seqBox);
+    row.colourSection.append(favBox);
+    row.addSection("sequence", t.lightColourChanger, seqBox);
     row.sequenceFill = (sequence) => {
       if (row.sequenceLoaded || !sequence || !Array.isArray(sequence.colors)) return;
       const list = sequence.colors.filter((value) => parseColour(value));
@@ -2005,11 +2037,17 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
   _buildDaylight(row, panel, circuit) {
     const t = this._translate();
     const box = node2("div", "daylight");
-    box.append(node2("h4", "", t.lightDaylight));
+    const level = document.createElement("input");
+    level.type = "range";
+    level.min = 0;
+    level.max = 100;
+    level.value = 100;
+    const levelRow = node2("label", "field");
+    levelRow.append(node2("span", "", t.lightBrightness), level);
     const start = node2("button", "daylight-start", t.lightStartDaylight);
     start.addEventListener(
       "click",
-      () => this._action("start_daylight", { circuit: circuit.key, brightness: Number(row.fields.brightness.input.value) })
+      () => this._action("start_daylight", { circuit: circuit.key, brightness: Number(level.value) })
     );
     const mode = document.createElement("select");
     for (const [value, label] of [["sun", t.lightSunMode], ["custom", t.lightCustomMode]]) {
@@ -2043,8 +2081,8 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       wrap.append(node2("span", "", label), input);
       return wrap;
     };
-    box.append(start, line(t.lightDaylightMode, mode), line(t.lightFrom, from), line(t.lightUntil, until));
-    panel.append(box);
+    box.append(levelRow, start, line(t.lightDaylightMode, mode), line(t.lightFrom, from), line(t.lightUntil, until));
+    row.addSection("daylight", t.lightDaylight, box);
     const pad = (n) => String(n).padStart(2, "0");
     const clock = (minutes) => `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
     row.daylightFill = (config, available) => {
