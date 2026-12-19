@@ -84,5 +84,9 @@
   "lightCustomMode": "Custom times",
   "lightFrom": "From",
   "lightUntil": "Until",
-  "lightEditMoods": "Edit moods"
+  "lightEditMoods": "Edit moods",
+  "lightSaveAs": "Save as mood",
+  "lightSaveAsHint": "Pick the mood that is overwritten with the current lighting, or create a new one.",
+  "lightOverwrite": "Overwrite",
+  "lightConfirmOverwrite": "Overwrite?"
 }

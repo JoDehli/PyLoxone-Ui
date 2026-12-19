@@ -6,6 +6,11 @@ export const STYLE = `
   .master-box { margin-top: 12px; display: grid; gap: 6px; }
   .master-box .circuit { margin: 0; }
   .head { display: flex; align-items: center; justify-content: space-between; }
+  .save-as { width: 100%; margin-top: 6px; padding: 12px; background: color-mix(in srgb, var(--primary-color, #03a9f4) 18%, transparent); }
+  .save-dialog { width: min(480px, calc(100vw - 24px)); }
+  .save-dialog .name { margin-bottom: 8px; font-size: 16px; text-align: center; }
+  .save-list { display: grid; gap: 6px; margin-top: 8px; }
+  .save-list button { padding: 12px; text-align: left; }
   .edit-toggle { padding: 6px 12px; font-size: 13px; }
   .mood-dialog { width: min(560px, calc(100vw - 24px)); }
   .mood-dialog .name { margin-bottom: 8px; font-size: 16px; text-align: center; }
@@ -18,6 +23,7 @@ export const STYLE = `
   .mood-tools { display: flex; flex-wrap: wrap; gap: 6px; }
   .mood-tools button { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .mood-tools button.on { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, transparent); }
+  .save-dialog .hint { font-size: 13px; text-align: center; color: var(--secondary-text-color); }
   .mood-tools button.danger.confirm { background: var(--error-color, #db4437); color: #fff; font-size: 13px; }
   .moods { display: grid; gap: 6px; }
   .mood { display: flex; align-items: center; gap: 10px; padding: 14px; text-align: left; }
@@ -82,6 +88,7 @@ export const CONTENT = `
     <div class="moods-box">
       <div class="head"><h3 data-t="moods"></h3><button class="edit-toggle" hidden></button></div>
       <div class="moods"></div>
+      <button class="save-as" hidden></button>
     </div>
     <div class="circuits-box"><h3 data-t="lightCircuits"></h3><div class="circuits"></div></div>
 `;

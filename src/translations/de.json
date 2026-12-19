@@ -84,5 +84,9 @@
   "lightCustomMode": "Eigene Zeiten",
   "lightFrom": "Von",
   "lightUntil": "Bis",
-  "lightEditMoods": "Stimmungen bearbeiten"
+  "lightEditMoods": "Stimmungen bearbeiten",
+  "lightSaveAs": "Als Stimmung speichern",
+  "lightSaveAsHint": "Wähle die Stimmung, die mit dem aktuellen Licht überschrieben wird, oder lege eine neue an.",
+  "lightOverwrite": "Überschreiben",
+  "lightConfirmOverwrite": "Überschreiben?"
 }
