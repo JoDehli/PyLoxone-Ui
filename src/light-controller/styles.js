@@ -28,6 +28,10 @@ export const CONTENT = `
     <div class="name"></div>
     <div class="status"></div>
     <div class="notice" data-t="lightNeedsUpdate" hidden></div>
+    <div class="master-box" hidden>
+      <h3 data-t="masterBrightness"></h3>
+      <div class="circuit"><div class="label"><span data-t="masterBrightness"></span></div><span class="value"></span><input type="range"></div>
+    </div>
     <div class="moods-box"><h3 data-t="moods"></h3><div class="moods"></div></div>
     <div class="circuits-box"><h3 data-t="lightCircuits"></h3><div class="circuits"></div></div>
 `;
