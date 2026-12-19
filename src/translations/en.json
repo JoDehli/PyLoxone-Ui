@@ -50,7 +50,7 @@
   "moods": "Moods",
   "lightCircuits": "Light circuits",
   "lightOn": "On",
-  "lightNeedsUpdate": "Update PyLoxone to use moods and circuits here.",
+  "lightNeedsUpdate": "Update PyLoxone to 0.15.0 or newer to use moods and circuits here.",
   "editorLightEntity": "Light controller",
   "masterBrightness": "Master brightness",
   "lightHue": "Hue",

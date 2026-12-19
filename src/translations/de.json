@@ -50,7 +50,7 @@
   "moods": "Stimmungen",
   "lightCircuits": "Lichtkreise",
   "lightOn": "Ein",
-  "lightNeedsUpdate": "PyLoxone aktualisieren, um hier Stimmungen und Lichtkreise zu nutzen.",
+  "lightNeedsUpdate": "PyLoxone auf 0.15.0 oder neuer aktualisieren, um hier Stimmungen und Lichtkreise zu nutzen.",
   "editorLightEntity": "Lichtsteuerung",
   "masterBrightness": "Master-Helligkeit",
   "lightHue": "Farbton",
