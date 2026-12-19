@@ -54,7 +54,8 @@ var cs_default = {
   lightCircuits: "Světelné okruhy",
   lightOn: "Zapnuto",
   lightNeedsUpdate: "Pro nálady a okruhy aktualizujte PyLoxone.",
-  editorLightEntity: "Řízení osvětlení"
+  editorLightEntity: "Řízení osvětlení",
+  masterBrightness: "Hlavní jas"
 };
 
 // src/translations/de.json
@@ -111,7 +112,8 @@ var de_default = {
   lightCircuits: "Lichtkreise",
   lightOn: "Ein",
   lightNeedsUpdate: "PyLoxone aktualisieren, um hier Stimmungen und Lichtkreise zu nutzen.",
-  editorLightEntity: "Lichtsteuerung"
+  editorLightEntity: "Lichtsteuerung",
+  masterBrightness: "Master-Helligkeit"
 };
 
 // src/translations/en.json
@@ -168,7 +170,8 @@ var en_default = {
   lightCircuits: "Light circuits",
   lightOn: "On",
   lightNeedsUpdate: "Update PyLoxone to use moods and circuits here.",
-  editorLightEntity: "Light controller"
+  editorLightEntity: "Light controller",
+  masterBrightness: "Master brightness"
 };
 
 // src/translations/index.js
@@ -1335,6 +1338,10 @@ var CONTENT2 = `
     <div class="name"></div>
     <div class="status"></div>
     <div class="notice" data-t="lightNeedsUpdate" hidden></div>
+    <div class="master-box" hidden>
+      <h3 data-t="masterBrightness"></h3>
+      <div class="circuit"><div class="label"><span data-t="masterBrightness"></span></div><span class="value"></span><input type="range"></div>
+    </div>
     <div class="moods-box"><h3 data-t="moods"></h3><div class="moods"></div></div>
     <div class="circuits-box"><h3 data-t="lightCircuits"></h3><div class="circuits"></div></div>
 `;
@@ -1378,11 +1385,17 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       name: $(".name"),
       status: $(".status"),
       notice: $(".notice"),
+      masterBox: $(".master-box"),
+      masterValue: $(".master-box .value"),
+      masterSlider: $(".master-box input"),
       moodsBox: $(".moods-box"),
       moods: $(".moods"),
       circuitsBox: $(".circuits-box"),
       circuits: $(".circuits")
     };
+    const slider = this._el.masterSlider;
+    slider.addEventListener("input", () => this._el.masterValue.textContent = `${slider.value} %`);
+    slider.addEventListener("change", () => this._action("set_master_brightness", { brightness: Number(slider.value) }));
     this._moodButtons = /* @__PURE__ */ new Map();
     this._rows = /* @__PURE__ */ new Map();
     this._log = new ActivityLog();
@@ -1419,12 +1432,25 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     el.name.textContent = name;
     el.status.textContent = state;
     el.notice.hidden = !available || moods !== null;
+    const master = attr.master_brightness;
+    el.masterBox.hidden = !master || (attr.circuits?.length ?? 0) < 2;
+    if (master) this._renderMaster(master, available);
     el.moodsBox.hidden = !moods?.length;
     el.circuitsBox.hidden = !attr.circuits?.length;
     if (moods) this._renderMoods(moods, active, t);
     if (attr.circuits) this._renderCircuits(attr.circuits, available);
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = !available;
+  }
+  _renderMaster(master, available) {
+    const slider = this._el.masterSlider;
+    slider.min = master.min ?? 0;
+    slider.max = master.max ?? 100;
+    slider.disabled = !available;
+    if (this.shadowRoot.activeElement !== slider && typeof master.position === "number") {
+      slider.value = master.position;
+      this._el.masterValue.textContent = `${Math.round(master.position)} %`;
+    }
   }
   _renderMoods(moods, active, t) {
     const ids = moods.map((m) => m.id).join();

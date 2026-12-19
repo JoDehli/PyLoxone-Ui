@@ -51,5 +51,6 @@
   "lightCircuits": "Lichtkreise",
   "lightOn": "Ein",
   "lightNeedsUpdate": "PyLoxone aktualisieren, um hier Stimmungen und Lichtkreise zu nutzen.",
-  "editorLightEntity": "Lichtsteuerung"
+  "editorLightEntity": "Lichtsteuerung",
+  "masterBrightness": "Master-Helligkeit"
 }

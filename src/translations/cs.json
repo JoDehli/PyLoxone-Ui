@@ -51,5 +51,6 @@
   "lightCircuits": "Světelné okruhy",
   "lightOn": "Zapnuto",
   "lightNeedsUpdate": "Pro nálady a okruhy aktualizujte PyLoxone.",
-  "editorLightEntity": "Řízení osvětlení"
+  "editorLightEntity": "Řízení osvětlení",
+  "masterBrightness": "Hlavní jas"
 }

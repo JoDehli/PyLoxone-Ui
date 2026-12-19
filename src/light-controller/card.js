@@ -45,9 +45,14 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     const $ = this._buildShell(STYLE, CONTENT);
     this._el = {
       name: $(".name"), status: $(".status"), notice: $(".notice"),
+      masterBox: $(".master-box"), masterValue: $(".master-box .value"), masterSlider: $(".master-box input"),
       moodsBox: $(".moods-box"), moods: $(".moods"),
       circuitsBox: $(".circuits-box"), circuits: $(".circuits"),
     };
+    const slider = this._el.masterSlider;
+    slider.addEventListener("input", () => (this._el.masterValue.textContent = `${slider.value} %`));
+    // Gesendet wird erst beim Loslassen.
+    slider.addEventListener("change", () => this._action("set_master_brightness", { brightness: Number(slider.value) }));
     this._moodButtons = new Map();
     this._rows = new Map();
     this._log = new ActivityLog();
@@ -89,12 +94,28 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     el.status.textContent = state;
     // Ohne die neuen Attribute von PyLoxone gibt es nur Kachel und Zustand.
     el.notice.hidden = !available || moods !== null;
+    // Wie in Loxone gibt es den Master erst bei mehreren Lichtkreisen.
+    const master = attr.master_brightness;
+    el.masterBox.hidden = !master || (attr.circuits?.length ?? 0) < 2;
+    if (master) this._renderMaster(master, available);
     el.moodsBox.hidden = !moods?.length;
     el.circuitsBox.hidden = !attr.circuits?.length;
     if (moods) this._renderMoods(moods, active, t);
     if (attr.circuits) this._renderCircuits(attr.circuits, available);
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = !available;
+  }
+
+  _renderMaster(master, available) {
+    const slider = this._el.masterSlider;
+    slider.min = master.min ?? 0;
+    slider.max = master.max ?? 100;
+    slider.disabled = !available;
+    // Während des Ziehens bleibt der Regler beim Finger.
+    if (this.shadowRoot.activeElement !== slider && typeof master.position === "number") {
+      slider.value = master.position;
+      this._el.masterValue.textContent = `${Math.round(master.position)} %`;
+    }
   }
 
   _renderMoods(moods, active, t) {
