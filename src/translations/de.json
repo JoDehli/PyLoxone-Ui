@@ -67,7 +67,6 @@
   "lightStartChanger": "Farbwechsler starten",
   "lightAddColour": "Farbe hinzufügen",
   "lightEdit": "Bearbeiten",
-  "lightDone": "Fertig",
   "lightFixedMood": "Fest vorgegeben, nicht änderbar",
   "lightMoveUp": "Nach oben",
   "lightMoveDown": "Nach unten",
@@ -84,5 +83,6 @@
   "lightSunMode": "Sonnenauf- bis Sonnenuntergang",
   "lightCustomMode": "Eigene Zeiten",
   "lightFrom": "Von",
-  "lightUntil": "Bis"
+  "lightUntil": "Bis",
+  "lightEditMoods": "Stimmungen bearbeiten"
 }

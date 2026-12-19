@@ -41,7 +41,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
   }
 
   _onDialogClose() {
-    this._editing = false;
+    this._moodDialog.close();
     this._moodSignature = null;
     // Beim nächsten Öffnen sind die Farbbereiche wieder eingeklappt.
     for (const panel of this.shadowRoot.querySelectorAll(".colour-panel")) panel.hidden = true;
@@ -54,17 +54,34 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this._el = {
       name: $(".name"), status: $(".status"), notice: $(".notice"),
       masterBox: $(".master-box"), masterColour: $(".master-colour"), masterValue: $(".master-box .value"), masterSlider: $(".master-box input"),
-      moodsBox: $(".moods-box"), moods: $(".moods"), moodEdit: $(".mood-edit"), editToggle: $(".edit-toggle"),
+      moodsBox: $(".moods-box"), moods: $(".moods"), editToggle: $(".edit-toggle"),
       circuitsBox: $(".circuits-box"), circuits: $(".circuits"),
     };
     const slider = this._el.masterSlider;
     slider.addEventListener("input", () => (this._el.masterValue.textContent = `${slider.value} %`));
     // Gesendet wird erst beim Loslassen.
     slider.addEventListener("change", () => this._action("set_master_brightness", { brightness: Number(slider.value) }));
-    this._editing = false;
+    // Die Stimmungen werden in einem eigenen Fenster bearbeitet.
+    const dialog = node("dialog", "mood-dialog");
+    const close = node("button", "close", "✕");
+    close.dataset.aria = "close";
+    const title = node("div", "name");
+    title.dataset.t = "lightEditMoods";
+    this._el.moodEdit = node("div", "mood-edit");
+    dialog.append(close, title, this._el.moodEdit);
+    close.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      const box = dialog.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom;
+      if (event.target === dialog && outside) dialog.close();
+    });
+    dialog.addEventListener("close", () => (this._moodSignature = null));
+    this._moodDialog = dialog;
+    this.shadowRoot.append(dialog);
     this._el.editToggle.addEventListener("click", () => {
-      this._editing = !this._editing;
       this._moodSignature = null;
+      dialog.showModal();
       this._update();
     });
     this._moodButtons = new Map();
@@ -154,14 +171,10 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
   _renderMoods(moods, active, t) {
     // Bearbeiten braucht die Aktionen von PyLoxone.
     const canEdit = !!this._hass.services?.loxone?.create_mood;
-    if (!canEdit) this._editing = false;
-    const editing = this._editing;
+    if (!canEdit && this._moodDialog.open) this._moodDialog.close();
     this._el.editToggle.hidden = !canEdit;
-    this._el.editToggle.textContent = editing ? t.lightDone : t.lightEdit;
-    this._el.editToggle.classList.toggle("on", editing);
-    this._el.moods.hidden = editing;
-    this._el.moodEdit.hidden = !editing;
-    if (editing) return this._renderMoodEdit(moods, active, t);
+    this._el.editToggle.textContent = t.lightEdit;
+    if (this._moodDialog.open) this._renderMoodEdit(moods, active, t);
     const ids = moods.map((m) => m.id).join();
     if (ids !== this._moodIds) {
       this._moodIds = ids;

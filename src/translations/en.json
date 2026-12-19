@@ -67,7 +67,6 @@
   "lightStartChanger": "Start colour changer",
   "lightAddColour": "Add colour",
   "lightEdit": "Edit",
-  "lightDone": "Done",
   "lightFixedMood": "Built in, cannot be changed",
   "lightMoveUp": "Move up",
   "lightMoveDown": "Move down",
@@ -84,5 +83,6 @@
   "lightSunMode": "Sunrise to sunset",
   "lightCustomMode": "Custom times",
   "lightFrom": "From",
-  "lightUntil": "Until"
+  "lightUntil": "Until",
+  "lightEditMoods": "Edit moods"
 }

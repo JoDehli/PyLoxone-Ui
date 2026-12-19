@@ -7,8 +7,9 @@ export const STYLE = `
   .master-box .circuit { margin: 0; }
   .head { display: flex; align-items: center; justify-content: space-between; }
   .edit-toggle { padding: 6px 12px; font-size: 13px; }
-  .edit-toggle.on { outline: 2px solid var(--primary-color, #6fd34f); }
-  .mood-edit { display: grid; gap: 6px; }
+  .mood-dialog { width: min(560px, calc(100vw - 24px)); }
+  .mood-dialog .name { margin-bottom: 8px; font-size: 16px; text-align: center; }
+  .mood-edit { display: grid; gap: 6px; margin-top: 8px; }
   .mood-row { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }
   .mood-row.current { outline: 2px solid var(--primary-color, #6fd34f); }
   .mood-row input[type="text"] { font: inherit; color: inherit; width: 100%; box-sizing: border-box; padding: 8px; border: 0; border-radius: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
@@ -81,7 +82,6 @@ export const CONTENT = `
     <div class="moods-box">
       <div class="head"><h3 data-t="moods"></h3><button class="edit-toggle" hidden></button></div>
       <div class="moods"></div>
-      <div class="mood-edit" hidden></div>
     </div>
     <div class="circuits-box"><h3 data-t="lightCircuits"></h3><div class="circuits"></div></div>
 `;
