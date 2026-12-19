@@ -17,6 +17,19 @@ export const cssColour = (value) => {
   return null;
 };
 
+// Aktueller Wert eines Farbkreises: { mode: "color" | "white", hue, saturation, kelvin, brightness }.
+export const parseColour = (value) => {
+  const hsv = /^hsv\((\d+),(\d+),(\d+)\)$/.exec(value ?? "");
+  if (hsv) return { mode: "color", hue: +hsv[1], saturation: +hsv[2], brightness: +hsv[3] };
+  const temp = /^temp\((\d+),(\d+)\)$/.exec(value ?? "");
+  if (temp) return { mode: "white", brightness: +temp[1], kelvin: +temp[2] };
+  return null;
+};
+
+// Was ein Farbkreis kann: Rgb nur Farben, TunableWhite nur Weißtöne, Lumitech beides.
+export const canColour = (picker) => picker !== "TunableWhite";
+export const canWhite = (picker) => picker !== "Rgb";
+
 // Sind die Stimmungen gleich (Reihenfolge egal)?
 export const sameIds = (a, b) =>
   Array.isArray(a) && Array.isArray(b) && a.length === b.length && [...a].sort().join() === [...b].sort().join();

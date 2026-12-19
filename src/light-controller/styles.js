@@ -21,6 +21,17 @@ export const STYLE = `
   .circuit input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--primary-color, #03a9f4); }
   .circuit .switch { min-width: 64px; padding: 8px 12px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .circuit .switch.on { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, transparent); font-weight: 600; }
+  .circuit .tappable { cursor: pointer; }
+  .colour-panel { grid-column: 1 / -1; display: grid; gap: 8px; }
+  .colour-panel .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .colour-panel .tabs button { padding: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .colour-panel .tabs button.on { outline: 2px solid var(--primary-color, #6fd34f); }
+  .colour-panel .field { display: grid; gap: 2px; font-size: 13px; color: var(--secondary-text-color); }
+  .colour-panel input[type="range"] { width: 100%; accent-color: var(--primary-color, #03a9f4); }
+  .colour-panel input.hue { accent-color: auto; background: linear-gradient(to right, red, #ff0, lime, cyan, blue, #f0f, red); height: 8px; border-radius: 4px; appearance: none; }
+  .colour-panel input.kelvin { background: linear-gradient(to right, #ffa94d, #fff, #9ec9ff); height: 8px; border-radius: 4px; appearance: none; }
+  .colour-panel input.hue::-webkit-slider-thumb, .colour-panel input.kelvin::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--primary-color, #03a9f4); }
+  .colour-panel input.hue::-moz-range-thumb, .colour-panel input.kelvin::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--primary-color, #03a9f4); }
   .notice { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--lox-tile); color: var(--secondary-text-color); }
 `;
 

@@ -97,7 +97,7 @@ The tile shows whether the light is on and which mood is active. Tap it to open:
 
 - **Master brightness:** one slider for all circuits (only with several circuits).
 - **Moods:** pick a mood; the active one is marked.
-- **Light circuits:** switch circuits on and off, dim dimmers (colour circuits show their colour).
+- **Light circuits:** switch circuits on and off, dim dimmers (tap a colour circuit to set colour or white tone and brightness).
 - **Activity log:** as on the room controller card.
 
 The card only talks to PyLoxone actions (`loxone.select_mood`, `loxone.set_circuit`, ...), never

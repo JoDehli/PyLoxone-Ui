@@ -52,5 +52,10 @@
   "lightOn": "Ein",
   "lightNeedsUpdate": "PyLoxone aktualisieren, um hier Stimmungen und Lichtkreise zu nutzen.",
   "editorLightEntity": "Lichtsteuerung",
-  "masterBrightness": "Master-Helligkeit"
+  "masterBrightness": "Master-Helligkeit",
+  "lightHue": "Farbton",
+  "lightSaturation": "Sättigung",
+  "lightWhite": "Weiß",
+  "lightBrightness": "Helligkeit",
+  "lightColour": "Farbe"
 }

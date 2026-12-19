@@ -1,4 +1,4 @@
-import { CARD, DIMMER_TYPES, SWITCH_TYPES, cssColour, sameIds } from "./constants.js";
+import { CARD, DIMMER_TYPES, SWITCH_TYPES, canColour, canWhite, cssColour, parseColour, sameIds } from "./constants.js";
 import { CONTENT, STYLE } from "./styles.js";
 import { ActivityLog } from "../shared/activity-log.js";
 import { LoxoneCard } from "../shared/card.js";
@@ -179,8 +179,80 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       );
       row.box.append(row.slider);
     }
+    if (circuit.type === "ColorPickerV2") this._buildColourPanel(row, circuit);
     this._rows.set(circuit.key, row);
     return row.box;
+  }
+
+  // Tippen auf den Namen klappt Farbe, Weißton und Helligkeit auf.
+  _buildColourPanel(row, circuit) {
+    const t = this._translate();
+    const panel = node("div", "colour-panel");
+    panel.hidden = true;
+    const field = (label, min, max, className) => {
+      const wrap = node("label", "field");
+      const text = node("span", "", label);
+      const input = node("input", className);
+      input.type = "range";
+      input.min = min;
+      input.max = max;
+      wrap.append(text, input);
+      return { wrap, input, text };
+    };
+    const hue = field(t.lightHue, 0, 360, "hue");
+    const saturation = field(t.lightSaturation, 0, 100, "saturation");
+    const kelvin = field(t.lightWhite, circuit.tw_min ?? 2200, circuit.tw_max ?? 6500, "kelvin");
+    const brightness = field(t.lightBrightness, 0, 100, "");
+    const tabs = node("div", "tabs");
+    const colourTab = node("button", "", t.lightColour);
+    const whiteTab = node("button", "", t.lightWhite);
+    tabs.append(colourTab, whiteTab);
+    tabs.hidden = !(canColour(circuit.picker) && canWhite(circuit.picker));
+    panel.append(tabs, hue.wrap, saturation.wrap, kelvin.wrap, brightness.wrap);
+    row.box.append(panel);
+    Object.assign(row, { panel, fields: { hue, saturation, kelvin, brightness }, colourTab, whiteTab });
+    row.mode = canColour(circuit.picker) ? "color" : "white";
+
+    const showMode = () => {
+      const color = row.mode === "color";
+      hue.wrap.hidden = saturation.wrap.hidden = !color;
+      kelvin.wrap.hidden = color;
+      colourTab.classList.toggle("on", color);
+      whiteTab.classList.toggle("on", !color);
+    };
+    row.showMode = showMode;
+    showMode();
+    const send = () => {
+      const common = { circuit: circuit.key, brightness: Number(brightness.input.value) };
+      if (row.mode === "color") {
+        this._action("set_color", { ...common, hue: Number(hue.input.value), saturation: Number(saturation.input.value) });
+      } else {
+        this._action("set_color", { ...common, color_temp_kelvin: Number(kelvin.input.value) });
+      }
+    };
+    for (const { input } of [hue, saturation, kelvin, brightness]) input.addEventListener("change", send);
+    colourTab.addEventListener("click", () => { row.mode = "color"; showMode(); send(); });
+    whiteTab.addEventListener("click", () => { row.mode = "white"; showMode(); send(); });
+    row.label.parentElement.classList.add("tappable");
+    row.label.parentElement.addEventListener("click", () => (panel.hidden = !panel.hidden));
+  }
+
+  _fillColourPanel(row, circuit, available) {
+    const { hue, saturation, kelvin, brightness } = row.fields;
+    const colour = parseColour(circuit.color);
+    if (colour && !row.panel.contains(this.shadowRoot.activeElement)) {
+      row.mode = colour.mode;
+      row.showMode();
+      brightness.input.value = colour.brightness;
+      if (colour.mode === "color") {
+        hue.input.value = colour.hue;
+        saturation.input.value = colour.saturation;
+      } else {
+        kelvin.input.value = colour.kelvin;
+      }
+    }
+    for (const { input } of [hue, saturation, kelvin, brightness]) input.disabled = !available;
+    row.colourTab.disabled = row.whiteTab.disabled = !available;
   }
 
   _fillRow(row, circuit, available) {
@@ -200,6 +272,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
         row.value.textContent = `${Math.round(circuit.position)} %`;
       }
     }
+    if (row.panel) this._fillColourPanel(row, circuit, available);
     const colour = cssColour(circuit.color);
     row.swatch.hidden = !colour;
     if (colour) row.swatch.style.background = colour;

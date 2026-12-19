@@ -52,5 +52,10 @@
   "lightOn": "Zapnuto",
   "lightNeedsUpdate": "Pro nálady a okruhy aktualizujte PyLoxone.",
   "editorLightEntity": "Řízení osvětlení",
-  "masterBrightness": "Hlavní jas"
+  "masterBrightness": "Hlavní jas",
+  "lightHue": "Odstín",
+  "lightSaturation": "Sytost",
+  "lightWhite": "Bílá",
+  "lightBrightness": "Jas",
+  "lightColour": "Barva"
 }
