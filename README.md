@@ -96,7 +96,8 @@ name: Living room # optional
 The tile shows whether the light is on and which mood is active. Tap it to open:
 
 - **Master brightness and colour:** one slider and one colour setting for all circuits (only with
-  several circuits).
+  several circuits), with a colour changer and favourite colours. The Miniserver does not let
+  Home Assistant read its favourite colours, so the card keeps its own list in the browser.
 - **Moods:** pick a mood; the active one is marked.
 - **Light circuits:** switch circuits on and off, dim dimmers (tap a colour circuit to set colour or white tone and brightness).
 - **Activity log:** as on the room controller card.

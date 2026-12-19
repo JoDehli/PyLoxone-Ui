@@ -58,5 +58,12 @@
   "lightWhite": "Bílá",
   "lightBrightness": "Jas",
   "lightColour": "Barva",
-  "masterColour": "Hlavní barva"
+  "masterColour": "Hlavní barva",
+  "lightFavourites": "Oblíbené barvy",
+  "lightSaveFavourite": "Uložit aktuální barvu",
+  "lightRemoveFavourite": "Odebrat oblíbenou",
+  "lightColourChanger": "Měnič barev",
+  "lightInterval": "Interval",
+  "lightStartChanger": "Spustit měnič barev",
+  "lightAddColour": "Přidat barvu"
 }

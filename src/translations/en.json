@@ -58,5 +58,12 @@
   "lightWhite": "White",
   "lightBrightness": "Brightness",
   "lightColour": "Colour",
-  "masterColour": "Master colour"
+  "masterColour": "Master colour",
+  "lightFavourites": "Favourite colours",
+  "lightSaveFavourite": "Save current colour",
+  "lightRemoveFavourite": "Remove favourite",
+  "lightColourChanger": "Colour changer",
+  "lightInterval": "Interval",
+  "lightStartChanger": "Start colour changer",
+  "lightAddColour": "Add colour"
 }
