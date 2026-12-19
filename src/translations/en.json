@@ -65,5 +65,17 @@
   "lightColourChanger": "Colour changer",
   "lightInterval": "Interval",
   "lightStartChanger": "Start colour changer",
-  "lightAddColour": "Add colour"
+  "lightAddColour": "Add colour",
+  "lightEdit": "Edit",
+  "lightDone": "Done",
+  "lightFixedMood": "Built in, cannot be changed",
+  "lightMoveUp": "Move up",
+  "lightMoveDown": "Move down",
+  "lightSaveMood": "Save the current lighting in this mood",
+  "lightNextMood": "Include in next mood",
+  "lightDeleteMood": "Delete mood",
+  "lightConfirmDelete": "Really delete?",
+  "lightNewMoodName": "Name of the new mood",
+  "lightNewMoodHint": "A new mood stores the lighting as it is now.",
+  "lightCreateMood": "Create mood"
 }
