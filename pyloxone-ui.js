@@ -1900,6 +1900,10 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
         this._action("set_circuit", { circuit: circuit.key, on: next });
       });
       row.box.append(row.button);
+    } else if (circuit.type === "ColorPickerV2" && circuit.key !== "masterColor") {
+      row.button = node2("button", "switch");
+      row.button.addEventListener("click", () => this._toggleColour(row, circuit));
+      row.box.append(row.button);
     } else {
       row.box.append(row.value);
     }
@@ -1918,6 +1922,17 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     if (circuit.type === "ColorPickerV2") this._buildColourPanel(row, circuit);
     this._rows.set(circuit.key, row);
     return row.box;
+  }
+  _toggleColour(row, circuit) {
+    const brightness = row.on ? 0 : row.lastBrightness || 100;
+    const colour = row.colour;
+    const data = { circuit: circuit.key, brightness };
+    if (colour?.mode === "white") data.color_temp_kelvin = colour.kelvin;
+    else if (colour) Object.assign(data, { hue: colour.hue, saturation: colour.saturation });
+    else if (canWhite(circuit.picker) && !canColour(circuit.picker)) {
+      data.color_temp_kelvin = Math.round(((circuit.tw_min ?? 2700) + (circuit.tw_max ?? 6500)) / 2);
+    } else Object.assign(data, { hue: 0, saturation: 0 });
+    this._action("set_color", data);
   }
   // Tippen auf den Namen klappt Farbe, Weißton und Helligkeit auf.
   _buildColourPanel(row, circuit) {
@@ -2225,6 +2240,11 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     const t = this._translate();
     row.label.textContent = circuit.name;
     row.on = !!circuit.on;
+    if (circuit.type === "ColorPickerV2") {
+      row.colour = parseColour(circuit.color);
+      row.on = (row.colour?.brightness ?? 0) > 0;
+      if (row.on) row.lastBrightness = row.colour.brightness;
+    }
     if (row.button) {
       row.button.textContent = row.on ? t.lightOn : t.off;
       row.button.classList.toggle("on", row.on);
