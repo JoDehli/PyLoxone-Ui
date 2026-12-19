@@ -123,7 +123,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     if (masterColour && several) this._renderMasterColour(masterColour, available, t);
     el.moodsBox.hidden = !moods?.length;
     el.circuitsBox.hidden = !attr.circuits?.length;
-    if (moods) this._renderMoods(moods, active, t, attr.favorite_moods);
+    if (moods) this._renderMoods(moods, active, t);
     if (attr.circuits) this._renderCircuits(attr.circuits, available);
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = !available;
@@ -151,7 +151,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     }
   }
 
-  _renderMoods(moods, active, t, favourites) {
+  _renderMoods(moods, active, t) {
     // Bearbeiten braucht die Aktionen von PyLoxone.
     const canEdit = !!this._hass.services?.loxone?.create_mood;
     if (!canEdit) this._editing = false;
@@ -161,7 +161,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this._el.editToggle.classList.toggle("on", editing);
     this._el.moods.hidden = editing;
     this._el.moodEdit.hidden = !editing;
-    if (editing) return this._renderMoodEdit(moods, active, t, favourites);
+    if (editing) return this._renderMoodEdit(moods, active, t);
     const ids = moods.map((m) => m.id).join();
     if (ids !== this._moodIds) {
       this._moodIds = ids;
@@ -186,8 +186,8 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
   }
 
   // Stimmungen bearbeiten: umbenennen, Zustand speichern, verschieben, löschen, neu anlegen.
-  _renderMoodEdit(moods, active, t, favourites) {
-    const signature = JSON.stringify([moods, [...active], favourites]);
+  _renderMoodEdit(moods, active, t) {
+    const signature = JSON.stringify([moods, [...active]]);
     // Ein Textfeld, in dem gerade getippt wird, bleibt unberührt (ein Knopf, auf den man eben
     // getippt hat, darf neu gezeichnet werden).
     const typing = this.shadowRoot.activeElement;
@@ -233,11 +233,6 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       );
       tools.children[0].disabled = index === 0;
       tools.children[1].disabled = index === moods.length - 1;
-      if (Array.isArray(favourites)) {
-        const next = favourites.includes(mood.id);
-        tools.append(tool("mdi:skip-next-circle-outline", t.lightNextMood, () =>
-          this._action("set_next_mood", { mood_id: mood.id, enabled: !next }), next ? "on" : ""));
-      }
       // Löschen verlangt einen zweiten Tipp.
       const del = tool("mdi:delete-outline", t.lightDeleteMood, () => {
         if (!del.classList.contains("confirm")) {

@@ -75,7 +75,6 @@ var cs_default = {
   lightMoveUp: "Nahoru",
   lightMoveDown: "Dolů",
   lightSaveMood: "Uložit aktuální osvětlení do této nálady",
-  lightNextMood: "Zahrnout při přepínání na další náladu",
   lightDeleteMood: "Smazat náladu",
   lightConfirmDelete: "Opravdu smazat?",
   lightNewMoodName: "Název nové nálady",
@@ -166,7 +165,6 @@ var de_default = {
   lightMoveUp: "Nach oben",
   lightMoveDown: "Nach unten",
   lightSaveMood: "Aktuelles Licht in dieser Stimmung speichern",
-  lightNextMood: "Beim Weiterschalten zur nächsten Stimmung dabei",
   lightDeleteMood: "Stimmung löschen",
   lightConfirmDelete: "Wirklich löschen?",
   lightNewMoodName: "Name der neuen Stimmung",
@@ -257,7 +255,6 @@ var en_default = {
   lightMoveUp: "Move up",
   lightMoveDown: "Move down",
   lightSaveMood: "Save the current lighting in this mood",
-  lightNextMood: "Include when stepping to the next mood",
   lightDeleteMood: "Delete mood",
   lightConfirmDelete: "Really delete?",
   lightNewMoodName: "Name of the new mood",
@@ -1640,7 +1637,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     if (masterColour && several) this._renderMasterColour(masterColour, available, t);
     el.moodsBox.hidden = !moods?.length;
     el.circuitsBox.hidden = !attr.circuits?.length;
-    if (moods) this._renderMoods(moods, active, t, attr.favorite_moods);
+    if (moods) this._renderMoods(moods, active, t);
     if (attr.circuits) this._renderCircuits(attr.circuits, available);
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = !available;
@@ -1664,7 +1661,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       this._el.masterValue.textContent = `${Math.round(master.position)} %`;
     }
   }
-  _renderMoods(moods, active, t, favourites) {
+  _renderMoods(moods, active, t) {
     const canEdit = !!this._hass.services?.loxone?.create_mood;
     if (!canEdit) this._editing = false;
     const editing = this._editing;
@@ -1673,7 +1670,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     this._el.editToggle.classList.toggle("on", editing);
     this._el.moods.hidden = editing;
     this._el.moodEdit.hidden = !editing;
-    if (editing) return this._renderMoodEdit(moods, active, t, favourites);
+    if (editing) return this._renderMoodEdit(moods, active, t);
     const ids = moods.map((m) => m.id).join();
     if (ids !== this._moodIds) {
       this._moodIds = ids;
@@ -1698,8 +1695,8 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     }
   }
   // Stimmungen bearbeiten: umbenennen, Zustand speichern, verschieben, löschen, neu anlegen.
-  _renderMoodEdit(moods, active, t, favourites) {
-    const signature = JSON.stringify([moods, [...active], favourites]);
+  _renderMoodEdit(moods, active, t) {
+    const signature = JSON.stringify([moods, [...active]]);
     const typing = this.shadowRoot.activeElement;
     if (signature === this._moodSignature || typing?.tagName === "INPUT" && this._el.moodEdit.contains(typing)) return;
     this._moodSignature = signature;
@@ -1742,10 +1739,6 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       );
       tools.children[0].disabled = index === 0;
       tools.children[1].disabled = index === moods.length - 1;
-      if (Array.isArray(favourites)) {
-        const next = favourites.includes(mood.id);
-        tools.append(tool("mdi:skip-next-circle-outline", t.lightNextMood, () => this._action("set_next_mood", { mood_id: mood.id, enabled: !next }), next ? "on" : ""));
-      }
       const del = tool("mdi:delete-outline", t.lightDeleteMood, () => {
         if (!del.classList.contains("confirm")) {
           del.classList.add("confirm");

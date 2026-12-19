@@ -72,7 +72,6 @@
   "lightMoveUp": "Move up",
   "lightMoveDown": "Move down",
   "lightSaveMood": "Save the current lighting in this mood",
-  "lightNextMood": "Include when stepping to the next mood",
   "lightDeleteMood": "Delete mood",
   "lightConfirmDelete": "Really delete?",
   "lightNewMoodName": "Name of the new mood",
