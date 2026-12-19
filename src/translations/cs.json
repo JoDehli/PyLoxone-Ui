@@ -72,7 +72,7 @@
   "lightMoveUp": "Nahoru",
   "lightMoveDown": "Dolů",
   "lightSaveMood": "Uložit aktuální osvětlení do této nálady",
-  "lightNextMood": "Zahrnout do další nálady",
+  "lightNextMood": "Zahrnout při přepínání na další náladu",
   "lightDeleteMood": "Smazat náladu",
   "lightConfirmDelete": "Opravdu smazat?",
   "lightNewMoodName": "Název nové nálady",
