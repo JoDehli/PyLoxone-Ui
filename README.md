@@ -22,9 +22,12 @@ If you want to support my work on PyLoxone you can buy me a coffee:
   Miniserver. See the [PyLoxone quick start](https://github.com/JoDehli/PyLoxone#quick-start).
 - For the room controller card: an *Intelligent Room Controller* (`IRoomControllerV2`), which
   PyLoxone exposes as a `climate` entity.
+- For the light controller card: a *Light Controller* (`LightControllerV2`), exposed as a `light` entity.
 
-The card sends its commands through PyLoxone's `loxone.event_websocket_command` action, see
-[Advanced usage](https://jodehli.github.io/PyLoxone/advanced/).
+The cards send their commands through the actions PyLoxone offers for the controllers
+(for example `loxone.select_mood` or `loxone.set_temperature_mode`), not as raw Miniserver
+commands. With an older PyLoxone that lacks an action, the room controller card falls back to
+`loxone.event_websocket_command`, see [Advanced usage](https://jodehli.github.io/PyLoxone/advanced/).
 
 ## Installation
 
