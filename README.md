@@ -85,6 +85,25 @@ saved permanently.
 
 Editing the schedule is not supported yet.
 
+## Light controller card (work in progress)
+
+```yaml
+type: custom:loxone-lichtsteuerung
+entity: light.living_room_lights
+name: Living room # optional
+```
+
+The tile shows whether the light is on and which mood is active. Tap it to open:
+
+- **Moods:** pick a mood; the active one is marked.
+- **Light circuits:** switch circuits on and off, dim dimmers (colour circuits show their colour).
+- **Activity log:** as on the room controller card.
+
+The card only talks to PyLoxone actions (`loxone.select_mood`, `loxone.set_circuit`, ...), never
+to the Miniserver directly. It needs a PyLoxone version with the light controller actions;
+without them the card shows only the tile. Master brightness and colour, editing moods, the
+colour changer and the daylight settings follow.
+
 ## Development
 
 The sources are ES modules in `src/`:
@@ -94,6 +113,7 @@ The sources are ES modules in `src/`:
 | `src/index.js` | imports the cards |
 | `src/shared/` | what every card uses: tile and dialog, sending commands, texts, editor |
 | `src/room-controller/` | the room controller card |
+| `src/light-controller/` | the light controller card |
 | `src/translations/` | one JSON file per language |
 
 `pyloxone-ui.js` in the root is generated from them with [esbuild](https://esbuild.github.io/), so

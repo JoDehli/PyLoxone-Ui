@@ -1,0 +1,33 @@
+export const STYLE = `
+  .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
+  .status { text-align: center; font-size: 13px; margin: 4px 0 8px; color: var(--secondary-text-color); }
+  .tile .icon.on { color: var(--state-light-active-color, var(--state-active-color, #ffc107)); }
+  h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); text-transform: uppercase; }
+  .moods { display: grid; gap: 6px; }
+  .mood { display: flex; align-items: center; gap: 10px; padding: 14px; text-align: left; }
+  .mood.current { outline: 2px solid var(--primary-color, #6fd34f); }
+  .mood.current::after {
+    content: attr(data-badge); margin-left: auto; padding: 4px 8px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    background: color-mix(in srgb, var(--success-color, #43a047) 18%, transparent);
+    color: var(--success-color, #43a047);
+  }
+  .circuits { display: grid; gap: 6px; }
+  .circuit { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }
+  .circuit .label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .circuit .label span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .circuit .swatch { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--divider-color, #888); }
+  .circuit .value { font-size: 13px; color: var(--secondary-text-color); }
+  .circuit input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--primary-color, #03a9f4); }
+  .circuit .switch { min-width: 64px; padding: 8px 12px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .circuit .switch.on { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, transparent); font-weight: 600; }
+  .notice { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--lox-tile); color: var(--secondary-text-color); }
+`;
+
+export const CONTENT = `
+    <div class="name"></div>
+    <div class="status"></div>
+    <div class="notice" data-t="lightNeedsUpdate" hidden></div>
+    <div class="moods-box"><h3 data-t="moods"></h3><div class="moods"></div></div>
+    <div class="circuits-box"><h3 data-t="lightCircuits"></h3><div class="circuits"></div></div>
+`;
