@@ -58,5 +58,12 @@
   "lightWhite": "Weiß",
   "lightBrightness": "Helligkeit",
   "lightColour": "Farbe",
-  "masterColour": "Master-Farbe"
+  "masterColour": "Master-Farbe",
+  "lightFavourites": "Favoritenfarben",
+  "lightSaveFavourite": "Aktuelle Farbe speichern",
+  "lightRemoveFavourite": "Favorit entfernen",
+  "lightColourChanger": "Farbwechsler",
+  "lightInterval": "Intervall",
+  "lightStartChanger": "Farbwechsler starten",
+  "lightAddColour": "Farbe hinzufügen"
 }

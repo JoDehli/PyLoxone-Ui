@@ -1,4 +1,4 @@
-import { CARD, DIMMER_TYPES, SWITCH_TYPES, canColour, canWhite, cssColour, parseColour, sameIds } from "./constants.js";
+import { CARD, DIMMER_TYPES, SWITCH_TYPES, MAX_INTERVAL, MAX_SEQUENCE_COLOURS, MIN_INTERVAL, canColour, canWhite, cssColour, hexToHsv, hsvToHex, parseColour, sameIds } from "./constants.js";
 import { CONTENT, STYLE } from "./styles.js";
 import { ActivityLog } from "../shared/activity-log.js";
 import { LoxoneCard } from "../shared/card.js";
@@ -247,8 +247,132 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     for (const { input } of [hue, saturation, kelvin, brightness]) input.addEventListener("change", send);
     colourTab.addEventListener("click", () => { row.mode = "color"; showMode(); send(); });
     whiteTab.addEventListener("click", () => { row.mode = "white"; showMode(); send(); });
+    if (circuit.key === "masterColor") this._buildMasterExtras(row, panel, circuit);
     row.label.parentElement.classList.add("tappable");
     row.label.parentElement.addEventListener("click", () => (panel.hidden = !panel.hidden));
+  }
+
+  // Gesendet wird die Farbe, die ein Eintrag der Favoriten oder des Farbwechslers beschreibt.
+  _sendColour(key, value, brightness) {
+    const colour = parseColour(value);
+    if (!colour) return;
+    const data = { circuit: key, brightness: brightness ?? colour.brightness };
+    if (colour.mode === "color") Object.assign(data, { hue: colour.hue, saturation: colour.saturation });
+    else data.color_temp_kelvin = colour.kelvin;
+    this._action("set_color", data);
+  }
+
+  // Favoritenfarben und Farbwechsler der Master-Farbe.
+  _buildMasterExtras(row, panel, circuit) {
+    const t = this._translate();
+    const favKey = `loxone-light-favourites:${this._config.entity}`;
+    const load = () => { try { return JSON.parse(localStorage.getItem(favKey)) ?? []; } catch { return []; } };
+    const store = (list) => { try { localStorage.setItem(favKey, JSON.stringify(list)); } catch { /* privat */ } };
+
+    // Favoriten: Der Miniserver lässt sie nicht auslesen, sie liegen deshalb in diesem Browser.
+    const favBox = node("div", "favourites");
+    favBox.append(node("h4", "", t.lightFavourites));
+    const favList = node("div", "fav-list");
+    const save = node("button", "fav-save", t.lightSaveFavourite);
+    favBox.append(favList, save);
+    const drawFavourites = () => {
+      favList.replaceChildren(
+        ...load().map((value, index) => {
+          const chip = node("span", "fav");
+          const pick = node("button", "fav-pick");
+          pick.style.background = cssColour(value);
+          pick.setAttribute("aria-label", value);
+          pick.addEventListener("click", () => this._sendColour("masterColor", value));
+          const remove = node("button", "fav-remove", "×");
+          remove.setAttribute("aria-label", t.lightRemoveFavourite);
+          remove.addEventListener("click", () => {
+            const list = load();
+            list.splice(index, 1);
+            store(list);
+            drawFavourites();
+          });
+          chip.append(pick, remove);
+          return chip;
+        })
+      );
+    };
+    save.addEventListener("click", () => {
+      const { hue, saturation, kelvin, brightness } = row.fields;
+      const b = Number(brightness.input.value);
+      const value = row.mode === "color"
+        ? `hsv(${Math.round(hue.input.value)},${Math.round(saturation.input.value)},${Math.round(b)})`
+        : `temp(${Math.round(b)},${Math.round(kelvin.input.value)})`;
+      const list = load().filter((item) => item !== value);
+      store([...list, value].slice(-12));
+      drawFavourites();
+    });
+    drawFavourites();
+
+    // Farbwechsler: alle paar Sekunden die nächste Farbe.
+    const seqBox = node("div", "sequence");
+    seqBox.append(node("h4", "", t.lightColourChanger));
+    const colours = node("div", "seq-colours");
+    const interval = document.createElement("input");
+    interval.type = "range";
+    interval.min = MIN_INTERVAL;
+    interval.max = MAX_INTERVAL;
+    interval.step = 30;
+    interval.value = 60;
+    const intervalText = node("span", "seq-interval");
+    const showInterval = () => {
+      const s = Number(interval.value);
+      intervalText.textContent = `${t.lightInterval}: ${s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`}`;
+    };
+    interval.addEventListener("input", showInterval);
+    showInterval();
+    const start = node("button", "seq-start", t.lightStartChanger);
+    const add = node("button", "seq-add", "+");
+    add.setAttribute("aria-label", t.lightAddColour);
+    const picks = [];
+    const addColour = (value = "hsv(0,100,100)") => {
+      if (picks.length >= MAX_SEQUENCE_COLOURS) return;
+      const input = document.createElement("input");
+      input.type = "color";
+      input.value = hsvToHex(value);
+      picks.push(input);
+      const remove = node("button", "seq-remove", "×");
+      const item = node("span", "seq-colour");
+      remove.addEventListener("click", () => {
+        picks.splice(picks.indexOf(input), 1);
+        item.remove();
+        start.disabled = picks.length < 2;
+      });
+      item.append(input, remove);
+      colours.insertBefore(item, add);
+      start.disabled = picks.length < 2;
+    };
+    colours.append(add);
+    add.addEventListener("click", () => addColour());
+    addColour("hsv(0,100,100)");
+    addColour("hsv(240,100,100)");
+    start.addEventListener("click", () =>
+      this._action("set_color_sequence", {
+        circuit: "masterColor",
+        interval: Number(interval.value),
+        colors: picks.map((input) => hexToHsv(input.value)),
+      })
+    );
+    seqBox.append(colours, interval, intervalText, start);
+    panel.append(favBox, seqBox);
+    row.sequenceFill = (sequence) => {
+      // Der laufende Farbwechsler wird einmal übernommen, danach gilt die Eingabe des Nutzers.
+      if (row.sequenceLoaded || !sequence || !Array.isArray(sequence.colors)) return;
+      const list = sequence.colors.filter((value) => parseColour(value));
+      if (list.length < 2) return;
+      row.sequenceLoaded = true;
+      for (const item of [...colours.querySelectorAll(".seq-colour")]) item.remove();
+      picks.length = 0;
+      list.slice(0, MAX_SEQUENCE_COLOURS).forEach((value) => addColour(value));
+      if (Number.isFinite(sequence.interval)) {
+        interval.value = Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, sequence.interval));
+        showInterval();
+      }
+    };
   }
 
   _fillColourPanel(row, circuit, available) {
@@ -265,6 +389,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
         kelvin.input.value = colour.kelvin;
       }
     }
+    row.sequenceFill?.(circuit.sequence);
     for (const { input } of [hue, saturation, kelvin, brightness]) input.disabled = !available;
     row.colourTab.disabled = row.whiteTab.disabled = !available;
   }

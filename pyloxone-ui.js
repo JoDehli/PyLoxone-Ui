@@ -61,7 +61,14 @@ var cs_default = {
   lightWhite: "Bílá",
   lightBrightness: "Jas",
   lightColour: "Barva",
-  masterColour: "Hlavní barva"
+  masterColour: "Hlavní barva",
+  lightFavourites: "Oblíbené barvy",
+  lightSaveFavourite: "Uložit aktuální barvu",
+  lightRemoveFavourite: "Odebrat oblíbenou",
+  lightColourChanger: "Měnič barev",
+  lightInterval: "Interval",
+  lightStartChanger: "Spustit měnič barev",
+  lightAddColour: "Přidat barvu"
 };
 
 // src/translations/de.json
@@ -125,7 +132,14 @@ var de_default = {
   lightWhite: "Weiß",
   lightBrightness: "Helligkeit",
   lightColour: "Farbe",
-  masterColour: "Master-Farbe"
+  masterColour: "Master-Farbe",
+  lightFavourites: "Favoritenfarben",
+  lightSaveFavourite: "Aktuelle Farbe speichern",
+  lightRemoveFavourite: "Favorit entfernen",
+  lightColourChanger: "Farbwechsler",
+  lightInterval: "Intervall",
+  lightStartChanger: "Farbwechsler starten",
+  lightAddColour: "Farbe hinzufügen"
 };
 
 // src/translations/en.json
@@ -189,7 +203,14 @@ var en_default = {
   lightWhite: "White",
   lightBrightness: "Brightness",
   lightColour: "Colour",
-  masterColour: "Master colour"
+  masterColour: "Master colour",
+  lightFavourites: "Favourite colours",
+  lightSaveFavourite: "Save current colour",
+  lightRemoveFavourite: "Remove favourite",
+  lightColourChanger: "Colour changer",
+  lightInterval: "Interval",
+  lightStartChanger: "Start colour changer",
+  lightAddColour: "Add colour"
 };
 
 // src/translations/index.js
@@ -1333,6 +1354,27 @@ var parseColour = (value) => {
 };
 var canColour = (picker) => picker !== "TunableWhite";
 var canWhite = (picker) => picker !== "Rgb";
+var hexToHsv = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d) h = max === r ? (g - b) / d % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return `hsv(${Math.round((h * 60 + 360) % 360)},${Math.round(max ? d / max * 100 : 0)},${Math.round(max * 100)})`;
+};
+var hsvToHex = (value) => {
+  const colour = parseColour(value);
+  if (colour?.mode !== "color") return "#ffffff";
+  const { hue: h, saturation: s } = colour, v = 100;
+  const f = (n) => {
+    const k = (n + h / 60) % 6;
+    const x = v / 100 * (1 - s / 100 * Math.max(0, Math.min(k, 4 - k, 1)));
+    return Math.round(x * 255).toString(16).padStart(2, "0");
+  };
+  return `#${f(5)}${f(3)}${f(1)}`;
+};
+var MIN_INTERVAL = 30;
+var MAX_INTERVAL = 3600;
+var MAX_SEQUENCE_COLOURS = 20;
 var sameIds = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 // src/light-controller/styles.js
@@ -1372,6 +1414,17 @@ var STYLE2 = `
   .colour-panel input.kelvin { background: linear-gradient(to right, #ffa94d, #fff, #9ec9ff); height: 8px; border-radius: 4px; appearance: none; }
   .colour-panel input.hue::-webkit-slider-thumb, .colour-panel input.kelvin::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--primary-color, #03a9f4); }
   .colour-panel input.hue::-moz-range-thumb, .colour-panel input.kelvin::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--primary-color, #03a9f4); }
+  .colour-panel h4 { margin: 8px 0 4px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); text-transform: uppercase; }
+  .fav-list, .seq-colours { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+  .fav { position: relative; }
+  .fav-pick { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--divider-color, #888); }
+  .fav-remove { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; padding: 0; font-size: 12px; line-height: 18px; border-radius: 50%; }
+  .seq-colour { display: flex; align-items: center; gap: 2px; }
+  .seq-colour input[type="color"] { width: 40px; height: 36px; padding: 0; border: 0; background: none; }
+  .seq-remove, .seq-add { width: 28px; height: 28px; padding: 0; border-radius: 50%; }
+  .seq-add { width: 36px; height: 36px; font-size: 20px; }
+  .fav-save, .seq-start { width: 100%; padding: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .seq-interval { font-size: 13px; color: var(--secondary-text-color); }
   .notice { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--lox-tile); color: var(--secondary-text-color); }
 `;
 var CONTENT2 = `
@@ -1626,8 +1679,135 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       showMode();
       send();
     });
+    if (circuit.key === "masterColor") this._buildMasterExtras(row, panel, circuit);
     row.label.parentElement.classList.add("tappable");
     row.label.parentElement.addEventListener("click", () => panel.hidden = !panel.hidden);
+  }
+  // Gesendet wird die Farbe, die ein Eintrag der Favoriten oder des Farbwechslers beschreibt.
+  _sendColour(key, value, brightness) {
+    const colour = parseColour(value);
+    if (!colour) return;
+    const data = { circuit: key, brightness: brightness ?? colour.brightness };
+    if (colour.mode === "color") Object.assign(data, { hue: colour.hue, saturation: colour.saturation });
+    else data.color_temp_kelvin = colour.kelvin;
+    this._action("set_color", data);
+  }
+  // Favoritenfarben und Farbwechsler der Master-Farbe.
+  _buildMasterExtras(row, panel, circuit) {
+    const t = this._translate();
+    const favKey = `loxone-light-favourites:${this._config.entity}`;
+    const load = () => {
+      try {
+        return JSON.parse(localStorage.getItem(favKey)) ?? [];
+      } catch {
+        return [];
+      }
+    };
+    const store = (list) => {
+      try {
+        localStorage.setItem(favKey, JSON.stringify(list));
+      } catch {
+      }
+    };
+    const favBox = node2("div", "favourites");
+    favBox.append(node2("h4", "", t.lightFavourites));
+    const favList = node2("div", "fav-list");
+    const save = node2("button", "fav-save", t.lightSaveFavourite);
+    favBox.append(favList, save);
+    const drawFavourites = () => {
+      favList.replaceChildren(
+        ...load().map((value, index) => {
+          const chip = node2("span", "fav");
+          const pick = node2("button", "fav-pick");
+          pick.style.background = cssColour(value);
+          pick.setAttribute("aria-label", value);
+          pick.addEventListener("click", () => this._sendColour("masterColor", value));
+          const remove = node2("button", "fav-remove", "×");
+          remove.setAttribute("aria-label", t.lightRemoveFavourite);
+          remove.addEventListener("click", () => {
+            const list = load();
+            list.splice(index, 1);
+            store(list);
+            drawFavourites();
+          });
+          chip.append(pick, remove);
+          return chip;
+        })
+      );
+    };
+    save.addEventListener("click", () => {
+      const { hue, saturation, kelvin, brightness } = row.fields;
+      const b = Number(brightness.input.value);
+      const value = row.mode === "color" ? `hsv(${Math.round(hue.input.value)},${Math.round(saturation.input.value)},${Math.round(b)})` : `temp(${Math.round(b)},${Math.round(kelvin.input.value)})`;
+      const list = load().filter((item) => item !== value);
+      store([...list, value].slice(-12));
+      drawFavourites();
+    });
+    drawFavourites();
+    const seqBox = node2("div", "sequence");
+    seqBox.append(node2("h4", "", t.lightColourChanger));
+    const colours = node2("div", "seq-colours");
+    const interval = document.createElement("input");
+    interval.type = "range";
+    interval.min = MIN_INTERVAL;
+    interval.max = MAX_INTERVAL;
+    interval.step = 30;
+    interval.value = 60;
+    const intervalText = node2("span", "seq-interval");
+    const showInterval = () => {
+      const s = Number(interval.value);
+      intervalText.textContent = `${t.lightInterval}: ${s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`}`;
+    };
+    interval.addEventListener("input", showInterval);
+    showInterval();
+    const start = node2("button", "seq-start", t.lightStartChanger);
+    const add = node2("button", "seq-add", "+");
+    add.setAttribute("aria-label", t.lightAddColour);
+    const picks = [];
+    const addColour = (value = "hsv(0,100,100)") => {
+      if (picks.length >= MAX_SEQUENCE_COLOURS) return;
+      const input = document.createElement("input");
+      input.type = "color";
+      input.value = hsvToHex(value);
+      picks.push(input);
+      const remove = node2("button", "seq-remove", "×");
+      const item = node2("span", "seq-colour");
+      remove.addEventListener("click", () => {
+        picks.splice(picks.indexOf(input), 1);
+        item.remove();
+        start.disabled = picks.length < 2;
+      });
+      item.append(input, remove);
+      colours.insertBefore(item, add);
+      start.disabled = picks.length < 2;
+    };
+    colours.append(add);
+    add.addEventListener("click", () => addColour());
+    addColour("hsv(0,100,100)");
+    addColour("hsv(240,100,100)");
+    start.addEventListener(
+      "click",
+      () => this._action("set_color_sequence", {
+        circuit: "masterColor",
+        interval: Number(interval.value),
+        colors: picks.map((input) => hexToHsv(input.value))
+      })
+    );
+    seqBox.append(colours, interval, intervalText, start);
+    panel.append(favBox, seqBox);
+    row.sequenceFill = (sequence) => {
+      if (row.sequenceLoaded || !sequence || !Array.isArray(sequence.colors)) return;
+      const list = sequence.colors.filter((value) => parseColour(value));
+      if (list.length < 2) return;
+      row.sequenceLoaded = true;
+      for (const item of [...colours.querySelectorAll(".seq-colour")]) item.remove();
+      picks.length = 0;
+      list.slice(0, MAX_SEQUENCE_COLOURS).forEach((value) => addColour(value));
+      if (Number.isFinite(sequence.interval)) {
+        interval.value = Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, sequence.interval));
+        showInterval();
+      }
+    };
   }
   _fillColourPanel(row, circuit, available) {
     const { hue, saturation, kelvin, brightness } = row.fields;
@@ -1643,6 +1823,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
         kelvin.input.value = colour.kelvin;
       }
     }
+    row.sequenceFill?.(circuit.sequence);
     for (const { input } of [hue, saturation, kelvin, brightness]) input.disabled = !available;
     row.colourTab.disabled = row.whiteTab.disabled = !available;
   }
