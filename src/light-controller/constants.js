@@ -50,7 +50,7 @@ export const hsvToHex = (value) => {
   return `#${f(5)}${f(3)}${f(1)}`;
 };
 
-export const MIN_INTERVAL = 30;
+export const MIN_INTERVAL = 1;
 export const MAX_INTERVAL = 3600;
 export const MAX_SEQUENCE_COLOURS = 20;
 

@@ -1408,7 +1408,7 @@ var hsvToHex = (value) => {
   };
   return `#${f(5)}${f(3)}${f(1)}`;
 };
-var MIN_INTERVAL = 30;
+var MIN_INTERVAL = 1;
 var MAX_INTERVAL = 3600;
 var MAX_SEQUENCE_COLOURS = 20;
 var sameIds = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && [...a].sort().join() === [...b].sort().join();
@@ -1473,6 +1473,8 @@ var STYLE2 = `
   .seq-remove, .seq-add { width: 28px; height: 28px; padding: 0; border-radius: 50%; }
   .seq-add { width: 36px; height: 36px; font-size: 20px; }
   .fav-save, .seq-start { width: 100%; padding: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .seq-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--secondary-text-color); }
+  .seq-seconds { width: 90px; font: inherit; color: var(--primary-text-color); padding: 8px; border: 0; border-radius: 8px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
   .seq-interval { font-size: 13px; color: var(--secondary-text-color); }
   .notice { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--lox-tile); color: var(--secondary-text-color); }
 `;
@@ -1499,6 +1501,7 @@ var node2 = (tag, className, text) => {
   if (text !== void 0) element.textContent = text;
   return element;
 };
+var clampInterval = (value) => Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, Math.round(Number(value)) || MIN_INTERVAL));
 var LoxoneLichtsteuerung = class extends LoxoneCard {
   static getConfigElement() {
     return document.createElement(`${CARD2}-editor`);
@@ -1900,17 +1903,23 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     seqBox.append(node2("h4", "", t.lightColourChanger));
     const colours = node2("div", "seq-colours");
     const interval = document.createElement("input");
-    interval.type = "range";
+    interval.type = "number";
+    interval.inputMode = "numeric";
     interval.min = MIN_INTERVAL;
     interval.max = MAX_INTERVAL;
-    interval.step = 30;
+    interval.step = 1;
     interval.value = 60;
+    interval.className = "seq-seconds";
     const intervalText = node2("span", "seq-interval");
     const showInterval = () => {
-      const s = Number(interval.value);
-      intervalText.textContent = `${t.lightInterval}: ${s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`}`;
+      const s = clampInterval(interval.value);
+      intervalText.textContent = `${s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`}`;
     };
     interval.addEventListener("input", showInterval);
+    interval.addEventListener("change", () => {
+      interval.value = clampInterval(interval.value);
+      showInterval();
+    });
     showInterval();
     const start = node2("button", "seq-start", t.lightStartChanger);
     const add = node2("button", "seq-add", "+");
@@ -1941,11 +1950,13 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       "click",
       () => this._action("set_color_sequence", {
         circuit: "masterColor",
-        interval: Number(interval.value),
+        interval: clampInterval(interval.value),
         colors: picks.map((input) => hexToHsv(input.value))
       })
     );
-    seqBox.append(colours, interval, intervalText, start);
+    const intervalRow = node2("label", "seq-row");
+    intervalRow.append(node2("span", "", `${t.lightInterval} (s)`), interval);
+    seqBox.append(colours, intervalRow, intervalText, start);
     panel.append(favBox, seqBox);
     row.sequenceFill = (sequence) => {
       if (row.sequenceLoaded || !sequence || !Array.isArray(sequence.colors)) return;
@@ -1956,7 +1967,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       picks.length = 0;
       list.slice(0, MAX_SEQUENCE_COLOURS).forEach((value) => addColour(value));
       if (Number.isFinite(sequence.interval)) {
-        interval.value = Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, sequence.interval));
+        interval.value = clampInterval(sequence.interval);
         showInterval();
       }
     };
