@@ -109,6 +109,26 @@ export class LoxoneCard extends HTMLElement {
     return actual === expected;
   }
 
+  // Bevorzugt die Aktion von PyLoxone; ohne sie (ältere Version) der rohe Befehl `raw`
+  // (Text, oder eine Funktion, die ihn selbst sendet). expected wie bei _send.
+  _act(service, data, raw, expected) {
+    if (!this._hass.services?.loxone?.[service]) return typeof raw === "function" ? raw() : this._send(raw, expected);
+    for (const [key, next] of Object.entries(expected ?? {})) {
+      this._pending[key] = { value: next, expires: Date.now() + PENDING_MS };
+    }
+    const call = this._hass.callService("loxone", service, data, { entity_id: this._config.entity });
+    call?.catch((error) => {
+      for (const key of Object.keys(expected ?? {})) delete this._pending[key];
+      this._update();
+      // Home Assistant zeigt die Meldung unten im Fenster.
+      this.dispatchEvent(new CustomEvent("hass-notification", {
+        detail: { message: error?.message ?? String(error) }, bubbles: true, composed: true,
+      }));
+    });
+    if (expected) setTimeout(() => this._update(), PENDING_MS + 100);
+    return call;
+  }
+
   // expected: Attribute, die der Befehl ändern wird; sie werden sofort angezeigt.
   _send(value, expected) {
     const uuid = this._attributes().uuid;

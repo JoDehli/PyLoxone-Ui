@@ -538,6 +538,26 @@ var LoxoneCard = class extends HTMLElement {
   _reported(key, actual, expected) {
     return actual === expected;
   }
+  // Bevorzugt die Aktion von PyLoxone; ohne sie (ältere Version) der rohe Befehl `raw`
+  // (Text, oder eine Funktion, die ihn selbst sendet). expected wie bei _send.
+  _act(service, data, raw, expected) {
+    if (!this._hass.services?.loxone?.[service]) return typeof raw === "function" ? raw() : this._send(raw, expected);
+    for (const [key, next] of Object.entries(expected ?? {})) {
+      this._pending[key] = { value: next, expires: Date.now() + PENDING_MS };
+    }
+    const call = this._hass.callService("loxone", service, data, { entity_id: this._config.entity });
+    call?.catch((error) => {
+      for (const key of Object.keys(expected ?? {})) delete this._pending[key];
+      this._update();
+      this.dispatchEvent(new CustomEvent("hass-notification", {
+        detail: { message: error?.message ?? String(error) },
+        bubbles: true,
+        composed: true
+      }));
+    });
+    if (expected) setTimeout(() => this._update(), PENDING_MS + 100);
+    return call;
+  }
   // expected: Attribute, die der Befehl ändern wird; sie werden sofort angezeigt.
   _send(value, expected) {
     const uuid = this._attributes().uuid;
@@ -581,6 +601,8 @@ var PRESETS = [
   { id: 0, label: "eco", icon: "mdi:leaf" },
   { id: 2, label: "protection", icon: "mdi:shield-outline" }
 ];
+var OPERATING_NAMES = { 0: "auto", 1: "heating", 2: "cooling", "-1": "off" };
+var PRESET_NAMES = { 0: "eco", 1: "comfort", 2: "building_protection" };
 var isManual = (operating) => operating >= 3;
 var TEMPERATURES = [
   {
@@ -590,6 +612,7 @@ var TEMPERATURES = [
     icon: "mdi:fire",
     line: 4,
     column: 1,
+    setting: "comfort_heating",
     command: "setComfortTemperature"
   },
   {
@@ -599,6 +622,7 @@ var TEMPERATURES = [
     icon: "mdi:snowflake",
     line: 3,
     column: 1,
+    setting: "comfort_cooling",
     command: "setComfortTemperatureCool"
   },
   {
@@ -608,6 +632,7 @@ var TEMPERATURES = [
     icon: "mdi:fire",
     line: 5,
     column: 1,
+    setting: "eco_heating_offset",
     command: "setAbsentMinTemperature",
     base: "comfort_temperature",
     sign: -1
@@ -619,6 +644,7 @@ var TEMPERATURES = [
     icon: "mdi:snowflake",
     line: 2,
     column: 1,
+    setting: "eco_cooling_offset",
     command: "setAbsentMaxTemperature",
     base: "comfort_temperature_cool",
     sign: 1
@@ -629,6 +655,7 @@ var TEMPERATURES = [
     name: "frost",
     line: 6,
     column: 3,
+    setting: "frost_protection",
     command: "setecoplusmintemperature"
   },
   {
@@ -637,6 +664,7 @@ var TEMPERATURES = [
     name: "heatProtect",
     line: 1,
     column: 3,
+    setting: "heat_protection",
     command: "setecoplusmaxtemperature"
   }
 ];
@@ -768,7 +796,12 @@ var endTimeMethods = {
     if (until === null) return false;
     const active = Number(this._attributes().active_mode);
     const temperature = active >= 256 ? (Math.floor(active / 256) / 10).toFixed(6) : "NaN";
-    this._send(`override/${active}/${until}/${temperature}`, { override_until: toIso(until) });
+    this._act(
+      "set_override_end",
+      { until: toIso(until) },
+      `override/${active}/${until}/${temperature}`,
+      { override_until: toIso(until) }
+    );
     return true;
   },
   _closePanels() {
@@ -779,7 +812,12 @@ var endTimeMethods = {
     }, (panel, value) => {
       const until = toLoxoneTime(value);
       if (until !== null) {
-        this._send(`override/${id}/${until}/NaN`, { active_mode: id, override_until: toIso(until) });
+        this._act(
+          "set_temperature_mode",
+          { mode: PRESET_NAMES[id], until: toIso(until) },
+          `override/${id}/${until}/NaN`,
+          { active_mode: id, override_until: toIso(until) }
+        );
       }
       return until !== null;
     });
@@ -808,16 +846,21 @@ var endTimeMethods = {
         const temperature = value.toFixed(6);
         const manual = operating % 3 + 3;
         const expected = { operating_mode: manual, active_mode: 3, temperature: value, override_until: null };
-        this._send(`setOperatingMode/${manual}`, expected)?.then(
+        this._act("set_fixed_setpoint", { temperature: value }, () => this._send(`setOperatingMode/${manual}`, expected)?.then(
           () => this._send(`setManualTemperature/${temperature}`)
-        );
+        ), expected);
         return true;
       }
       const until = toLoxoneTime(input);
       if (until !== null) {
         const code = fixedSetpoint(value, operating);
         const expected = { active_mode: code, temperature: value, override_until: toIso(until) };
-        this._send(`override/${code}/${until}/${value.toFixed(6)}`, expected);
+        this._act(
+          "set_fixed_setpoint",
+          { temperature: value, until: toIso(until) },
+          `override/${code}/${until}/${value.toFixed(6)}`,
+          expected
+        );
       }
       return until !== null;
     };
@@ -849,7 +892,7 @@ var endTimeMethods = {
     button.addEventListener("click", () => {
       this._el.presets.hidden = true;
       this._closePanels();
-      this._send("stopOverride", { active_mode: null, override_until: null });
+      this._act("return_to_schedule", {}, "stopOverride", { active_mode: null, override_until: null });
       this._update();
     });
     this._el.presets.append(button);
@@ -862,8 +905,9 @@ var endTimeMethods = {
     button.append(icon, textSpan(label));
     button.addEventListener("click", () => {
       menu.hidden = true;
-      const [value, expected] = command();
-      this._send(value, expected);
+      const [value, expected, action] = command();
+      if (action) this._act(action[0], action[1], value, expected);
+      else this._send(value, expected);
       this._update();
     });
     menu.append(button);
@@ -1025,14 +1069,14 @@ var temperatureMethods = {
     return base ? this._setting(base) + sign * value : value;
   },
   // Nur anzeigen; der Befehl geht erst beim Schließen der Kachel raus.
-  _stepTemperature({ attribute, command, sign }, delta) {
+  _stepTemperature({ attribute, command, setting, sign }, delta) {
     const current = this._setting(attribute);
     if (!isNumber(current)) return;
     const value = sign ? Math.max(0.5, current + sign * delta) : current + delta;
     if (value === current) return;
     const pending = this._changed[attribute];
     const from = pending?.unsent ? pending.from : current;
-    this._changed[attribute] = { value, from, command, unsent: true };
+    this._changed[attribute] = { value, from, command, setting, unsent: true };
     this._update();
   },
   _sendTemperatures() {
@@ -1041,7 +1085,11 @@ var temperatureMethods = {
       pending.unsent = false;
       pending.expires = Date.now() + PENDING_MS;
       if (pending.value === pending.from) continue;
-      this._send(`${pending.command}/${pending.value.toFixed(6)}`)?.catch(() => {
+      this._act(
+        "set_temperature_setting",
+        { setting: pending.setting, value: pending.value },
+        `${pending.command}/${pending.value.toFixed(6)}`
+      )?.catch(() => {
         delete this._changed[attribute];
         this._update();
       });
@@ -1246,13 +1294,14 @@ var LoxoneRaumregelung = class extends LoxoneCard {
       const button = this._addEntry(this._el.menu, icon, label, () => [
         `setOperatingMode/${mode}`,
         // Beim Verlassen einer manuellen Betriebsart endet auch deren Sollwert.
-        isManual(Number(this._attributes().operating_mode)) ? { operating_mode: mode, active_mode: null, override_until: null } : { operating_mode: mode }
+        isManual(Number(this._attributes().operating_mode)) ? { operating_mode: mode, active_mode: null, override_until: null } : { operating_mode: mode },
+        ["set_operating_mode", { mode: OPERATING_NAMES[mode] }]
       ]);
       button.dataset.mode = mode;
     }
     const schedule = () => {
       const ended = { active_mode: null, override_until: null };
-      return isManual(Number(this._attributes().operating_mode)) ? ["setOperatingMode/0", { operating_mode: 0, ...ended }] : ["stopOverride", ended];
+      return isManual(Number(this._attributes().operating_mode)) ? ["setOperatingMode/0", { operating_mode: 0, ...ended }, ["return_to_schedule", {}]] : ["stopOverride", ended, ["return_to_schedule", {}]];
     };
     this._addEntry(this._el.presets, "mdi:calendar", "schedule", schedule).dataset.preset = "schedule";
     this._panels = [];
@@ -1270,7 +1319,12 @@ var LoxoneRaumregelung = class extends LoxoneCard {
     }
     const next = isNumber(attr[key]) ? attr[key] + delta : null;
     const expected = next === null ? void 0 : { [key]: next };
-    this._send(`${delta > 0 ? "increase" : "decrease"}temperature/${Math.abs(delta).toFixed(6)}`, expected);
+    this._act(
+      "step_temperature",
+      { step: delta },
+      `${delta > 0 ? "increase" : "decrease"}temperature/${Math.abs(delta).toFixed(6)}`,
+      expected
+    );
     this._update();
   }
   // Die Verlaufskarte von Home Assistant, erst beim ersten Öffnen erzeugt.

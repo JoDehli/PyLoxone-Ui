@@ -20,22 +20,26 @@ export const PRESETS = [
   { id: 2, label: "protection", icon: "mdi:shield-outline" },
 ];
 
+// Betriebsart und Temperaturmodus: Kennung des Miniservers -> Name in den Aktionen von PyLoxone.
+export const OPERATING_NAMES = { 0: "auto", 1: "heating", 2: "cooling", "-1": "off" };
+export const PRESET_NAMES = { 0: "eco", 1: "comfort", 2: "building_protection" };
+
 export const isManual = (operating) => operating >= 3;
 
 // "line" und "column" sind der feste Platz neben der Skala, in derselben Reihenfolge wie in Loxone.
 export const TEMPERATURES = [
   { attribute: "comfort_temperature", label: "comfortHeat", name: "comfort", icon: "mdi:fire", line: 4, column: 1,
-    command: "setComfortTemperature" },
+    setting: "comfort_heating", command: "setComfortTemperature" },
   { attribute: "comfort_temperature_cool", label: "comfortCool", name: "comfort", icon: "mdi:snowflake", line: 3, column: 1,
-    command: "setComfortTemperatureCool" },
+    setting: "comfort_cooling", command: "setComfortTemperatureCool" },
   { attribute: "absent_min_offset", label: "ecoHeat", name: "eco", icon: "mdi:fire", line: 5, column: 1,
-    command: "setAbsentMinTemperature", base: "comfort_temperature", sign: -1 },
+    setting: "eco_heating_offset", command: "setAbsentMinTemperature", base: "comfort_temperature", sign: -1 },
   { attribute: "absent_max_offset", label: "ecoCool", name: "eco", icon: "mdi:snowflake", line: 2, column: 1,
-    command: "setAbsentMaxTemperature", base: "comfort_temperature_cool", sign: 1 },
+    setting: "eco_cooling_offset", command: "setAbsentMaxTemperature", base: "comfort_temperature_cool", sign: 1 },
   { attribute: "frost_protect_temperature", label: "frost", name: "frost", line: 6, column: 3,
-    command: "setecoplusmintemperature" },
+    setting: "frost_protection", command: "setecoplusmintemperature" },
   { attribute: "heat_protect_temperature", label: "heatProtect", name: "heatProtect", line: 1, column: 3,
-    command: "setecoplusmaxtemperature" },
+    setting: "heat_protection", command: "setecoplusmaxtemperature" },
 ];
 
 // Hat der Miniserver den erwarteten Wert gemeldet?

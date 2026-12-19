@@ -68,7 +68,7 @@ export const temperatureMethods = {
   },
 
   // Nur anzeigen; der Befehl geht erst beim Schließen der Kachel raus.
-  _stepTemperature({ attribute, command, sign }, delta) {
+  _stepTemperature({ attribute, command, setting, sign }, delta) {
     const current = this._setting(attribute);
     if (!isNumber(current)) return;
     // Wie in Loxone liegt Eco mindestens 0,5° von der Komforttemperatur entfernt.
@@ -77,7 +77,7 @@ export const temperatureMethods = {
     // "from" ist der Stand vor dem ersten Tippen, auch wenn er noch nicht bestätigt war.
     const pending = this._changed[attribute];
     const from = pending?.unsent ? pending.from : current;
-    this._changed[attribute] = { value, from, command, unsent: true };
+    this._changed[attribute] = { value, from, command, setting, unsent: true };
     this._update();
   },
 
@@ -88,7 +88,11 @@ export const temperatureMethods = {
       pending.expires = Date.now() + PENDING_MS;
       // Hin und zurück getippt: nichts zu senden.
       if (pending.value === pending.from) continue;
-      this._send(`${pending.command}/${pending.value.toFixed(6)}`)?.catch(() => {
+      this._act(
+        "set_temperature_setting",
+        { setting: pending.setting, value: pending.value },
+        `${pending.command}/${pending.value.toFixed(6)}`
+      )?.catch(() => {
         delete this._changed[attribute];
         this._update();
       });
