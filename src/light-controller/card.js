@@ -99,6 +99,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     const attr = available ? this._attributes() : {};
     const name = this._config.name || attr.friendly_name || this._config.entity;
     const on = entity?.state === "on";
+    this._daylight = attr.daylight_config;
     const active = new Set(attr.active_moods ?? []);
     const moods = Array.isArray(attr.moods) ? attr.moods : null;
 
@@ -355,6 +356,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     colourTab.addEventListener("click", () => { row.mode = "color"; showMode(); send(); });
     whiteTab.addEventListener("click", () => { row.mode = "white"; showMode(); send(); });
     if (circuit.key === "masterColor") this._buildMasterExtras(row, panel, circuit);
+    else if (canWhite(circuit.picker)) this._buildDaylight(row, panel, circuit);
     row.label.parentElement.classList.add("tappable");
     row.label.parentElement.addEventListener("click", () => (panel.hidden = !panel.hidden));
   }
@@ -487,6 +489,57 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     };
   }
 
+  // Tageslicht: der Weißton folgt der Sonne; die Zeiten gelten für die ganze Lichtsteuerung.
+  _buildDaylight(row, panel, circuit) {
+    const t = this._translate();
+    const box = node("div", "daylight");
+    box.append(node("h4", "", t.lightDaylight));
+    const start = node("button", "daylight-start", t.lightStartDaylight);
+    start.addEventListener("click", () =>
+      this._action("start_daylight", { circuit: circuit.key, brightness: Number(row.fields.brightness.input.value) })
+    );
+    const mode = document.createElement("select");
+    for (const [value, label] of [["sun", t.lightSunMode], ["custom", t.lightCustomMode]]) {
+      const option = node("option", "", label);
+      option.value = value;
+      mode.append(option);
+    }
+    const time = () => {
+      const input = document.createElement("input");
+      input.type = "time";
+      return input;
+    };
+    const from = time(), until = time();
+    const toMinutes = (value) => { const [h, m] = value.split(":").map(Number); return h * 60 + m; };
+    const send = () => {
+      if (!from.value || !until.value) return;
+      this._action("set_daylight_config", {
+        mode: mode.value, from_minutes: toMinutes(from.value), until_minutes: toMinutes(until.value),
+      });
+    };
+    mode.addEventListener("change", send);
+    from.addEventListener("change", send);
+    until.addEventListener("change", send);
+    const line = (label, input) => {
+      const wrap = node("label", "seq-row");
+      wrap.append(node("span", "", label), input);
+      return wrap;
+    };
+    box.append(start, line(t.lightDaylightMode, mode), line(t.lightFrom, from), line(t.lightUntil, until));
+    panel.append(box);
+    const pad = (n) => String(n).padStart(2, "0");
+    const clock = (minutes) => `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
+    row.daylightFill = (config, available) => {
+      for (const input of [mode, from, until, start]) input.disabled = !available;
+      if (!config || panel.contains(this.shadowRoot.activeElement)) return;
+      mode.value = config.mode === 1 ? "custom" : "sun";
+      if (Number.isFinite(config.from)) from.value = clock(config.from);
+      if (Number.isFinite(config.until)) until.value = clock(config.until);
+      // Bei Sonnenauf- und -untergang berechnet der Miniserver die Zeiten.
+      from.disabled = until.disabled = !available || mode.value === "sun";
+    };
+  }
+
   _fillColourPanel(row, circuit, available) {
     const { hue, saturation, kelvin, brightness } = row.fields;
     const colour = parseColour(circuit.color);
@@ -502,6 +555,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       }
     }
     row.sequenceFill?.(circuit.sequence);
+    row.daylightFill?.(this._daylight, available);
     for (const { input } of [hue, saturation, kelvin, brightness]) input.disabled = !available;
     row.colourTab.disabled = row.whiteTab.disabled = !available;
   }

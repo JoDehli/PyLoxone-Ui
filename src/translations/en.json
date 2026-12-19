@@ -78,5 +78,12 @@
   "lightNewMoodName": "Name of the new mood",
   "lightNewMoodHint": "A new mood stores the lighting as it is now.",
   "lightCreateMood": "Create mood",
-  "lightManual": "Manual"
+  "lightManual": "Manual",
+  "lightDaylight": "Daylight",
+  "lightStartDaylight": "Follow the daylight",
+  "lightDaylightMode": "Runs",
+  "lightSunMode": "Sunrise to sunset",
+  "lightCustomMode": "Custom times",
+  "lightFrom": "From",
+  "lightUntil": "Until"
 }

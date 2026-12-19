@@ -78,5 +78,12 @@
   "lightNewMoodName": "Název nové nálady",
   "lightNewMoodHint": "Nová nálada uloží osvětlení tak, jak je teď.",
   "lightCreateMood": "Vytvořit náladu",
-  "lightManual": "Ručně"
+  "lightManual": "Ručně",
+  "lightDaylight": "Denní světlo",
+  "lightStartDaylight": "Sledovat denní světlo",
+  "lightDaylightMode": "Běží",
+  "lightSunMode": "Od východu do západu slunce",
+  "lightCustomMode": "Vlastní časy",
+  "lightFrom": "Od",
+  "lightUntil": "Do"
 }
