@@ -28,7 +28,9 @@ export const BASE_STYLE = `
     background: var(--ha-card-background, var(--card-background-color, #fff));
   }
   dialog::backdrop { background: rgba(0, 0, 0, .55); }
-  .close { float: right; width: 36px; height: 36px; font-size: 20px; border-radius: 50%; }
+  /* Kopfzeile: der Name mittig, das X auf gleicher Höhe in der Ecke. */
+  .close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; font-size: 20px; border-radius: 50%; }
+  dialog > .name { display: flex; align-items: center; justify-content: center; min-height: 36px; margin: -4px 0 8px; padding: 0 44px; }
   .heat { color: var(--lox-heat); }
   .cool { color: var(--lox-cool); }
   button {
