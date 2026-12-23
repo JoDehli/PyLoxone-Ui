@@ -5,6 +5,9 @@ import { LoxoneCard } from "../shared/card.js";
 import { isNumber } from "../shared/format.js";
 import { ControlNotes } from "../shared/notes.js";
 
+// So lange gedrückt, gilt es als Halten.
+const HOLD_MS = 300;
+
 export class LoxoneBeschattung extends LoxoneCard {
   static getConfigElement() {
     return document.createElement(`${CARD}-editor`);
@@ -35,7 +38,17 @@ export class LoxoneBeschattung extends LoxoneCard {
     this._notes.load(this._hass, this._config.entity);
   }
 
+  connectedCallback() {
+    window.addEventListener("blur", this._onBlur ??= () => this._release?.());
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener("blur", this._onBlur);
+    this._release?.();
+  }
+
   _onDialogClose() {
+    this._endHold();
     this._log.reset();
   }
 
@@ -48,8 +61,10 @@ export class LoxoneBeschattung extends LoxoneCard {
       auto: $(".auto"), position: $(".position"), tilt: $(".tilt"),
     };
     const el = this._el;
-    el.stepUp.addEventListener("click", () => this._loxone("step_cover", { direction: "open" }));
-    el.stepDown.addEventListener("click", () => this._loxone("step_cover", { direction: "close" }));
+    this._holdable(el.stepUp, "open");
+    this._holdable(el.stepDown, "close");
+    // Wird die Seite verlassen, während jemand hält, wird angehalten.
+    this._release = () => this._endHold();
     el.fullUp.addEventListener("click", () => this._cover("open_cover"));
     el.fullDown.addEventListener("click", () => this._cover("close_cover"));
     el.stop.addEventListener("click", () => this._cover("stop_cover"));
@@ -79,6 +94,36 @@ export class LoxoneBeschattung extends LoxoneCard {
     this.shadowRoot.append(this._log.dialog);
   }
 
+  // Wie in Loxone: ein Tipp sendet einen Impuls, gehalten fährt der Behang bis zum Loslassen.
+  _holdable(button, direction) {
+    const step = (action, entity) => this._call("loxone", "step_cover", { direction, action }, undefined, entity);
+    button.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || this._hold) return;
+      button.setPointerCapture?.(event.pointerId);
+      const hold = { entity: this._config.entity, step, started: false };
+      hold.timer = setTimeout(() => {
+        hold.started = true;
+        step("start", hold.entity);
+      }, HOLD_MS);
+      this._hold = hold;
+    });
+    button.addEventListener("pointerup", () => this._endHold(true));
+    for (const type of ["pointercancel", "lostpointercapture"]) button.addEventListener(type, () => this._endHold());
+    button.addEventListener("contextmenu", (event) => event.preventDefault());
+    // Über die Tastatur gibt es nur den Impuls.
+    button.addEventListener("click", (event) => event.detail === 0 && step("pulse"));
+  }
+
+  // `tapped`: losgelassen (nicht abgebrochen), dann zählt ein kurzes Drücken als Tipp.
+  _endHold(tapped = false) {
+    const hold = this._hold;
+    if (!hold) return;
+    this._hold = undefined;
+    clearTimeout(hold.timer);
+    if (hold.started) hold.step("stop", hold.entity);
+    else if (tapped) hold.step("pulse", hold.entity);
+  }
+
   // Aktion von PyLoxone an diese Entity.
   _loxone(service, data = {}, expected) {
     for (const [key, next] of Object.entries(expected ?? {})) {
@@ -92,8 +137,8 @@ export class LoxoneBeschattung extends LoxoneCard {
     this._call("cover", service, data);
   }
 
-  _call(domain, service, data, expected) {
-    const call = this._hass.callService(domain, service, data, { entity_id: this._config.entity });
+  _call(domain, service, data, expected, entity = this._config.entity) {
+    const call = this._hass.callService(domain, service, data, { entity_id: entity });
     call?.catch((error) => {
       for (const key of Object.keys(expected ?? {})) delete this._pending[key];
       this._update();
@@ -153,6 +198,7 @@ export class LoxoneBeschattung extends LoxoneCard {
     // Einen kurzen Schritt gibt es erst mit der Aktion von PyLoxone.
     el.steps.hidden = !this._hass.services?.loxone?.step_cover;
     for (const button of [el.stepUp, el.stepDown, el.fullUp, el.fullDown, el.stop, el.shade, el.auto]) button.disabled = !available;
+    el.steps.title = t.coverHoldHint;
     el.shade.hidden = attr.device_type !== "Jalousie";
     el.auto.hidden = !automatic;
     el.auto.setAttribute("aria-checked", String(autoOn));

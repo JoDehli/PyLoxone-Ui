@@ -128,7 +128,8 @@ var cs_default = {
   coverRetracting: "Zatahuje se ({} %)",
   coverPosition: "Poloha",
   coverTilt: "Zavření lamel",
-  editorCoverEntity: "Stínění nebo okno"
+  editorCoverEntity: "Stínění nebo okno",
+  coverHoldHint: "Držením se pohybuje"
 };
 
 // src/translations/de.json
@@ -259,7 +260,8 @@ var de_default = {
   coverRetracting: "Wird eingefahren ({} %)",
   coverPosition: "Stellung",
   coverTilt: "Lamellen geschlossen",
-  editorCoverEntity: "Beschattung oder Fenster"
+  editorCoverEntity: "Beschattung oder Fenster",
+  coverHoldHint: "Gedrückt halten zum Fahren"
 };
 
 // src/translations/en.json
@@ -390,7 +392,8 @@ var en_default = {
   coverRetracting: "Retracting ({} %)",
   coverPosition: "Position",
   coverTilt: "Slats closed",
-  editorCoverEntity: "Blind or window"
+  editorCoverEntity: "Blind or window",
+  coverHoldHint: "Hold to move"
 };
 
 // src/translations/index.js
@@ -2533,6 +2536,8 @@ var STYLE3 = `
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
   .pair button, .wide { padding: 14px; font-weight: 600; }
   .wide { width: 100%; margin-bottom: 6px; }
+  .steps button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .steps button:active { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, var(--lox-tile)); }
   .slider { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); font-size: 14px; }
   .slider .value { font-size: 13px; color: var(--secondary-text-color); }
   .slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--primary-color, #03a9f4); }
@@ -2561,6 +2566,7 @@ var CONTENT3 = `
 `;
 
 // src/cover/card.js
+var HOLD_MS = 300;
 var LoxoneBeschattung = class extends LoxoneCard {
   static getConfigElement() {
     return document.createElement(`${CARD3}-editor`);
@@ -2587,7 +2593,15 @@ var LoxoneBeschattung = class extends LoxoneCard {
   _onDialogOpen() {
     this._notes.load(this._hass, this._config.entity);
   }
+  connectedCallback() {
+    window.addEventListener("blur", this._onBlur ??= () => this._release?.());
+  }
+  disconnectedCallback() {
+    window.removeEventListener("blur", this._onBlur);
+    this._release?.();
+  }
   _onDialogClose() {
+    this._endHold();
     this._log.reset();
   }
   _build() {
@@ -2610,8 +2624,9 @@ var LoxoneBeschattung = class extends LoxoneCard {
       tilt: $(".tilt")
     };
     const el = this._el;
-    el.stepUp.addEventListener("click", () => this._loxone("step_cover", { direction: "open" }));
-    el.stepDown.addEventListener("click", () => this._loxone("step_cover", { direction: "close" }));
+    this._holdable(el.stepUp, "open");
+    this._holdable(el.stepDown, "close");
+    this._release = () => this._endHold();
     el.fullUp.addEventListener("click", () => this._cover("open_cover"));
     el.fullDown.addEventListener("click", () => this._cover("close_cover"));
     el.stop.addEventListener("click", () => this._cover("stop_cover"));
@@ -2638,6 +2653,33 @@ var LoxoneBeschattung = class extends LoxoneCard {
     el.auto.after(this._log.element);
     this.shadowRoot.append(this._log.dialog);
   }
+  // Wie in Loxone: ein Tipp sendet einen Impuls, gehalten fährt der Behang bis zum Loslassen.
+  _holdable(button, direction) {
+    const step = (action, entity) => this._call("loxone", "step_cover", { direction, action }, void 0, entity);
+    button.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || this._hold) return;
+      button.setPointerCapture?.(event.pointerId);
+      const hold = { entity: this._config.entity, step, started: false };
+      hold.timer = setTimeout(() => {
+        hold.started = true;
+        step("start", hold.entity);
+      }, HOLD_MS);
+      this._hold = hold;
+    });
+    button.addEventListener("pointerup", () => this._endHold(true));
+    for (const type of ["pointercancel", "lostpointercapture"]) button.addEventListener(type, () => this._endHold());
+    button.addEventListener("contextmenu", (event) => event.preventDefault());
+    button.addEventListener("click", (event) => event.detail === 0 && step("pulse"));
+  }
+  // `tapped`: losgelassen (nicht abgebrochen), dann zählt ein kurzes Drücken als Tipp.
+  _endHold(tapped = false) {
+    const hold = this._hold;
+    if (!hold) return;
+    this._hold = void 0;
+    clearTimeout(hold.timer);
+    if (hold.started) hold.step("stop", hold.entity);
+    else if (tapped) hold.step("pulse", hold.entity);
+  }
   // Aktion von PyLoxone an diese Entity.
   _loxone(service, data = {}, expected) {
     for (const [key, next] of Object.entries(expected ?? {})) {
@@ -2649,8 +2691,8 @@ var LoxoneBeschattung = class extends LoxoneCard {
   _cover(service, data = {}) {
     this._call("cover", service, data);
   }
-  _call(domain, service, data, expected) {
-    const call = this._hass.callService(domain, service, data, { entity_id: this._config.entity });
+  _call(domain, service, data, expected, entity = this._config.entity) {
+    const call = this._hass.callService(domain, service, data, { entity_id: entity });
     call?.catch((error) => {
       for (const key of Object.keys(expected ?? {})) delete this._pending[key];
       this._update();
@@ -2701,6 +2743,7 @@ var LoxoneBeschattung = class extends LoxoneCard {
     for (const row of [el.stepUp.parentElement, el.fullUp.parentElement]) row.style.direction = texts2.closeFirst ? "rtl" : "";
     el.steps.hidden = !this._hass.services?.loxone?.step_cover;
     for (const button of [el.stepUp, el.stepDown, el.fullUp, el.fullDown, el.stop, el.shade, el.auto]) button.disabled = !available;
+    el.steps.title = t.coverHoldHint;
     el.shade.hidden = attr.device_type !== "Jalousie";
     el.auto.hidden = !automatic;
     el.auto.setAttribute("aria-checked", String(autoOn));

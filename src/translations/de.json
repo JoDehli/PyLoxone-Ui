@@ -125,5 +125,6 @@
   "coverRetracting": "Wird eingefahren ({} %)",
   "coverPosition": "Stellung",
   "coverTilt": "Lamellen geschlossen",
-  "editorCoverEntity": "Beschattung oder Fenster"
+  "editorCoverEntity": "Beschattung oder Fenster",
+  "coverHoldHint": "Gedrückt halten zum Fahren"
 }

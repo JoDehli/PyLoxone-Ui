@@ -8,6 +8,8 @@ export const STYLE = `
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
   .pair button, .wide { padding: 14px; font-weight: 600; }
   .wide { width: 100%; margin-bottom: 6px; }
+  .steps button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .steps button:active { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, var(--lox-tile)); }
   .slider { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); font-size: 14px; }
   .slider .value { font-size: 13px; color: var(--secondary-text-color); }
   .slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--primary-color, #03a9f4); }

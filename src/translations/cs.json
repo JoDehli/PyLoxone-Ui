@@ -125,5 +125,6 @@
   "coverRetracting": "Zatahuje se ({} %)",
   "coverPosition": "Poloha",
   "coverTilt": "Zavření lamel",
-  "editorCoverEntity": "Stínění nebo okno"
+  "editorCoverEntity": "Stínění nebo okno",
+  "coverHoldHint": "Držením se pohybuje"
 }

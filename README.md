@@ -128,12 +128,12 @@ For Loxone blinds, shutters, curtains, awnings (`Jalousie`) and windows (`Window
 counted as in Loxone: closed or extended share for blinds, open share for windows. Home Assistant
 counts the open share for both.
 
-- **Short step and full travel**, stop, and a position slider; slats for blinds.
+- **Up and down** move while you hold the button, as in Loxone. **Full travel**, stop, and a position slider;
+  slats for blinds. If the release does not reach Home Assistant, the blind runs on to its end position.
 - **Shade** and **sun position automation** where the control has them.
 - **Note** of the control and the **activity log**.
 
-The short step needs a PyLoxone with `loxone.step_cover`. Holding a button, as in Loxone, is not
-supported. Gates and central controls are not covered yet.
+Up and down need a PyLoxone with `loxone.step_cover`. Gates and central controls are not covered yet.
 
 ## Development
 

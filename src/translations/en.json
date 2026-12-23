@@ -125,5 +125,6 @@
   "coverRetracting": "Retracting ({} %)",
   "coverPosition": "Position",
   "coverTilt": "Slats closed",
-  "editorCoverEntity": "Blind or window"
+  "editorCoverEntity": "Blind or window",
+  "coverHoldHint": "Hold to move"
 }
