@@ -116,6 +116,25 @@ The card only talks to PyLoxone actions (`loxone.select_mood`, `loxone.set_circu
 to the Miniserver directly. It needs a PyLoxone version with the light controller actions;
 without them (PyLoxone older than 0.15.0) the card shows only the tile and a hint.
 
+## Blind and window card
+
+```yaml
+type: custom:loxone-beschattung
+entity: cover.living_room_blind
+name: Living room # optional
+```
+
+For Loxone blinds, shutters, curtains, awnings (`Jalousie`) and windows (`Window`). The values are
+counted as in Loxone: closed or extended share for blinds, open share for windows. Home Assistant
+counts the open share for both.
+
+- **Short step and full travel**, stop, and a position slider; slats for blinds.
+- **Shade** and **sun position automation** where the control has them.
+- **Note** of the control and the **activity log**.
+
+The short step needs a PyLoxone with `loxone.step_cover`. Holding a button, as in Loxone, is not
+supported. Gates and central controls are not covered yet.
+
 ## Development
 
 The sources are ES modules in `src/`:
