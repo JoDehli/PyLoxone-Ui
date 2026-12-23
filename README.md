@@ -77,6 +77,8 @@ status. Tap it to open the controls:
 - **Fixed setpoint:** until an end time, or unlimited.
 - **Status:** heating, cooling, or paused because a window is open; humidity and CO₂ if the
   controller has these sensors.
+- **Note:** the note entered for the control in Loxone is shown under the room name (needs a PyLoxone with
+  `loxone.get_control_notes`; without it nothing is shown).
 - **History:** the last 24 hours, using Home Assistant's history graph.
 - **Activity log:** what changed, when and by whom, as in the Loxone app. The texts come from the
   Miniserver in its language and include user names; everyone who can use the card can see them.

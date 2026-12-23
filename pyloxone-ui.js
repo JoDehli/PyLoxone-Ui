@@ -920,6 +920,7 @@ var endTimeMethods = {
 var STYLE = `
   .status { text-align: center; font-size: 13px; margin-top: 4px; }
   .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
+  .control-notes { margin: 2px 0 0; padding: 0; background: none; text-align: center; font-size: 13px; color: var(--secondary-text-color); }
   .actual { display: flex; line-height: 1; margin: 12px 0 20px; }
   .actual .int { font-size: 88px; }
   .actual .rest { display: flex; flex-direction: column; justify-content: space-between; padding: 6px 0 8px; }
@@ -1186,6 +1187,43 @@ var ActivityLog = class {
   }
 };
 
+// src/shared/notes.js
+var ControlNotes = class {
+  constructor() {
+    this.element = document.createElement("div");
+    this.element.className = "control-notes";
+    this._request = 0;
+    this.reset();
+  }
+  // Leer und ausgeblendet; eine noch laufende Abfrage wird verworfen.
+  reset() {
+    this._request += 1;
+    this.element.textContent = "";
+    this.element.hidden = true;
+  }
+  // Beim Öffnen des Fensters neu geholt.
+  async load(hass, entity) {
+    this.reset();
+    if (!hass?.services?.loxone?.get_control_notes) return;
+    const request = this._request;
+    try {
+      const result = await hass.callService(
+        "loxone",
+        "get_control_notes",
+        { device: entity },
+        void 0,
+        false,
+        true
+      );
+      if (request !== this._request) return;
+      const notes = result.response.notes?.trim();
+      this.element.textContent = notes ?? "";
+      this.element.hidden = !notes;
+    } catch {
+    }
+  }
+};
+
 // src/room-controller/card.js
 var LoxoneRaumregelung = class extends LoxoneCard {
   static getConfigElement() {
@@ -1208,6 +1246,7 @@ var LoxoneRaumregelung = class extends LoxoneCard {
       this._pending = {};
       this._history?.remove();
       this._history = void 0;
+      this._notes.reset();
     }
     this._update();
   }
@@ -1216,6 +1255,7 @@ var LoxoneRaumregelung = class extends LoxoneCard {
   }
   _onDialogOpen() {
     this._loadHistory();
+    this._notes.load(this._hass, this._config.entity);
   }
   // Beim nächsten Öffnen beginnt die Ansicht wieder ohne aufgeklappte Listen.
   _onDialogClose() {
@@ -1259,6 +1299,8 @@ var LoxoneRaumregelung = class extends LoxoneCard {
     };
     this._changed = {};
     this._log = new ActivityLog();
+    this._notes = new ControlNotes();
+    $(".name").after(this._notes.element);
     this._el.historyBox.after(this._log.element);
     this.shadowRoot.append(this._log.dialog);
     this._el.mode.addEventListener("click", () => {
@@ -1602,43 +1644,6 @@ var CONTENT2 = `
       <div class="circuits"></div>
     </div>
 `;
-
-// src/shared/notes.js
-var ControlNotes = class {
-  constructor() {
-    this.element = document.createElement("div");
-    this.element.className = "control-notes";
-    this._request = 0;
-    this.reset();
-  }
-  // Leer und ausgeblendet; eine noch laufende Abfrage wird verworfen.
-  reset() {
-    this._request += 1;
-    this.element.textContent = "";
-    this.element.hidden = true;
-  }
-  // Beim Öffnen des Fensters neu geholt.
-  async load(hass, entity) {
-    this.reset();
-    if (!hass?.services?.loxone?.get_control_notes) return;
-    const request = this._request;
-    try {
-      const result = await hass.callService(
-        "loxone",
-        "get_control_notes",
-        { device: entity },
-        void 0,
-        false,
-        true
-      );
-      if (request !== this._request) return;
-      const notes = result.response.notes?.trim();
-      this.element.textContent = notes ?? "";
-      this.element.hidden = !notes;
-    } catch {
-    }
-  }
-};
 
 // src/light-controller/card.js
 var node2 = (tag, className, text) => {

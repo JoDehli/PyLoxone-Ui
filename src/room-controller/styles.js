@@ -1,6 +1,7 @@
 export const STYLE = `
   .status { text-align: center; font-size: 13px; margin-top: 4px; }
   .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
+  .control-notes { margin: 2px 0 0; padding: 0; background: none; text-align: center; font-size: 13px; color: var(--secondary-text-color); }
   .actual { display: flex; line-height: 1; margin: 12px 0 20px; }
   .actual .int { font-size: 88px; }
   .actual .rest { display: flex; flex-direction: column; justify-content: space-between; padding: 6px 0 8px; }

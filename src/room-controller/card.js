@@ -4,6 +4,7 @@ import { CONTENT, STYLE } from "./styles.js";
 import { temperatureMethods } from "./temperatures.js";
 import { formatUntil } from "./time.js";
 import { ActivityLog } from "../shared/activity-log.js";
+import { ControlNotes } from "../shared/notes.js";
 import { LoxoneCard } from "../shared/card.js";
 import { format, isNumber } from "../shared/format.js";
 
@@ -30,6 +31,7 @@ export class LoxoneRaumregelung extends LoxoneCard {
       this._pending = {};
       this._history?.remove();
       this._history = undefined;
+      this._notes.reset();
     }
     this._update();
   }
@@ -40,6 +42,7 @@ export class LoxoneRaumregelung extends LoxoneCard {
 
   _onDialogOpen() {
     this._loadHistory();
+    this._notes.load(this._hass, this._config.entity);
   }
 
   // Beim nächsten Öffnen beginnt die Ansicht wieder ohne aufgeklappte Listen.
@@ -70,6 +73,9 @@ export class LoxoneRaumregelung extends LoxoneCard {
     };
     this._changed = {};
     this._log = new ActivityLog();
+    // Wie in Loxone steht der Hinweis direkt unter dem Raumnamen.
+    this._notes = new ControlNotes();
+    $(".name").after(this._notes.element);
     this._el.historyBox.after(this._log.element);
     this.shadowRoot.append(this._log.dialog);
 
