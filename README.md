@@ -106,6 +106,8 @@ The tile shows whether the light is on and which mood is active. Tap it to open:
   current lighting into a mood, and creates new moods. After you changed the lighting, Save as mood writes it into a mood.
 - **Daylight:** white-tone circuits can follow the daylight; sunrise to sunset or custom times.
 - **Light circuits:** switch circuits on and off, dim dimmers (colour circuits have an on/off button; tap the name to set colour or white tone and brightness).
+- **Note:** the note entered for the control in Loxone is shown under the state (needs a PyLoxone with
+  `loxone.get_control_notes`; without it nothing is shown).
 - **Activity log:** as on the room controller card.
 
 The card only talks to PyLoxone actions (`loxone.select_mood`, `loxone.set_circuit`, ...), never

@@ -2,6 +2,7 @@ import { CARD, DIMMER_TYPES, SWITCH_TYPES, MAX_INTERVAL, MAX_SEQUENCE_COLOURS, M
 import { CONTENT, STYLE } from "./styles.js";
 import { ActivityLog } from "../shared/activity-log.js";
 import { LoxoneCard } from "../shared/card.js";
+import { ControlNotes } from "../shared/notes.js";
 
 const node = (tag, className, text) => {
   const element = document.createElement(tag);
@@ -32,7 +33,10 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     const previous = this._config?.entity;
     this._config = config;
     if (!this.shadowRoot) this._build();
-    if (previous && previous !== config.entity) this._pending = {};
+    if (previous && previous !== config.entity) {
+      this._pending = {};
+      this._notes.reset();
+    }
     this._update();
   }
 
@@ -42,6 +46,10 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
 
   _circuitsAreOpen() {
     return this._circuitsOpen ?? (this._circuitCount ?? 0) <= 3;
+  }
+
+  _onDialogOpen() {
+    this._notes.load(this._hass, this._config.entity);
   }
 
   _onDialogClose() {
@@ -123,6 +131,9 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this._moodButtons = new Map();
     this._rows = new Map();
     this._log = new ActivityLog();
+    // Wie in Loxone steht der Hinweis direkt unter dem Zustand.
+    this._notes = new ControlNotes();
+    $(".status").after(this._notes.element);
     this._el.circuitsBox.after(this._log.element);
     this.shadowRoot.append(this._log.dialog);
   }

@@ -428,6 +428,7 @@ var BASE_STYLE = `
   .ranges button { flex: 1; padding: 10px; }
   .ranges button.current { outline: 2px solid var(--primary-color, #6fd34f); }
   .history-dialog .chart { margin-top: 12px; --ha-card-box-shadow: none; --ha-card-border-width: 0; --ha-card-background: transparent; }
+  .control-notes { margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; background: var(--lox-tile); }
   .log { margin-top: 12px; }
   .log[data-unsupported] { display: none; }
   .log-toggle { width: 100%; padding: 10px; }
@@ -1602,6 +1603,43 @@ var CONTENT2 = `
     </div>
 `;
 
+// src/shared/notes.js
+var ControlNotes = class {
+  constructor() {
+    this.element = document.createElement("div");
+    this.element.className = "control-notes";
+    this._request = 0;
+    this.reset();
+  }
+  // Leer und ausgeblendet; eine noch laufende Abfrage wird verworfen.
+  reset() {
+    this._request += 1;
+    this.element.textContent = "";
+    this.element.hidden = true;
+  }
+  // Beim Öffnen des Fensters neu geholt.
+  async load(hass, entity) {
+    this.reset();
+    if (!hass?.services?.loxone?.get_control_notes) return;
+    const request = this._request;
+    try {
+      const result = await hass.callService(
+        "loxone",
+        "get_control_notes",
+        { device: entity },
+        void 0,
+        false,
+        true
+      );
+      if (request !== this._request) return;
+      const notes = result.response.notes?.trim();
+      this.element.textContent = notes ?? "";
+      this.element.hidden = !notes;
+    } catch {
+    }
+  }
+};
+
 // src/light-controller/card.js
 var node2 = (tag, className, text) => {
   const element = document.createElement(tag);
@@ -1627,7 +1665,10 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     const previous = this._config?.entity;
     this._config = config;
     if (!this.shadowRoot) this._build();
-    if (previous && previous !== config.entity) this._pending = {};
+    if (previous && previous !== config.entity) {
+      this._pending = {};
+      this._notes.reset();
+    }
     this._update();
   }
   _reported(key, actual, expected) {
@@ -1635,6 +1676,9 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
   }
   _circuitsAreOpen() {
     return this._circuitsOpen ?? (this._circuitCount ?? 0) <= 3;
+  }
+  _onDialogOpen() {
+    this._notes.load(this._hass, this._config.entity);
   }
   _onDialogClose() {
     this._circuitsOpen = void 0;
@@ -1718,6 +1762,8 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     this._moodButtons = /* @__PURE__ */ new Map();
     this._rows = /* @__PURE__ */ new Map();
     this._log = new ActivityLog();
+    this._notes = new ControlNotes();
+    $(".status").after(this._notes.element);
     this._el.circuitsBox.after(this._log.element);
     this.shadowRoot.append(this._log.dialog);
   }
