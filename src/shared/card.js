@@ -29,6 +29,12 @@ export class LoxoneCard extends HTMLElement {
   _onDialogOpen() {}
   _onDialogClose() {}
 
+  // Auch eine andere Karte kann das Fenster öffnen (dann ohne eigene Kachel, Attribut "embedded").
+  openDialog() {
+    this._dialog.showModal();
+    this._onDialogOpen();
+  }
+
   // Baut Kachel und Fenster; content ist der Inhalt des Fensters.
   _buildShell(style, content) {
     const root = this.attachShadow({ mode: "open" });
@@ -52,10 +58,7 @@ export class LoxoneCard extends HTMLElement {
     };
 
     const dialog = this._dialog;
-    $(".tile").addEventListener("click", () => {
-      dialog.showModal();
-      this._onDialogOpen();
-    });
+    $(".tile").addEventListener("click", () => this.openDialog());
     $(".close").addEventListener("click", () => dialog.close());
     // Ein Klick auf den abgedunkelten Hintergrund trifft den Dialog selbst.
     dialog.addEventListener("click", (event) => {

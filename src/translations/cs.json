@@ -127,5 +127,11 @@
   "coverPosition": "Poloha",
   "coverTilt": "Zavření lamel",
   "editorCoverEntity": "Stínění nebo okno",
-  "coverHoldHint": "Držením se pohybuje"
+  "coverHoldHint": "Držením se pohybuje",
+  "centralAllOn": "Vše zapnout",
+  "centralAllOff": "Vše vypnout",
+  "centralOn": "Zapnuto {on} z {all}",
+  "centralAllAreOff": "Vše vypnuto",
+  "centralUnknown": "neznámé: {}",
+  "editorCentralEntity": "Centrální světlo (entita světla)"
 }

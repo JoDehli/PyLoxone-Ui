@@ -6,6 +6,7 @@ export const BASE_STYLE = `
     --lox-cool: var(--state-climate-cool-color, #3ba7ff);
     --lox-tile: var(--secondary-background-color, #e8e8e8);
   }
+  :host([embedded]) ha-card { display: none; }
   ha-card { display: block; height: 100%; color: var(--primary-text-color); }
   .tile {
     display: flex; align-items: center; gap: 10px; width: 100%; height: 100%; min-height: 56px;

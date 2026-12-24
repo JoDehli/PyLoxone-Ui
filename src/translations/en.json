@@ -127,5 +127,11 @@
   "coverPosition": "Position",
   "coverTilt": "Slats closed",
   "editorCoverEntity": "Blind or window",
-  "coverHoldHint": "Hold to move"
+  "coverHoldHint": "Hold to move",
+  "centralAllOn": "All on",
+  "centralAllOff": "All off",
+  "centralOn": "{on} of {all} on",
+  "centralAllAreOff": "All off",
+  "centralUnknown": "{} unknown",
+  "editorCentralEntity": "Central light (light entity)"
 }

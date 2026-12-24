@@ -127,5 +127,11 @@
   "coverPosition": "Stellung",
   "coverTilt": "Lamellen geschlossen",
   "editorCoverEntity": "Beschattung oder Fenster",
-  "coverHoldHint": "Gedrückt halten zum Fahren"
+  "coverHoldHint": "Gedrückt halten zum Fahren",
+  "centralAllOn": "Alle an",
+  "centralAllOff": "Alle aus",
+  "centralOn": "{on} von {all} an",
+  "centralAllAreOff": "Alles aus",
+  "centralUnknown": "{} unbekannt",
+  "editorCentralEntity": "Zentral-Licht (Licht-Entität)"
 }
