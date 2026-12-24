@@ -77,6 +77,7 @@
   "lightNewMoodHint": "Eine neue Stimmung speichert das Licht, wie es jetzt ist.",
   "lightCreateMood": "Stimmung anlegen",
   "lightManual": "Manuell",
+  "lightPresenceDetection": "Anwesenheitserkennung",
   "lightDaylight": "Tageslicht",
   "lightStartDaylight": "Dem Tageslicht folgen",
   "lightDaylightMode": "Läuft",

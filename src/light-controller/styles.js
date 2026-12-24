@@ -9,6 +9,9 @@ export const STYLE = `
   .circuits-toggle ha-icon { transition: transform .15s; }
   .circuits-toggle[aria-expanded="true"] ha-icon { transform: rotate(180deg); }
   .circuits-box .circuits { margin-top: 6px; }
+  .presence { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-top: 16px; padding: 14px 12px; text-align: left; }
+  .presence .knob { font-size: 13px; color: var(--secondary-text-color); }
+  .presence[aria-checked="true"] { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, var(--lox-tile)); }
   .head { display: flex; align-items: center; justify-content: space-between; }
   .save-as { width: 100%; margin-top: 6px; padding: 12px; background: color-mix(in srgb, var(--primary-color, #03a9f4) 18%, transparent); }
   .save-dialog { width: min(480px, calc(100vw - 24px)); }
@@ -98,4 +101,5 @@ export const CONTENT = `
       <button class="circuits-toggle" aria-expanded="false"><span class="circuits-title"></span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
       <div class="circuits"></div>
     </div>
+    <button class="presence" role="switch" hidden><span data-t="lightPresenceDetection"></span><span class="knob"></span></button>
 `;
