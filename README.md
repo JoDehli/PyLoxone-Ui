@@ -8,9 +8,16 @@ Home Assistant dashboard cards with a Loxone-like user experience, built for the
 [PyLoxone](https://github.com/JoDehli/PyLoxone) integration. The cards follow your active
 Home Assistant theme.
 
-> [!NOTE]
-> This project is at an early stage and contains one card. Its user interface is available in
-> English, German and Czech, following your Home Assistant language.
+## Elements
+
+| Card | For the Loxone control | Entity | What you can do |
+|---|---|---|---|
+| [Loxone Room Controller](#room-controller-card)<br>`custom:loxone-raumregelung` | Intelligent Room Controller (`IRoomControllerV2`) | `climate` | operating and temperature mode, fixed setpoint, temperatures, history |
+| [Loxone Light Controller](#light-controller-card)<br>`custom:loxone-lichtsteuerung` | Light Controller (`LightControllerV2`) | `light` | moods, master brightness and colour, light circuits, daylight |
+| [Loxone Blind and Window](#blind-and-window-card)<br>`custom:loxone-beschattung` | blind, shutter, curtain, awning (`Jalousie`) and window (`Window`) | `cover` | move, stop, position, slats, shade, sun position automation |
+
+All cards show the **note** entered for the control in Loxone and its **activity log**. Their user
+interface is available in English, German and Czech, following your Home Assistant language.
 
 If you want to support my work on PyLoxone you can buy me a coffee:
 
@@ -18,12 +25,17 @@ If you want to support my work on PyLoxone you can buy me a coffee:
 
 ## Requirements
 
-- [PyLoxone](https://github.com/JoDehli/PyLoxone) 0.15.0 or newer (the light controller card needs it; the
-  room controller card still works with 0.14.x, but falls back to raw commands), set up and connected to your
-  Miniserver. See the [PyLoxone quick start](https://github.com/JoDehli/PyLoxone#quick-start).
-- For the room controller card: an *Intelligent Room Controller* (`IRoomControllerV2`), which
-  PyLoxone exposes as a `climate` entity.
-- For the light controller card: a *Light Controller* (`LightControllerV2`), exposed as a `light` entity.
+- [PyLoxone](https://github.com/JoDehli/PyLoxone), set up and connected to your Miniserver. See the
+  [PyLoxone quick start](https://github.com/JoDehli/PyLoxone#quick-start).
+- At least one of the controls listed under [Elements](#elements).
+
+| Feature | PyLoxone |
+|---|---|
+| Room controller card | 0.14.x (falls back to raw commands), better 0.15.0 or newer |
+| Light controller card, activity log | 0.15.0 or newer |
+| Note of a control, up and down of the blind card | newer than 0.15.0 |
+
+Where PyLoxone lacks an action, the card hides the part that needs it.
 
 The cards send their commands through the actions PyLoxone offers for the controllers
 (for example `loxone.select_mood` or `loxone.set_temperature_mode`), not as raw Miniserver
@@ -36,8 +48,8 @@ commands. With an older PyLoxone that lacks an action, the room controller card 
 
 1. In Home Assistant open **Settings → Marketplace** and choose **Add from link**.
 2. Enter `https://github.com/JoDehli/PyLoxone-Ui` and add it, type **Dashboard**.
-3. Install **PyLoxone UI**, reload the browser and add the card **Loxone Room Controller** to your
-   dashboard.
+3. Install **PyLoxone UI**, reload the browser and add one of the [cards](#elements) to your dashboard
+   (search for "Loxone" in the card picker).
 
 On Home Assistant versions older than 2026.11, add the URL in HACS under
 **⋮ → Custom repositories** instead.
@@ -47,7 +59,7 @@ On Home Assistant versions older than 2026.11, add the URL in HACS under
 1. Copy `pyloxone-ui.js` to `/config/www/` in Home Assistant.
 2. Go to **Settings → Dashboards → ⋮ → Resources** and add `/local/pyloxone-ui.js` as a
    **JavaScript module**.
-3. Reload the page and add the card **Loxone Room Controller** to your dashboard.
+3. Reload the page and add one of the [cards](#elements) to your dashboard.
 
 After updating the file, change the resource URL (for example to `/local/pyloxone-ui.js?v=2`)
 so that the browser loads the new version.
@@ -145,6 +157,7 @@ The sources are ES modules in `src/`:
 | `src/shared/` | what every card uses: tile and dialog, sending commands, texts, editor |
 | `src/room-controller/` | the room controller card |
 | `src/light-controller/` | the light controller card |
+| `src/cover/` | the blind and window card |
 | `src/translations/` | one JSON file per language |
 
 `pyloxone-ui.js` in the root is generated from them with [esbuild](https://esbuild.github.io/), so
