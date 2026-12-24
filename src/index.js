@@ -3,3 +3,4 @@
 import "./room-controller/index.js";
 import "./light-controller/index.js";
 import "./cover/index.js";
+import "./central-light/index.js";

@@ -130,7 +130,13 @@ var cs_default = {
   coverPosition: "Poloha",
   coverTilt: "Zavření lamel",
   editorCoverEntity: "Stínění nebo okno",
-  coverHoldHint: "Držením se pohybuje"
+  coverHoldHint: "Držením se pohybuje",
+  centralAllOn: "Vše zapnout",
+  centralAllOff: "Vše vypnout",
+  centralOn: "Zapnuto {on} z {all}",
+  centralAllAreOff: "Vše vypnuto",
+  centralUnknown: "neznámé: {}",
+  editorCentralEntity: "Centrální světlo (entita světla)"
 };
 
 // src/translations/de.json
@@ -263,7 +269,13 @@ var de_default = {
   coverPosition: "Stellung",
   coverTilt: "Lamellen geschlossen",
   editorCoverEntity: "Beschattung oder Fenster",
-  coverHoldHint: "Gedrückt halten zum Fahren"
+  coverHoldHint: "Gedrückt halten zum Fahren",
+  centralAllOn: "Alle an",
+  centralAllOff: "Alle aus",
+  centralOn: "{on} von {all} an",
+  centralAllAreOff: "Alles aus",
+  centralUnknown: "{} unbekannt",
+  editorCentralEntity: "Zentral-Licht (Licht-Entität)"
 };
 
 // src/translations/en.json
@@ -396,7 +408,13 @@ var en_default = {
   coverPosition: "Position",
   coverTilt: "Slats closed",
   editorCoverEntity: "Blind or window",
-  coverHoldHint: "Hold to move"
+  coverHoldHint: "Hold to move",
+  centralAllOn: "All on",
+  centralAllOff: "All off",
+  centralOn: "{on} of {all} on",
+  centralAllAreOff: "All off",
+  centralUnknown: "{} unknown",
+  editorCentralEntity: "Central light (light entity)"
 };
 
 // src/translations/index.js
@@ -508,6 +526,7 @@ var BASE_STYLE = `
     --lox-cool: var(--state-climate-cool-color, #3ba7ff);
     --lox-tile: var(--secondary-background-color, #e8e8e8);
   }
+  :host([embedded]) ha-card { display: none; }
   ha-card { display: block; height: 100%; color: var(--primary-text-color); }
   .tile {
     display: flex; align-items: center; gap: 10px; width: 100%; height: 100%; min-height: 56px;
@@ -585,6 +604,11 @@ var LoxoneCard = class extends HTMLElement {
   }
   _onDialogClose() {
   }
+  // Auch eine andere Karte kann das Fenster öffnen (dann ohne eigene Kachel, Attribut "embedded").
+  openDialog() {
+    this._dialog.showModal();
+    this._onDialogOpen();
+  }
   // Baut Kachel und Fenster; content ist der Inhalt des Fensters.
   _buildShell(style, content) {
     const root = this.attachShadow({ mode: "open" });
@@ -610,10 +634,7 @@ var LoxoneCard = class extends HTMLElement {
       state: $(".state")
     };
     const dialog = this._dialog;
-    $(".tile").addEventListener("click", () => {
-      dialog.showModal();
-      this._onDialogOpen();
-    });
+    $(".tile").addEventListener("click", () => this.openDialog());
     $(".close").addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", (event) => {
       const box = dialog.getBoundingClientRect();
@@ -641,8 +662,8 @@ var LoxoneCard = class extends HTMLElement {
   // Setzt alle Texte mit data-t und data-aria in der Sprache von Home Assistant.
   _translate() {
     const t = texts(this._hass);
-    for (const node3 of this.shadowRoot.querySelectorAll("[data-t]")) node3.textContent = t[node3.dataset.t];
-    for (const node3 of this.shadowRoot.querySelectorAll("[data-aria]")) node3.setAttribute("aria-label", t[node3.dataset.aria]);
+    for (const node4 of this.shadowRoot.querySelectorAll("[data-t]")) node4.textContent = t[node4.dataset.t];
+    for (const node4 of this.shadowRoot.querySelectorAll("[data-aria]")) node4.setAttribute("aria-label", t[node4.dataset.aria]);
     return t;
   }
   // Attribute der Entity, ergänzt um gesendete, aber noch nicht bestätigte Werte.
@@ -1508,7 +1529,7 @@ var LoxoneRaumregelung = class extends LoxoneCard {
     if (!this._hass || !this._config) return;
     const el = this._el;
     const t = this._translate();
-    for (const node3 of this.shadowRoot.querySelectorAll(".menu button")) node3.dataset.badge = t.current;
+    for (const node4 of this.shadowRoot.querySelectorAll(".menu button")) node4.dataset.badge = t.current;
     const state = this._hass.states[this._config.entity];
     const attr = this._attributes();
     const available = Boolean(state) && state.state !== "unavailable" && Boolean(attr.uuid);
@@ -2805,4 +2826,247 @@ registerCard({
   card: LoxoneBeschattung,
   name: "Loxone Blind and Window",
   description: "Blinds, shutters, curtains, awnings and windows of PyLoxone in Loxone style"
+});
+
+// src/central-light/constants.js
+var CARD4 = "loxone-zentrallicht";
+var DEVICE_TYPE = "CentralLightController";
+
+// src/central-light/styles.js
+var STYLE4 = `
+  .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
+  .status { text-align: center; font-size: 13px; margin: 4px 0 8px; color: var(--secondary-text-color); }
+  .tile .icon.on { color: var(--state-light-active-color, var(--state-active-color, #ffc107)); }
+  .all { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .all button { padding: 14px 12px; }
+  .members { display: grid; gap: 6px; margin-top: 12px; }
+  .member { display: flex; gap: 6px; }
+  .member button { padding: 12px; }
+  .member-name { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; text-align: left; }
+  .member-text { display: grid; min-width: 0; }
+  .member-text span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .member-mood { font-size: 12px; color: var(--secondary-text-color); }
+  .member-name ha-icon { flex: none; color: var(--secondary-text-color); }
+  /* Ohne Licht-Entität bleibt die Zeile lesbar, nur ohne Pfeil. */
+  .member-name:disabled { opacity: 1; }
+  .member-name:disabled ha-icon { visibility: hidden; }
+  .member-switch { flex: none; min-width: 84px; font-size: 13px; }
+  .member-switch[aria-checked="true"] { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, var(--lox-tile)); font-weight: 600; }
+`;
+var CONTENT4 = `
+    <div class="name"></div>
+    <div class="status"></div>
+    <div class="all">
+      <button class="all-on" data-t="centralAllOn"></button>
+      <button class="all-off" data-t="centralAllOff"></button>
+    </div>
+    <div class="members"></div>
+`;
+
+// src/central-light/card.js
+var node3 = (tag, className, text) => {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== void 0) element.textContent = text;
+  return element;
+};
+var LoxoneZentrallicht = class extends LoxoneCard {
+  static getConfigElement() {
+    return document.createElement(`${CARD4}-editor`);
+  }
+  static getStubConfig(hass) {
+    const entity = Object.keys(hass.states).find(
+      (id) => id.startsWith("light.") && hass.states[id].attributes.device_type === DEVICE_TYPE
+    );
+    return { entity: entity || "" };
+  }
+  setConfig(config) {
+    if (!config.entity || !config.entity.startsWith("light.")) {
+      throw new Error("Please set the light entity of a Loxone central light controller");
+    }
+    const previous = this._config?.entity;
+    this._config = config;
+    if (!this.shadowRoot) this._build();
+    if (previous && previous !== config.entity) {
+      this._expected.clear();
+      this._notes.reset();
+    }
+    this._update();
+  }
+  _onHass(hass) {
+    if (this._child) this._child.hass = hass;
+  }
+  _onDialogOpen() {
+    this._notes.load(this._hass, this._config.entity);
+    this._update();
+  }
+  _onDialogClose() {
+    this._log.reset();
+  }
+  _build() {
+    const $ = this._buildShell(STYLE4, CONTENT4);
+    this._el = {
+      name: $(".name"),
+      status: $(".status"),
+      members: $(".members"),
+      allOn: $(".all-on"),
+      allOff: $(".all-off")
+    };
+    this._expected = /* @__PURE__ */ new Map();
+    this._rows = /* @__PURE__ */ new Map();
+    this._el.allOn.addEventListener("click", () => this._switch(this._config.entity, this._members(), true));
+    this._el.allOff.addEventListener("click", () => this._switch(this._config.entity, this._members(), false));
+    this._notes = new ControlNotes();
+    this._el.status.after(this._notes.element);
+    this._log = new ActivityLog();
+    this._el.members.after(this._log.element);
+    this.shadowRoot.append(this._log.dialog);
+  }
+  _members() {
+    const members = this._hass.states[this._config.entity]?.attributes.members;
+    return Array.isArray(members) ? members : [];
+  }
+  // Gemeldeter Zustand, bis zur Bestätigung der erwartete.
+  _isOn(member) {
+    const expected = this._expected.get(member.uuid);
+    if (!expected) return member.on;
+    if (Date.now() >= expected.expires || member.on === expected.on) {
+      this._expected.delete(member.uuid);
+      return member.on;
+    }
+    return expected.on;
+  }
+  _switch(entity, members, on) {
+    for (const member of members) this._expected.set(member.uuid, { on, expires: Date.now() + PENDING_MS });
+    const call = this._hass.callService("light", on ? "turn_on" : "turn_off", {}, { entity_id: entity });
+    call?.catch((error) => {
+      for (const member of members) this._expected.delete(member.uuid);
+      this._update();
+      this.dispatchEvent(new CustomEvent("hass-notification", {
+        detail: { message: error?.message ?? String(error) },
+        bubbles: true,
+        composed: true
+      }));
+    });
+    setTimeout(() => this._update(), PENDING_MS + 100);
+    this._update();
+  }
+  // Licht-Entity je Mitglied; deaktivierte Entities stehen nicht in den Zuständen.
+  _entities() {
+    const found = /* @__PURE__ */ new Map();
+    for (const [id, state] of Object.entries(this._hass.states)) {
+      if (id.startsWith("light.") && id !== this._config.entity && state.attributes.uuid) {
+        found.set(state.attributes.uuid, { id, state });
+      }
+    }
+    return found;
+  }
+  // Die Lichtregler-Karte ohne Kachel; für jedes Öffnen neu, damit nichts vom vorigen Raum bleibt.
+  _openMember(entity, name) {
+    this._child?.remove();
+    const child = document.createElement(CARD2);
+    child.setAttribute("embedded", "");
+    child.setConfig({ entity, name });
+    child.hass = this._hass;
+    this.shadowRoot.append(child);
+    this._child = child;
+    child.shadowRoot.querySelector("dialog").addEventListener("close", () => {
+      child.remove();
+      if (this._child === child) this._child = void 0;
+    });
+    child.openDialog();
+  }
+  _row(member) {
+    const element = node3("div", "member");
+    const open = node3("button", "member-name");
+    open.setAttribute("aria-haspopup", "dialog");
+    const text = node3("div", "member-text");
+    const label = node3("span");
+    const detail = node3("span", "member-mood");
+    text.append(label, detail);
+    const icon = document.createElement("ha-icon");
+    icon.setAttribute("icon", "mdi:chevron-right");
+    open.append(text, icon);
+    const toggle = node3("button", "member-switch");
+    toggle.setAttribute("role", "switch");
+    element.append(open, toggle);
+    const row = { element, open, label, detail, toggle };
+    open.addEventListener("click", () => this._openMember(row.entity, row.member.name));
+    toggle.addEventListener("click", () => this._switch(row.entity, [row.member], this._isOn(row.member) !== true));
+    return row;
+  }
+  _renderMembers(members, available, t) {
+    members = [...members].sort((a, b) => String(a.name).localeCompare(String(b.name), this._hass.locale?.language));
+    const ids = members.map((member) => member.uuid).join();
+    if (ids !== this._ids) {
+      this._ids = ids;
+      this._rows = new Map(members.map((member) => [member.uuid, this._row(member)]));
+      this._el.members.replaceChildren(...[...this._rows.values()].map((row) => row.element));
+    }
+    const entities = this._entities();
+    for (const member of members) {
+      const row = this._rows.get(member.uuid);
+      const entity = entities.get(member.uuid);
+      const on = this._isOn(member);
+      row.member = member;
+      row.entity = entity?.id;
+      const room = entity?.state.attributes.room;
+      row.label.textContent = member.name;
+      const attr = entity?.state.attributes ?? {};
+      const moods = (attr.moods ?? []).filter((mood2) => attr.active_moods?.includes(mood2.id)).map((mood2) => mood2.name);
+      const mood = on !== member.on ? "" : moods.join(", ") || (on && attr.moods ? t.lightManual : "");
+      row.detail.textContent = [room, mood].filter(Boolean).join(" · ");
+      row.detail.hidden = !row.detail.textContent;
+      const usable = !!entity && entity.state.state !== "unavailable";
+      row.open.disabled = !usable;
+      row.toggle.disabled = !usable || !available;
+      row.toggle.setAttribute("aria-checked", String(on === true));
+      row.toggle.setAttribute("aria-label", member.name);
+      row.toggle.textContent = on === true ? t.lightOn : on === false ? t.off : t.unknown;
+    }
+  }
+  _update() {
+    if (!this._hass || !this._config || !this._el) return;
+    const t = this._translate();
+    const entity = this._hass.states[this._config.entity];
+    const available = !!entity && entity.state !== "unavailable";
+    const attr = available ? entity.attributes : {};
+    const name = this._config.name || attr.friendly_name || this._config.entity;
+    const members = available ? this._members() : [];
+    const states = members.map((member) => this._isOn(member));
+    const lit = states.filter((on2) => on2 === true).length;
+    const unknown = states.filter((on2) => on2 !== true && on2 !== false).length;
+    let state;
+    if (!entity) state = t.unknown;
+    else if (!available) state = t.unavailable;
+    else if (unknown === members.length) state = t.unknown;
+    else if (!lit && !unknown) state = t.centralAllAreOff;
+    else {
+      state = t.centralOn.replace("{on}", lit).replace("{all}", members.length);
+      if (unknown) state += `, ${t.centralUnknown.replace("{}", unknown)}`;
+    }
+    const on = available && (lit > 0 || entity.state === "on");
+    this._renderTile({ colour: on ? "on" : "", icon: on ? "mdi:lightbulb-group" : "mdi:lightbulb-group-outline", title: name, state });
+    const el = this._el;
+    el.name.textContent = name;
+    el.status.textContent = state;
+    el.allOn.disabled = el.allOff.disabled = !available;
+    if (this._dialog.open) this._renderMembers(members, available, t);
+    this._log.update(this._hass, this._config.entity, t);
+    this._log.element.hidden = !available;
+  }
+};
+
+// src/central-light/index.js
+var SCHEMA4 = [
+  { name: "entity", required: true, selector: { entity: { domain: "light", integration: "loxone" } } },
+  { name: "name", selector: { text: {} } }
+];
+var LABELS4 = { entity: "editorCentralEntity", name: "editorName" };
+defineEditor(`${CARD4}-editor`, SCHEMA4, LABELS4);
+registerCard({
+  type: CARD4,
+  card: LoxoneZentrallicht,
+  name: "Loxone Central Light",
+  description: "Central light controller of PyLoxone in Loxone style"
 });

@@ -14,6 +14,7 @@ Home Assistant theme.
 |---|---|---|---|
 | [Loxone Room Controller](#room-controller-card)<br>`custom:loxone-raumregelung` | Intelligent Room Controller (`IRoomControllerV2`) | `climate` | operating and temperature mode, fixed setpoint, temperatures, history |
 | [Loxone Light Controller](#light-controller-card)<br>`custom:loxone-lichtsteuerung` | Light Controller (`LightControllerV2`) | `light` | moods, master brightness and colour, light circuits, daylight |
+| [Loxone Central Light](#central-light-card)<br>`custom:loxone-zentrallicht` | Central lighting (`CentralLightController`) | `light` | all on and off, each light controller on or off, open it |
 | [Loxone Blind and Window](#blind-and-window-card)<br>`custom:loxone-beschattung` | blind, shutter, curtain, awning (`Jalousie`) and window (`Window`) | `cover` | move, stop, position, slats, shade, sun position automation |
 
 All cards show the **note** entered for the control in Loxone and its **activity log**. Their user
@@ -33,7 +34,7 @@ If you want to support my work on PyLoxone you can buy me a coffee:
 |---|---|
 | Room controller card | 0.14.x (falls back to raw commands), better 0.15.0 or newer |
 | Light controller card, activity log | 0.15.0 or newer |
-| Note of a control, up and down of the blind card, presence detection | newer than 0.15.0 |
+| Note of a control, up and down of the blind card, presence detection, central light card | newer than 0.15.0 |
 
 Where PyLoxone lacks an action, the card hides the part that needs it.
 
@@ -134,6 +135,26 @@ The card only talks to PyLoxone actions (`loxone.select_mood`, `loxone.set_circu
 to the Miniserver directly. It needs a PyLoxone version with the light controller actions;
 without them (PyLoxone older than 0.15.0) the card shows only the tile and a hint.
 
+## Central light card
+
+```yaml
+type: custom:loxone-zentrallicht
+entity: light.central_lighting
+name: All lights # optional
+```
+
+<p>
+  <img src="images/central-light.png" alt="Central light card: all on and off, and each light controller with its room, mood and on/off button" width="300">
+</p>
+
+The tile shows how many light controllers have their light on. Tap it to open:
+
+- **All on** and **all off** for every member of the central lighting.
+- **Light controllers:** each one, alphabetically, with its room, active mood and its own on/off button. Tap the name to open its
+  [light controller](#light-controller-card). A light entity that is disabled in Home Assistant cannot
+  be operated here.
+- **Note** of the control and the **activity log**.
+
 ## Blind and window card
 
 ```yaml
@@ -155,7 +176,7 @@ counts the open share for both.
 - **Shade** and **sun position automation** where the control has them.
 - **Note** of the control and the **activity log**.
 
-Up and down need a PyLoxone with `loxone.step_cover`. Gates and central controls are not covered yet.
+Up and down need a PyLoxone with `loxone.step_cover`. Gates are not covered yet.
 
 ## Development
 
@@ -168,6 +189,7 @@ The sources are ES modules in `src/`:
 | `src/room-controller/` | the room controller card |
 | `src/light-controller/` | the light controller card |
 | `src/cover/` | the blind and window card |
+| `src/central-light/` | the central light card |
 | `src/translations/` | one JSON file per language |
 
 `pyloxone-ui.js` in the root is generated from them with [esbuild](https://esbuild.github.io/), so
