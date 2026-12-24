@@ -8,9 +8,16 @@ Home Assistant dashboard cards with a Loxone-like user experience, built for the
 [PyLoxone](https://github.com/JoDehli/PyLoxone) integration. The cards follow your active
 Home Assistant theme.
 
-> [!NOTE]
-> This project is at an early stage and contains one card. Its user interface is available in
-> English, German and Czech, following your Home Assistant language.
+## Elements
+
+| Card | For the Loxone control | Entity | What you can do |
+|---|---|---|---|
+| [Loxone Room Controller](#room-controller-card)<br>`custom:loxone-raumregelung` | Intelligent Room Controller (`IRoomControllerV2`) | `climate` | operating and temperature mode, fixed setpoint, temperatures, history |
+| [Loxone Light Controller](#light-controller-card)<br>`custom:loxone-lichtsteuerung` | Light Controller (`LightControllerV2`) | `light` | moods, master brightness and colour, light circuits, daylight |
+| [Loxone Blind and Window](#blind-and-window-card)<br>`custom:loxone-beschattung` | blind, shutter, curtain, awning (`Jalousie`) and window (`Window`) | `cover` | move, stop, position, slats, shade, sun position automation |
+
+All cards show the **note** entered for the control in Loxone and its **activity log**. Their user
+interface is available in English, German and Czech, following your Home Assistant language.
 
 If you want to support my work on PyLoxone you can buy me a coffee:
 
@@ -18,12 +25,17 @@ If you want to support my work on PyLoxone you can buy me a coffee:
 
 ## Requirements
 
-- [PyLoxone](https://github.com/JoDehli/PyLoxone) 0.15.0 or newer (the light controller card needs it; the
-  room controller card still works with 0.14.x, but falls back to raw commands), set up and connected to your
-  Miniserver. See the [PyLoxone quick start](https://github.com/JoDehli/PyLoxone#quick-start).
-- For the room controller card: an *Intelligent Room Controller* (`IRoomControllerV2`), which
-  PyLoxone exposes as a `climate` entity.
-- For the light controller card: a *Light Controller* (`LightControllerV2`), exposed as a `light` entity.
+- [PyLoxone](https://github.com/JoDehli/PyLoxone), set up and connected to your Miniserver. See the
+  [PyLoxone quick start](https://github.com/JoDehli/PyLoxone#quick-start).
+- At least one of the controls listed under [Elements](#elements).
+
+| Feature | PyLoxone |
+|---|---|
+| Room controller card | 0.14.x (falls back to raw commands), better 0.15.0 or newer |
+| Light controller card, activity log | 0.15.0 or newer |
+| Note of a control, up and down of the blind card | newer than 0.15.0 |
+
+Where PyLoxone lacks an action, the card hides the part that needs it.
 
 The cards send their commands through the actions PyLoxone offers for the controllers
 (for example `loxone.select_mood` or `loxone.set_temperature_mode`), not as raw Miniserver
@@ -36,8 +48,8 @@ commands. With an older PyLoxone that lacks an action, the room controller card 
 
 1. In Home Assistant open **Settings → Marketplace** and choose **Add from link**.
 2. Enter `https://github.com/JoDehli/PyLoxone-Ui` and add it, type **Dashboard**.
-3. Install **PyLoxone UI**, reload the browser and add the card **Loxone Room Controller** to your
-   dashboard.
+3. Install **PyLoxone UI**, reload the browser and add one of the [cards](#elements) to your dashboard
+   (search for "Loxone" in the card picker).
 
 On Home Assistant versions older than 2026.11, add the URL in HACS under
 **⋮ → Custom repositories** instead.
@@ -47,7 +59,7 @@ On Home Assistant versions older than 2026.11, add the URL in HACS under
 1. Copy `pyloxone-ui.js` to `/config/www/` in Home Assistant.
 2. Go to **Settings → Dashboards → ⋮ → Resources** and add `/local/pyloxone-ui.js` as a
    **JavaScript module**.
-3. Reload the page and add the card **Loxone Room Controller** to your dashboard.
+3. Reload the page and add one of the [cards](#elements) to your dashboard.
 
 After updating the file, change the resource URL (for example to `/local/pyloxone-ui.js?v=2`)
 so that the browser loads the new version.
@@ -55,8 +67,8 @@ so that the browser loads the new version.
 ## Room controller card
 
 <p>
-  <img src="images/room-controller.png" alt="Room controller card: actual temperature, operating mode and target temperature" width="380">
-  <img src="images/room-controller-modes.png" alt="Room controller card with the list of temperature modes" width="380">
+  <img src="images/room-controller.png" alt="Room controller card: note, actual temperature, operating mode, history and activity log" width="260">
+  <img src="images/room-controller-temperatures.png" alt="Room controller card with the comfort, eco and protection temperatures" width="260">
 </p>
 
 Pick the room controller in the card editor, or use YAML:
@@ -77,6 +89,8 @@ status. Tap it to open the controls:
 - **Fixed setpoint:** until an end time, or unlimited.
 - **Status:** heating, cooling, or paused because a window is open; humidity and CO₂ if the
   controller has these sensors.
+- **Note:** the note entered for the control in Loxone is shown under the room name (needs a PyLoxone with
+  `loxone.get_control_notes`; without it nothing is shown).
 - **History:** the last 24 hours, using Home Assistant's history graph.
 - **Activity log:** what changed, when and by whom, as in the Loxone app. The texts come from the
   Miniserver in its language and include user names; everyone who can use the card can see them.
@@ -97,6 +111,10 @@ entity: light.living_room_lights
 name: Living room # optional
 ```
 
+<p>
+  <img src="images/light-controller.png" alt="Light controller card: note, master brightness and colour, moods and light circuits" width="300">
+</p>
+
 The tile shows whether the light is on and which mood is active. Tap it to open:
 
 - **Master brightness and colour:** one slider and one colour setting for all circuits (only with
@@ -106,11 +124,36 @@ The tile shows whether the light is on and which mood is active. Tap it to open:
   current lighting into a mood, and creates new moods. After you changed the lighting, Save as mood writes it into a mood.
 - **Daylight:** white-tone circuits can follow the daylight; sunrise to sunset or custom times.
 - **Light circuits:** switch circuits on and off, dim dimmers (colour circuits have an on/off button; tap the name to set colour or white tone and brightness).
+- **Note:** the note entered for the control in Loxone is shown under the state (needs a PyLoxone with
+  `loxone.get_control_notes`; without it nothing is shown).
 - **Activity log:** as on the room controller card.
 
 The card only talks to PyLoxone actions (`loxone.select_mood`, `loxone.set_circuit`, ...), never
 to the Miniserver directly. It needs a PyLoxone version with the light controller actions;
 without them (PyLoxone older than 0.15.0) the card shows only the tile and a hint.
+
+## Blind and window card
+
+```yaml
+type: custom:loxone-beschattung
+entity: cover.living_room_blind
+name: Living room # optional
+```
+
+<p>
+  <img src="images/blind.png" alt="Blind card: position, up and down, full travel, stop, shade and activity log" width="300">
+</p>
+
+For Loxone blinds, shutters, curtains, awnings (`Jalousie`) and windows (`Window`). The values are
+counted as in Loxone: closed or extended share for blinds, open share for windows. Home Assistant
+counts the open share for both.
+
+- **Up and down** move while you hold the button, as in Loxone. **Full travel**, stop, and a position slider;
+  slats for blinds. If the release does not reach Home Assistant, the blind runs on to its end position.
+- **Shade** and **sun position automation** where the control has them.
+- **Note** of the control and the **activity log**.
+
+Up and down need a PyLoxone with `loxone.step_cover`. Gates and central controls are not covered yet.
 
 ## Development
 
@@ -122,6 +165,7 @@ The sources are ES modules in `src/`:
 | `src/shared/` | what every card uses: tile and dialog, sending commands, texts, editor |
 | `src/room-controller/` | the room controller card |
 | `src/light-controller/` | the light controller card |
+| `src/cover/` | the blind and window card |
 | `src/translations/` | one JSON file per language |
 
 `pyloxone-ui.js` in the root is generated from them with [esbuild](https://esbuild.github.io/), so

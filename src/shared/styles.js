@@ -28,7 +28,9 @@ export const BASE_STYLE = `
     background: var(--ha-card-background, var(--card-background-color, #fff));
   }
   dialog::backdrop { background: rgba(0, 0, 0, .55); }
-  .close { float: right; width: 36px; height: 36px; font-size: 20px; border-radius: 50%; }
+  /* Kopfzeile: der Name mittig, das X auf gleicher Höhe in der Ecke. */
+  .close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; font-size: 20px; border-radius: 50%; }
+  dialog > .name { display: flex; align-items: center; justify-content: center; min-height: 36px; margin: -4px 0 8px; padding: 0 44px; }
   .heat { color: var(--lox-heat); }
   .cool { color: var(--lox-cool); }
   button {
@@ -43,6 +45,7 @@ export const BASE_STYLE = `
   .ranges button { flex: 1; padding: 10px; }
   .ranges button.current { outline: 2px solid var(--primary-color, #6fd34f); }
   .history-dialog .chart { margin-top: 12px; --ha-card-box-shadow: none; --ha-card-border-width: 0; --ha-card-background: transparent; }
+  .control-notes { margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; background: var(--lox-tile); }
   .log { margin-top: 12px; }
   .log[data-unsupported] { display: none; }
   .log-toggle { width: 100%; padding: 10px; }

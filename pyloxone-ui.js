@@ -91,7 +91,45 @@ var cs_default = {
   lightSaveAs: "Uložit jako náladu",
   lightSaveAsHint: "Vyberte náladu, která se přepíše aktuálním osvětlením, nebo vytvořte novou.",
   lightOverwrite: "Přepsat",
-  lightConfirmOverwrite: "Přepsat?"
+  lightConfirmOverwrite: "Přepsat?",
+  coverUp: "Nahoru",
+  coverDown: "Dolů",
+  coverShut: "Zavřít",
+  coverIn: "Zatáhnout",
+  coverOut: "Vysunout",
+  coverOpen: "Otevřít",
+  coverClose: "Zavřít",
+  coverFullUp: "Úplně nahoru",
+  coverFullDown: "Úplně dolů",
+  coverFullShut: "Úplně zavřít",
+  coverFullIn: "Úplně zatáhnout",
+  coverFullOut: "Úplně vysunout",
+  coverFullOpen: "Úplně otevřít",
+  coverFullClose: "Úplně zavřít",
+  coverStop: "Stop",
+  coverShade: "Zastínit",
+  coverAutomatic: "Automatika podle slunce",
+  coverAutoActive: "Automatika podle slunce aktivní",
+  coverAutoInactive: "Automatika podle slunce neaktivní",
+  coverAutoShort: "Automatika",
+  coverLocked: "Blokováno",
+  coverSlatsLevel: "Lamely vodorovně",
+  coverOpened: "Otevřeno",
+  coverClosed: "Zavřeno",
+  coverOpenBy: "Otevřeno ({} %)",
+  coverClosedBy: "Zavřeno z {} %",
+  coverExtended: "Zcela vysunuto",
+  coverRetracted: "Zcela zataženo",
+  coverExtendedBy: "Vysunuto z {} %",
+  coverExtendedLabel: "Vysunuto",
+  coverOpening: "Otevírá se ({} %)",
+  coverClosing: "Zavírá se ({} %)",
+  coverExtending: "Vysouvá se ({} %)",
+  coverRetracting: "Zatahuje se ({} %)",
+  coverPosition: "Poloha",
+  coverTilt: "Zavření lamel",
+  editorCoverEntity: "Stínění nebo okno",
+  coverHoldHint: "Držením se pohybuje"
 };
 
 // src/translations/de.json
@@ -185,7 +223,45 @@ var de_default = {
   lightSaveAs: "Als Stimmung speichern",
   lightSaveAsHint: "Wähle die Stimmung, die mit dem aktuellen Licht überschrieben wird, oder lege eine neue an.",
   lightOverwrite: "Überschreiben",
-  lightConfirmOverwrite: "Überschreiben?"
+  lightConfirmOverwrite: "Überschreiben?",
+  coverUp: "Auf",
+  coverDown: "Ab",
+  coverShut: "Zu",
+  coverIn: "Rein",
+  coverOut: "Raus",
+  coverOpen: "Öffnen",
+  coverClose: "Schließen",
+  coverFullUp: "Ganz auf",
+  coverFullDown: "Ganz ab",
+  coverFullShut: "Ganz zu",
+  coverFullIn: "Ganz rein",
+  coverFullOut: "Ganz raus",
+  coverFullOpen: "Ganz öffnen",
+  coverFullClose: "Ganz schließen",
+  coverStop: "Stopp",
+  coverShade: "Beschatten",
+  coverAutomatic: "Sonnenstandsautomatik",
+  coverAutoActive: "Sonnenstandsautomatik aktiv",
+  coverAutoInactive: "Sonnenstandsautomatik inaktiv",
+  coverAutoShort: "Automatik",
+  coverLocked: "Gesperrt",
+  coverSlatsLevel: "Horizontale Lamellen",
+  coverOpened: "Geöffnet",
+  coverClosed: "Geschlossen",
+  coverOpenBy: "Geöffnet ({} %)",
+  coverClosedBy: "{} % geschlossen",
+  coverExtended: "Ganz ausgefahren",
+  coverRetracted: "Ganz eingefahren",
+  coverExtendedBy: "{} % ausgefahren",
+  coverExtendedLabel: "Ausgefahren",
+  coverOpening: "Wird geöffnet ({} %)",
+  coverClosing: "Wird geschlossen ({} %)",
+  coverExtending: "Wird ausgefahren ({} %)",
+  coverRetracting: "Wird eingefahren ({} %)",
+  coverPosition: "Stellung",
+  coverTilt: "Lamellen geschlossen",
+  editorCoverEntity: "Beschattung oder Fenster",
+  coverHoldHint: "Gedrückt halten zum Fahren"
 };
 
 // src/translations/en.json
@@ -279,7 +355,45 @@ var en_default = {
   lightSaveAs: "Save as mood",
   lightSaveAsHint: "Pick the mood that is overwritten with the current lighting, or create a new one.",
   lightOverwrite: "Overwrite",
-  lightConfirmOverwrite: "Overwrite?"
+  lightConfirmOverwrite: "Overwrite?",
+  coverUp: "Up",
+  coverDown: "Down",
+  coverShut: "Close",
+  coverIn: "In",
+  coverOut: "Out",
+  coverOpen: "Open",
+  coverClose: "Close",
+  coverFullUp: "Fully up",
+  coverFullDown: "Fully down",
+  coverFullShut: "Fully closed",
+  coverFullIn: "Fully in",
+  coverFullOut: "Fully out",
+  coverFullOpen: "Fully open",
+  coverFullClose: "Fully close",
+  coverStop: "Stop",
+  coverShade: "Shade",
+  coverAutomatic: "Sun position automation",
+  coverAutoActive: "Sun position automation active",
+  coverAutoInactive: "Sun position automation inactive",
+  coverAutoShort: "Automatic",
+  coverLocked: "Blocked",
+  coverSlatsLevel: "Slats horizontal",
+  coverOpened: "Open",
+  coverClosed: "Closed",
+  coverOpenBy: "Open ({} %)",
+  coverClosedBy: "{} % closed",
+  coverExtended: "Fully extended",
+  coverRetracted: "Fully retracted",
+  coverExtendedBy: "{} % extended",
+  coverExtendedLabel: "Extended",
+  coverOpening: "Opening ({} %)",
+  coverClosing: "Closing ({} %)",
+  coverExtending: "Extending ({} %)",
+  coverRetracting: "Retracting ({} %)",
+  coverPosition: "Position",
+  coverTilt: "Slats closed",
+  editorCoverEntity: "Blind or window",
+  coverHoldHint: "Hold to move"
 };
 
 // src/translations/index.js
@@ -413,7 +527,9 @@ var BASE_STYLE = `
     background: var(--ha-card-background, var(--card-background-color, #fff));
   }
   dialog::backdrop { background: rgba(0, 0, 0, .55); }
-  .close { float: right; width: 36px; height: 36px; font-size: 20px; border-radius: 50%; }
+  /* Kopfzeile: der Name mittig, das X auf gleicher Höhe in der Ecke. */
+  .close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; font-size: 20px; border-radius: 50%; }
+  dialog > .name { display: flex; align-items: center; justify-content: center; min-height: 36px; margin: -4px 0 8px; padding: 0 44px; }
   .heat { color: var(--lox-heat); }
   .cool { color: var(--lox-cool); }
   button {
@@ -428,6 +544,7 @@ var BASE_STYLE = `
   .ranges button { flex: 1; padding: 10px; }
   .ranges button.current { outline: 2px solid var(--primary-color, #6fd34f); }
   .history-dialog .chart { margin-top: 12px; --ha-card-box-shadow: none; --ha-card-border-width: 0; --ha-card-background: transparent; }
+  .control-notes { margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; background: var(--lox-tile); }
   .log { margin-top: 12px; }
   .log[data-unsupported] { display: none; }
   .log-toggle { width: 100%; padding: 10px; }
@@ -919,6 +1036,7 @@ var endTimeMethods = {
 var STYLE = `
   .status { text-align: center; font-size: 13px; margin-top: 4px; }
   .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
+  .control-notes { margin: 2px 0 0; padding: 0; background: none; text-align: center; font-size: 13px; color: var(--secondary-text-color); }
   .actual { display: flex; line-height: 1; margin: 12px 0 20px; }
   .actual .int { font-size: 88px; }
   .actual .rest { display: flex; flex-direction: column; justify-content: space-between; padding: 6px 0 8px; }
@@ -1185,6 +1303,43 @@ var ActivityLog = class {
   }
 };
 
+// src/shared/notes.js
+var ControlNotes = class {
+  constructor() {
+    this.element = document.createElement("div");
+    this.element.className = "control-notes";
+    this._request = 0;
+    this.reset();
+  }
+  // Leer und ausgeblendet; eine noch laufende Abfrage wird verworfen.
+  reset() {
+    this._request += 1;
+    this.element.textContent = "";
+    this.element.hidden = true;
+  }
+  // Beim Öffnen des Fensters neu geholt.
+  async load(hass, entity) {
+    this.reset();
+    if (!hass?.services?.loxone?.get_control_notes) return;
+    const request = this._request;
+    try {
+      const result = await hass.callService(
+        "loxone",
+        "get_control_notes",
+        { device: entity },
+        void 0,
+        false,
+        true
+      );
+      if (request !== this._request) return;
+      const notes = result.response.notes?.trim();
+      this.element.textContent = notes ?? "";
+      this.element.hidden = !notes;
+    } catch {
+    }
+  }
+};
+
 // src/room-controller/card.js
 var LoxoneRaumregelung = class extends LoxoneCard {
   static getConfigElement() {
@@ -1207,6 +1362,7 @@ var LoxoneRaumregelung = class extends LoxoneCard {
       this._pending = {};
       this._history?.remove();
       this._history = void 0;
+      this._notes.reset();
     }
     this._update();
   }
@@ -1215,6 +1371,7 @@ var LoxoneRaumregelung = class extends LoxoneCard {
   }
   _onDialogOpen() {
     this._loadHistory();
+    this._notes.load(this._hass, this._config.entity);
   }
   // Beim nächsten Öffnen beginnt die Ansicht wieder ohne aufgeklappte Listen.
   _onDialogClose() {
@@ -1258,6 +1415,8 @@ var LoxoneRaumregelung = class extends LoxoneCard {
     };
     this._changed = {};
     this._log = new ActivityLog();
+    this._notes = new ControlNotes();
+    $(".name").after(this._notes.element);
     this._el.historyBox.after(this._log.element);
     this.shadowRoot.append(this._log.dialog);
     this._el.mode.addEventListener("click", () => {
@@ -1627,7 +1786,10 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     const previous = this._config?.entity;
     this._config = config;
     if (!this.shadowRoot) this._build();
-    if (previous && previous !== config.entity) this._pending = {};
+    if (previous && previous !== config.entity) {
+      this._pending = {};
+      this._notes.reset();
+    }
     this._update();
   }
   _reported(key, actual, expected) {
@@ -1635,6 +1797,9 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
   }
   _circuitsAreOpen() {
     return this._circuitsOpen ?? (this._circuitCount ?? 0) <= 3;
+  }
+  _onDialogOpen() {
+    this._notes.load(this._hass, this._config.entity);
   }
   _onDialogClose() {
     this._circuitsOpen = void 0;
@@ -1665,9 +1830,9 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       circuitsToggle: $(".circuits-toggle"),
       circuitsTitle: $(".circuits-title")
     };
-    const slider = this._el.masterSlider;
-    slider.addEventListener("input", () => this._el.masterValue.textContent = `${slider.value} %`);
-    slider.addEventListener("change", () => this._action("set_master_brightness", { brightness: Number(slider.value) }));
+    const slider2 = this._el.masterSlider;
+    slider2.addEventListener("input", () => this._el.masterValue.textContent = `${slider2.value} %`);
+    slider2.addEventListener("change", () => this._action("set_master_brightness", { brightness: Number(slider2.value) }));
     const dialog = node2("dialog", "mood-dialog");
     const close = node2("button", "close", "✕");
     close.dataset.aria = "close";
@@ -1718,6 +1883,8 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     this._moodButtons = /* @__PURE__ */ new Map();
     this._rows = /* @__PURE__ */ new Map();
     this._log = new ActivityLog();
+    this._notes = new ControlNotes();
+    $(".status").after(this._notes.element);
     this._el.circuitsBox.after(this._log.element);
     this.shadowRoot.append(this._log.dialog);
   }
@@ -1788,12 +1955,12 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     this._fillRow(this._masterRow, circuit, available);
   }
   _renderMaster(master, available) {
-    const slider = this._el.masterSlider;
-    slider.min = master.min ?? 0;
-    slider.max = master.max ?? 100;
-    slider.disabled = !available;
-    if (this.shadowRoot.activeElement !== slider && typeof master.position === "number") {
-      slider.value = master.position;
+    const slider2 = this._el.masterSlider;
+    slider2.min = master.min ?? 0;
+    slider2.max = master.max ?? 100;
+    slider2.disabled = !available;
+    if (this.shadowRoot.activeElement !== slider2 && typeof master.position === "number") {
+      slider2.value = master.position;
       this._el.masterValue.textContent = `${Math.round(master.position)} %`;
     }
   }
@@ -2331,4 +2498,285 @@ registerCard({
   card: LoxoneLichtsteuerung,
   name: "Loxone Light Controller",
   description: "Light controller V2 of PyLoxone in Loxone style"
+});
+
+// src/cover/constants.js
+var CARD3 = "loxone-beschattung";
+var DEVICE_TYPES = ["Jalousie", "Window"];
+var KINDS = {
+  blind: { icons: ["mdi:blinds-horizontal-closed", "mdi:blinds-horizontal"], up: "coverUp", down: "coverDown", fullUp: "coverFullUp", fullDown: "coverFullDown" },
+  shutter: { icons: ["mdi:window-shutter", "mdi:window-shutter-open"], up: "coverUp", down: "coverDown", fullUp: "coverFullUp", fullDown: "coverFullDown" },
+  curtain: { icons: ["mdi:curtains-closed", "mdi:curtains"], up: "coverUp", down: "coverShut", fullUp: "coverFullUp", fullDown: "coverFullShut" },
+  awning: { icons: ["mdi:awning-outline", "mdi:awning"], up: "coverIn", down: "coverOut", fullUp: "coverFullIn", fullDown: "coverFullOut" },
+  // Beim Fenster steht wie in Loxone "Schließen" links und "Öffnen" rechts.
+  window: { icons: ["mdi:window-closed-variant", "mdi:window-open-variant"], up: "coverOpen", down: "coverClose", fullUp: "coverFullOpen", fullDown: "coverFullClose", closeFirst: true }
+};
+var kindOf = (attr) => attr.device_type === "Window" ? "window" : KINDS[attr.device_class] ? attr.device_class : "shutter";
+var loxonePercent = (kind, position) => Math.round(kind === "window" ? position : 100 - position);
+var stateText = (t, kind, value, moving) => {
+  const percent = (key) => t[key].replace("{}", value);
+  if (kind === "window") {
+    if (moving) return percent(moving === "opening" ? "coverOpening" : "coverClosing");
+    return value <= 0 ? t.coverClosed : percent("coverOpenBy");
+  }
+  if (kind === "awning") {
+    if (moving) return percent(moving === "opening" ? "coverRetracting" : "coverExtending");
+    return value <= 0 ? t.coverRetracted : value >= 100 ? t.coverExtended : percent("coverExtendedBy");
+  }
+  if (moving) return percent(moving === "opening" ? "coverOpening" : "coverClosing");
+  return value <= 0 ? t.coverOpened : value >= 100 ? t.coverClosed : percent("coverClosedBy");
+};
+
+// src/cover/styles.js
+var STYLE3 = `
+  .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
+  .tile .icon.on { color: var(--state-cover-active-color, var(--state-active-color, #926bc7)); }
+  .auto-line, .info, .locked { text-align: center; font-size: 13px; margin-top: 4px; color: var(--secondary-text-color); }
+  .locked { color: var(--error-color, #db4437); }
+  .control-notes { background: none; margin: 8px 0 0; padding: 0 12px; font-size: 13px; color: var(--secondary-text-color); }
+  .status { margin: 8px 0 12px; padding: 14px; border-radius: 10px; text-align: center; font-size: 14px; background: var(--lox-tile); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .pair button, .wide { padding: 14px; font-weight: 600; }
+  .wide { width: 100%; margin-bottom: 6px; }
+  .steps button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .steps button:active { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, var(--lox-tile)); }
+  .slider { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); font-size: 14px; }
+  .slider .value { font-size: 13px; color: var(--secondary-text-color); }
+  .slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--primary-color, #03a9f4); }
+  .auto { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 12px; padding: 14px 12px; text-align: left; }
+  .auto .knob { font-size: 13px; color: var(--secondary-text-color); }
+  .auto[aria-checked="true"] { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, var(--lox-tile)); }
+`;
+var slider = (name, key) => `
+    <label class="slider ${name}">
+      <span data-t="${key}"></span><span class="value"></span>
+      <input type="range" min="0" max="100" step="1">
+    </label>`;
+var CONTENT3 = `
+    <div class="name"></div>
+    <div class="auto-line" hidden></div>
+    <div class="info" hidden></div>
+    <div class="locked" hidden></div>
+    <div class="status"></div>
+    <div class="pair steps"><button class="step-up"></button><button class="step-down"></button></div>
+    <div class="pair full"><button class="full-up"></button><button class="full-down"></button></div>
+    <button class="wide stop" data-t="coverStop"></button>
+    <button class="wide shade" data-t="coverShade"></button>
+    ${slider("position", "coverPosition")}
+    ${slider("tilt", "coverTilt")}
+    <button class="auto" role="switch"><span data-t="coverAutomatic"></span><span class="knob"></span></button>
+`;
+
+// src/cover/card.js
+var HOLD_MS = 300;
+var LoxoneBeschattung = class extends LoxoneCard {
+  static getConfigElement() {
+    return document.createElement(`${CARD3}-editor`);
+  }
+  static getStubConfig(hass) {
+    const entity = Object.keys(hass.states).find(
+      (id) => id.startsWith("cover.") && DEVICE_TYPES.includes(hass.states[id].attributes.device_type)
+    );
+    return { entity: entity || "" };
+  }
+  setConfig(config) {
+    if (!config.entity || !config.entity.startsWith("cover.")) {
+      throw new Error("Please set a cover entity of a Loxone blind or window");
+    }
+    const previous = this._config?.entity;
+    this._config = config;
+    if (!this.shadowRoot) this._build();
+    if (previous && previous !== config.entity) {
+      this._pending = {};
+      this._notes.reset();
+    }
+    this._update();
+  }
+  _onDialogOpen() {
+    this._notes.load(this._hass, this._config.entity);
+  }
+  connectedCallback() {
+    window.addEventListener("blur", this._onBlur ??= () => this._release?.());
+  }
+  disconnectedCallback() {
+    window.removeEventListener("blur", this._onBlur);
+    this._release?.();
+  }
+  _onDialogClose() {
+    this._endHold();
+    this._log.reset();
+  }
+  _build() {
+    const $ = this._buildShell(STYLE3, CONTENT3);
+    this._el = {
+      name: $(".name"),
+      autoLine: $(".auto-line"),
+      info: $(".info"),
+      locked: $(".locked"),
+      status: $(".status"),
+      steps: $(".steps"),
+      stepUp: $(".step-up"),
+      stepDown: $(".step-down"),
+      fullUp: $(".full-up"),
+      fullDown: $(".full-down"),
+      stop: $(".stop"),
+      shade: $(".shade"),
+      auto: $(".auto"),
+      position: $(".position"),
+      tilt: $(".tilt")
+    };
+    const el = this._el;
+    this._holdable(el.stepUp, "open");
+    this._holdable(el.stepDown, "close");
+    this._release = () => this._endHold();
+    el.fullUp.addEventListener("click", () => this._cover("open_cover"));
+    el.fullDown.addEventListener("click", () => this._cover("close_cover"));
+    el.stop.addEventListener("click", () => this._cover("stop_cover"));
+    el.shade.addEventListener("click", () => this._loxone("quick_shade"));
+    el.auto.addEventListener("click", () => {
+      const on = this._attributes().auto_state === "on";
+      this._loxone(on ? "disable_sun_automation" : "enable_sun_automation", {}, { auto_state: on ? "off" : "on" });
+      this._update();
+    });
+    for (const [box, service, key] of [
+      [el.position, "set_cover_position", "position"],
+      [el.tilt, "set_cover_tilt_position", "tilt_position"]
+    ]) {
+      const slider2 = box.querySelector("input");
+      slider2.addEventListener("input", () => box.querySelector(".value").textContent = `${slider2.value} %`);
+      slider2.addEventListener("change", () => {
+        const kind = box === el.tilt ? "blind" : this._kind;
+        this._cover(service, { [key]: loxonePercent(kind, Number(slider2.value)) });
+      });
+    }
+    this._notes = new ControlNotes();
+    el.info.after(this._notes.element);
+    this._log = new ActivityLog();
+    el.auto.after(this._log.element);
+    this.shadowRoot.append(this._log.dialog);
+  }
+  // Wie in Loxone: ein Tipp sendet einen Impuls, gehalten fährt der Behang bis zum Loslassen.
+  _holdable(button, direction) {
+    const step = (action, entity) => this._call("loxone", "step_cover", { direction, action }, void 0, entity);
+    button.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || this._hold) return;
+      button.setPointerCapture?.(event.pointerId);
+      const hold = { entity: this._config.entity, step, started: false };
+      hold.timer = setTimeout(() => {
+        hold.started = true;
+        step("start", hold.entity);
+      }, HOLD_MS);
+      this._hold = hold;
+    });
+    button.addEventListener("pointerup", () => this._endHold(true));
+    for (const type of ["pointercancel", "lostpointercapture"]) button.addEventListener(type, () => this._endHold());
+    button.addEventListener("contextmenu", (event) => event.preventDefault());
+    button.addEventListener("click", (event) => event.detail === 0 && step("pulse"));
+  }
+  // `tapped`: losgelassen (nicht abgebrochen), dann zählt ein kurzes Drücken als Tipp.
+  _endHold(tapped = false) {
+    const hold = this._hold;
+    if (!hold) return;
+    this._hold = void 0;
+    clearTimeout(hold.timer);
+    if (hold.started) hold.step("stop", hold.entity);
+    else if (tapped) hold.step("pulse", hold.entity);
+  }
+  // Aktion von PyLoxone an diese Entity.
+  _loxone(service, data = {}, expected) {
+    for (const [key, next] of Object.entries(expected ?? {})) {
+      this._pending[key] = { value: next, expires: Date.now() + 8e3 };
+    }
+    this._call("loxone", service, data, expected);
+  }
+  // Aktion von Home Assistant für Abdeckungen.
+  _cover(service, data = {}) {
+    this._call("cover", service, data);
+  }
+  _call(domain, service, data, expected, entity = this._config.entity) {
+    const call = this._hass.callService(domain, service, data, { entity_id: entity });
+    call?.catch((error) => {
+      for (const key of Object.keys(expected ?? {})) delete this._pending[key];
+      this._update();
+      this.dispatchEvent(new CustomEvent("hass-notification", {
+        detail: { message: error?.message ?? String(error) },
+        bubbles: true,
+        composed: true
+      }));
+    });
+  }
+  _renderSlider(box, value, available) {
+    const slider2 = box.querySelector("input");
+    slider2.disabled = !available;
+    if (this.shadowRoot.activeElement === slider2) return;
+    slider2.value = value;
+    box.querySelector(".value").textContent = `${value} %`;
+  }
+  _update() {
+    if (!this._hass || !this._config || !this._el) return;
+    const t = this._translate();
+    const entity = this._hass.states[this._config.entity];
+    const available = !!entity && entity.state !== "unavailable";
+    const attr = available ? this._attributes() : {};
+    const name = this._config.name || attr.friendly_name || this._config.entity;
+    const kind = kindOf(attr);
+    const texts2 = KINDS[kind];
+    this._kind = kind;
+    const el = this._el;
+    const position = isNumber(attr.current_position) ? loxonePercent(kind, attr.current_position) : null;
+    const moving = ["opening", "closing"].includes(entity?.state) ? entity.state : null;
+    let state = !entity ? t.unknown : !available ? t.unavailable : position === null ? t.unknown : stateText(t, kind, position, moving);
+    const tilt = kind === "blind" && isNumber(attr.current_tilt_position) ? loxonePercent(kind, attr.current_tilt_position) : null;
+    if (available && !moving && tilt === 0) state += `, ${t.coverSlatsLevel}`;
+    const automatic = attr.auto_state !== void 0;
+    const autoOn = attr.auto_state === "on";
+    el.autoLine.textContent = automatic ? autoOn ? t.coverAutoActive : t.coverAutoInactive : "";
+    el.autoLine.hidden = !automatic;
+    el.info.textContent = attr.automatic_text || "";
+    el.info.hidden = !attr.automatic_text;
+    el.locked.textContent = attr.locked ? `${t.coverLocked}: ${attr.locked_reason}` : "";
+    el.locked.hidden = !attr.locked;
+    el.name.textContent = name;
+    el.status.textContent = state;
+    el.stepUp.textContent = t[texts2.up];
+    el.stepDown.textContent = t[texts2.down];
+    el.fullUp.textContent = t[texts2.fullUp];
+    el.fullDown.textContent = t[texts2.fullDown];
+    for (const row of [el.stepUp.parentElement, el.fullUp.parentElement]) row.style.direction = texts2.closeFirst ? "rtl" : "";
+    el.steps.hidden = !this._hass.services?.loxone?.step_cover;
+    for (const button of [el.stepUp, el.stepDown, el.fullUp, el.fullDown, el.stop, el.shade, el.auto]) button.disabled = !available;
+    el.steps.title = t.coverHoldHint;
+    el.shade.hidden = attr.device_type !== "Jalousie";
+    el.auto.hidden = !automatic;
+    el.auto.setAttribute("aria-checked", String(autoOn));
+    el.auto.querySelector(".knob").textContent = autoOn ? t.lightOn : t.off;
+    el.position.querySelector("[data-t]").textContent = t[kind === "window" ? "coverOpened" : kind === "awning" ? "coverExtendedLabel" : "coverClosed"];
+    el.position.hidden = position === null;
+    if (position !== null) this._renderSlider(el.position, position, available);
+    el.tilt.hidden = tilt === null;
+    if (tilt !== null) this._renderSlider(el.tilt, tilt, available);
+    this._log.update(this._hass, this._config.entity, t);
+    this._log.element.hidden = !available;
+    const open = available && (kind === "awning" ? position > 0 : attr.current_position > 0);
+    this._renderTile({
+      colour: open ? "on" : "",
+      icon: texts2.icons[open ? 1 : 0],
+      title: name,
+      state: autoOn ? `${state} · ${t.coverAutoShort}` : state
+    });
+  }
+};
+
+// src/cover/index.js
+var SCHEMA3 = [
+  { name: "entity", required: true, selector: { entity: { domain: "cover", integration: "loxone" } } },
+  { name: "name", selector: { text: {} } }
+];
+var LABELS3 = { entity: "editorCoverEntity", name: "editorName" };
+defineEditor(`${CARD3}-editor`, SCHEMA3, LABELS3);
+registerCard({
+  type: CARD3,
+  card: LoxoneBeschattung,
+  name: "Loxone Blind and Window",
+  description: "Blinds, shutters, curtains, awnings and windows of PyLoxone in Loxone style"
 });
