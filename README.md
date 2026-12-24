@@ -67,8 +67,8 @@ so that the browser loads the new version.
 ## Room controller card
 
 <p>
-  <img src="images/room-controller.png" alt="Room controller card: actual temperature, operating mode and target temperature" width="380">
-  <img src="images/room-controller-modes.png" alt="Room controller card with the list of temperature modes" width="380">
+  <img src="images/room-controller.png" alt="Room controller card: note, actual temperature, operating mode, history and activity log" width="260">
+  <img src="images/room-controller-temperatures.png" alt="Room controller card with the comfort, eco and protection temperatures" width="260">
 </p>
 
 Pick the room controller in the card editor, or use YAML:
@@ -111,6 +111,10 @@ entity: light.living_room_lights
 name: Living room # optional
 ```
 
+<p>
+  <img src="images/light-controller.png" alt="Light controller card: note, master brightness and colour, moods and light circuits" width="300">
+</p>
+
 The tile shows whether the light is on and which mood is active. Tap it to open:
 
 - **Master brightness and colour:** one slider and one colour setting for all circuits (only with
@@ -135,6 +139,10 @@ type: custom:loxone-beschattung
 entity: cover.living_room_blind
 name: Living room # optional
 ```
+
+<p>
+  <img src="images/blind.png" alt="Blind card: position, up and down, full travel, stop, shade and activity log" width="300">
+</p>
 
 For Loxone blinds, shutters, curtains, awnings (`Jalousie`) and windows (`Window`). The values are
 counted as in Loxone: closed or extended share for blinds, open share for windows. Home Assistant
