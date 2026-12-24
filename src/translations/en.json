@@ -77,6 +77,7 @@
   "lightNewMoodHint": "A new mood stores the lighting as it is now.",
   "lightCreateMood": "Create mood",
   "lightManual": "Manual",
+  "lightPresenceDetection": "Presence detection",
   "lightDaylight": "Daylight",
   "lightStartDaylight": "Follow the daylight",
   "lightDaylightMode": "Runs",

@@ -33,7 +33,7 @@ If you want to support my work on PyLoxone you can buy me a coffee:
 |---|---|
 | Room controller card | 0.14.x (falls back to raw commands), better 0.15.0 or newer |
 | Light controller card, activity log | 0.15.0 or newer |
-| Note of a control, up and down of the blind card | newer than 0.15.0 |
+| Note of a control, up and down of the blind card, presence detection | newer than 0.15.0 |
 
 Where PyLoxone lacks an action, the card hides the part that needs it.
 
@@ -112,7 +112,7 @@ name: Living room # optional
 ```
 
 <p>
-  <img src="images/light-controller.png" alt="Light controller card: note, master brightness and colour, moods and light circuits" width="300">
+  <img src="images/light-controller.png" alt="Light controller card: note, master brightness and colour, moods, light circuits and presence detection" width="300">
 </p>
 
 The tile shows whether the light is on and which mood is active. Tap it to open:
@@ -126,6 +126,8 @@ The tile shows whether the light is on and which mood is active. Tap it to open:
 - **Light circuits:** switch circuits on and off, dim dimmers (colour circuits have an on/off button; tap the name to set colour or white tone and brightness).
 - **Note:** the note entered for the control in Loxone is shown under the state (needs a PyLoxone with
   `loxone.get_control_notes`; without it nothing is shown).
+- **Presence detection:** switch whether the controller reacts to its presence and motion detectors.
+  Needs a PyLoxone with `loxone.set_presence_detection`; without it the switch is hidden.
 - **Activity log:** as on the room controller card.
 
 The card only talks to PyLoxone actions (`loxone.select_mood`, `loxone.set_circuit`, ...), never

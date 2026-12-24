@@ -41,7 +41,10 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
   }
 
   _reported(key, actual, expected) {
-    return key === "active_moods" ? sameIds(actual, expected) : actual === expected;
+    if (key === "active_moods") return sameIds(actual, expected);
+    // presence ist eine Bitmaske; nur Bit 2 sagt, ob die Erkennung eingeschaltet ist.
+    if (key === "presence") return actual != null && (actual & 2) === (expected & 2);
+    return actual === expected;
   }
 
   _circuitsAreOpen() {
@@ -70,7 +73,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       name: $(".name"), status: $(".status"), notice: $(".notice"),
       masterBox: $(".master-box"), masterColour: $(".master-colour"), masterValue: $(".master-box .value"), masterSlider: $(".master-box input"),
       moodsBox: $(".moods-box"), moods: $(".moods"), editToggle: $(".edit-toggle"), saveAs: $(".save-as"),
-      circuitsBox: $(".circuits-box"), circuits: $(".circuits"), circuitsToggle: $(".circuits-toggle"), circuitsTitle: $(".circuits-title"),
+      circuitsBox: $(".circuits-box"), presence: $(".presence"), circuits: $(".circuits"), circuitsToggle: $(".circuits-toggle"), circuitsTitle: $(".circuits-title"),
     };
     const slider = this._el.masterSlider;
     slider.addEventListener("input", () => (this._el.masterValue.textContent = `${slider.value} %`));
@@ -134,7 +137,12 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     // Wie in Loxone steht der Hinweis direkt unter dem Zustand.
     this._notes = new ControlNotes();
     $(".status").after(this._notes.element);
-    this._el.circuitsBox.after(this._log.element);
+    this._el.presence.addEventListener("click", () => {
+      const value = this._attributes().presence;
+      const enabled = !(value & 2);
+      this._action("set_presence_detection", { enabled }, { presence: enabled ? value | 2 : value & ~2 });
+    });
+    this._el.presence.after(this._log.element);
     this.shadowRoot.append(this._log.dialog);
   }
 
@@ -197,8 +205,20 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     el.circuitsTitle.textContent = `${t.lightCircuits} (${this._circuitCount})`;
     if (moods) this._renderMoods(moods, active, t);
     if (attr.circuits) this._renderCircuits(attr.circuits, available);
+    this._renderPresence(attr.presence, available, t);
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = !available;
+  }
+
+  // Der Schalter steht auch ohne Melder da; ohne die Aktion von PyLoxone fehlt er.
+  _renderPresence(value, available, t) {
+    const button = this._el.presence;
+    button.hidden = !this._hass.services?.loxone?.set_presence_detection;
+    const known = available && value != null;
+    const on = known && (value & 2) !== 0;
+    button.disabled = !known;
+    button.setAttribute("aria-checked", String(on));
+    button.querySelector(".knob").textContent = known ? (on ? t.lightOn : t.off) : t.unknown;
   }
 
   // Die Master-Farbe ist ein Farbkreis wie die anderen, nur für alle Kreise zusammen.

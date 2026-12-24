@@ -80,6 +80,7 @@ var cs_default = {
   lightNewMoodHint: "Nová nálada uloží osvětlení tak, jak je teď.",
   lightCreateMood: "Vytvořit náladu",
   lightManual: "Ručně",
+  lightPresenceDetection: "Detekce přítomnosti",
   lightDaylight: "Denní světlo",
   lightStartDaylight: "Sledovat denní světlo",
   lightDaylightMode: "Běží",
@@ -212,6 +213,7 @@ var de_default = {
   lightNewMoodHint: "Eine neue Stimmung speichert das Licht, wie es jetzt ist.",
   lightCreateMood: "Stimmung anlegen",
   lightManual: "Manuell",
+  lightPresenceDetection: "Anwesenheitserkennung",
   lightDaylight: "Tageslicht",
   lightStartDaylight: "Dem Tageslicht folgen",
   lightDaylightMode: "Läuft",
@@ -344,6 +346,7 @@ var en_default = {
   lightNewMoodHint: "A new mood stores the lighting as it is now.",
   lightCreateMood: "Create mood",
   lightManual: "Manual",
+  lightPresenceDetection: "Presence detection",
   lightDaylight: "Daylight",
   lightStartDaylight: "Follow the daylight",
   lightDaylightMode: "Runs",
@@ -1671,6 +1674,9 @@ var STYLE2 = `
   .circuits-toggle ha-icon { transition: transform .15s; }
   .circuits-toggle[aria-expanded="true"] ha-icon { transform: rotate(180deg); }
   .circuits-box .circuits { margin-top: 6px; }
+  .presence { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-top: 16px; padding: 14px 12px; text-align: left; }
+  .presence .knob { font-size: 13px; color: var(--secondary-text-color); }
+  .presence[aria-checked="true"] { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, var(--lox-tile)); }
   .head { display: flex; align-items: center; justify-content: space-between; }
   .save-as { width: 100%; margin-top: 6px; padding: 12px; background: color-mix(in srgb, var(--primary-color, #03a9f4) 18%, transparent); }
   .save-dialog { width: min(480px, calc(100vw - 24px)); }
@@ -1759,6 +1765,7 @@ var CONTENT2 = `
       <button class="circuits-toggle" aria-expanded="false"><span class="circuits-title"></span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
       <div class="circuits"></div>
     </div>
+    <button class="presence" role="switch" hidden><span data-t="lightPresenceDetection"></span><span class="knob"></span></button>
 `;
 
 // src/light-controller/card.js
@@ -1793,7 +1800,9 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     this._update();
   }
   _reported(key, actual, expected) {
-    return key === "active_moods" ? sameIds(actual, expected) : actual === expected;
+    if (key === "active_moods") return sameIds(actual, expected);
+    if (key === "presence") return actual != null && (actual & 2) === (expected & 2);
+    return actual === expected;
   }
   _circuitsAreOpen() {
     return this._circuitsOpen ?? (this._circuitCount ?? 0) <= 3;
@@ -1826,6 +1835,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       editToggle: $(".edit-toggle"),
       saveAs: $(".save-as"),
       circuitsBox: $(".circuits-box"),
+      presence: $(".presence"),
       circuits: $(".circuits"),
       circuitsToggle: $(".circuits-toggle"),
       circuitsTitle: $(".circuits-title")
@@ -1885,7 +1895,12 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     this._log = new ActivityLog();
     this._notes = new ControlNotes();
     $(".status").after(this._notes.element);
-    this._el.circuitsBox.after(this._log.element);
+    this._el.presence.addEventListener("click", () => {
+      const value = this._attributes().presence;
+      const enabled = !(value & 2);
+      this._action("set_presence_detection", { enabled }, { presence: enabled ? value | 2 : value & ~2 });
+    });
+    this._el.presence.after(this._log.element);
     this.shadowRoot.append(this._log.dialog);
   }
   // Eine Aktion von PyLoxone an diese Lichtsteuerung.
@@ -1942,8 +1957,19 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     el.circuitsTitle.textContent = `${t.lightCircuits} (${this._circuitCount})`;
     if (moods) this._renderMoods(moods, active, t);
     if (attr.circuits) this._renderCircuits(attr.circuits, available);
+    this._renderPresence(attr.presence, available, t);
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = !available;
+  }
+  // Der Schalter steht auch ohne Melder da; ohne die Aktion von PyLoxone fehlt er.
+  _renderPresence(value, available, t) {
+    const button = this._el.presence;
+    button.hidden = !this._hass.services?.loxone?.set_presence_detection;
+    const known = available && value != null;
+    const on = known && (value & 2) !== 0;
+    button.disabled = !known;
+    button.setAttribute("aria-checked", String(on));
+    button.querySelector(".knob").textContent = known ? on ? t.lightOn : t.off : t.unknown;
   }
   // Die Master-Farbe ist ein Farbkreis wie die anderen, nur für alle Kreise zusammen.
   _renderMasterColour(master, available, t) {
