@@ -34,7 +34,7 @@ If you want to support my work on PyLoxone you can buy me a coffee:
 |---|---|
 | Room controller card | 0.14.x (falls back to raw commands), better 0.15.0 or newer |
 | Light controller card, activity log | 0.15.0 or newer |
-| Note of a control, up and down of the blind card, presence detection, central light card | newer than 0.15.0 |
+| Note of a control, up and down of the blind card, presence detection, central light card | 0.16.0 or newer |
 
 Where PyLoxone lacks an action, the card hides the part that needs it.
 
