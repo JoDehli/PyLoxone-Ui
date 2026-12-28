@@ -215,10 +215,16 @@ export class LoxoneBeschattung extends LoxoneCard {
     // Einen kurzen Schritt gibt es erst mit der Aktion von PyLoxone.
     el.steps.hidden = !this._hass.services?.loxone?.step_cover;
     for (const button of [el.stepUp, el.stepDown, el.fullUp, el.fullDown, el.stop, el.shade, el.auto]) button.disabled = !available;
+    // Eine Richtung, die nichts mehr bewirkt, wird ausgegraut: ganz oben kein Hoch, ganz unten kein Runter.
+    // `position` zählt wie in Loxone, beim Fenster ist es der offene Anteil – dort also umgekehrt.
+    const canUp = position === null || (kind === "window" ? position < 100 : position > 0);
+    const canDown = position === null || (kind === "window" ? position > 0 : position < 100);
+    for (const button of [el.stepUp, el.fullUp, el.tileUp]) button.disabled = button.disabled || !canUp;
+    for (const button of [el.stepDown, el.fullDown, el.tileDown]) button.disabled = button.disabled || !canDown;
     // Griffe auf der Kachel: abschaltbar über `actions: false`, der Stich gibt es nur bei Jalousien.
     el.tileActions.hidden = this._config.actions === false;
     el.tileShade.hidden = attr.device_type !== "Jalousie";
-    for (const button of [el.tileShade, el.tileUp, el.tileStop, el.tileDown]) button.disabled = !available;
+    for (const button of [el.tileShade, el.tileStop]) button.disabled = !available;
     el.steps.title = t.coverHoldHint;
     el.shade.hidden = attr.device_type !== "Jalousie";
     el.auto.hidden = !automatic;

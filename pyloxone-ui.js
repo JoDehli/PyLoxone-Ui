@@ -2826,9 +2826,13 @@ var LoxoneBeschattung = class extends LoxoneCard {
     for (const row of [el.stepUp.parentElement, el.fullUp.parentElement]) row.style.direction = texts2.closeFirst ? "rtl" : "";
     el.steps.hidden = !this._hass.services?.loxone?.step_cover;
     for (const button of [el.stepUp, el.stepDown, el.fullUp, el.fullDown, el.stop, el.shade, el.auto]) button.disabled = !available;
+    const canUp = position === null || (kind === "window" ? position < 100 : position > 0);
+    const canDown = position === null || (kind === "window" ? position > 0 : position < 100);
+    for (const button of [el.stepUp, el.fullUp, el.tileUp]) button.disabled = button.disabled || !canUp;
+    for (const button of [el.stepDown, el.fullDown, el.tileDown]) button.disabled = button.disabled || !canDown;
     el.tileActions.hidden = this._config.actions === false;
     el.tileShade.hidden = attr.device_type !== "Jalousie";
-    for (const button of [el.tileShade, el.tileUp, el.tileStop, el.tileDown]) button.disabled = !available;
+    for (const button of [el.tileShade, el.tileStop]) button.disabled = !available;
     el.steps.title = t.coverHoldHint;
     el.shade.hidden = attr.device_type !== "Jalousie";
     el.auto.hidden = !automatic;

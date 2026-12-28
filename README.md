@@ -177,7 +177,8 @@ counts the open share for both.
 - **Note** of the control and the **activity log**.
 
 The tile already carries four buttons – **shade** (blinds only), **up**, **stop** and **down** – so a blind can
-be moved without opening the card first. They travel fully, like the *full travel* buttons in the window.
+be moved without opening the card first. They travel fully, like the *full travel* buttons in the window,
+and a direction that would change nothing is greyed out (no **down** when the blind is already closed).
 Add `actions: false` to the card config to keep only the plain tile.
 
 Up and down need a PyLoxone with `loxone.step_cover`. Gates are not covered yet.
