@@ -54,13 +54,30 @@ export class LoxoneBeschattung extends LoxoneCard {
 
   _build() {
     const $ = this._buildShell(STYLE, CONTENT);
+    // Vier Griffe direkt auf der Kachel, damit man nicht erst das Fenster öffnen muss.
+    const actions = document.createElement("div");
+    actions.className = "tile-actions";
+    actions.innerHTML = `
+      <button class="shade" data-aria="coverShade"><ha-icon icon="mdi:blinds-horizontal"></ha-icon></button>
+      <button class="up" data-aria="coverUp"><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+      <button class="stop" data-aria="coverStop"><ha-icon icon="mdi:stop"></ha-icon></button>
+      <button class="down" data-aria="coverDown"><ha-icon icon="mdi:arrow-down"></ha-icon></button>`;
+    this.shadowRoot.querySelector("ha-card").append(actions);
     this._el = {
       name: $(".name"), autoLine: $(".auto-line"), info: $(".info"), locked: $(".locked"), status: $(".status"),
       steps: $(".steps"), stepUp: $(".step-up"), stepDown: $(".step-down"),
       fullUp: $(".full-up"), fullDown: $(".full-down"), stop: $(".stop"), shade: $(".shade"),
       auto: $(".auto"), position: $(".position"), tilt: $(".tilt"),
+      tileActions: actions,
+      tileShade: $(".tile-actions .shade"), tileUp: $(".tile-actions .up"),
+      tileStop: $(".tile-actions .stop"), tileDown: $(".tile-actions .down"),
     };
     const el = this._el;
+    // Die Griffe auf der Kachel machen dieselbe Fahrt wie die Knöpfe im Fenster.
+    el.tileUp.addEventListener("click", () => this._cover("open_cover"));
+    el.tileStop.addEventListener("click", () => this._cover("stop_cover"));
+    el.tileDown.addEventListener("click", () => this._cover("close_cover"));
+    el.tileShade.addEventListener("click", () => this._loxone("quick_shade"));
     this._holdable(el.stepUp, "open");
     this._holdable(el.stepDown, "close");
     // Wird die Seite verlassen, während jemand hält, wird angehalten.
@@ -198,6 +215,10 @@ export class LoxoneBeschattung extends LoxoneCard {
     // Einen kurzen Schritt gibt es erst mit der Aktion von PyLoxone.
     el.steps.hidden = !this._hass.services?.loxone?.step_cover;
     for (const button of [el.stepUp, el.stepDown, el.fullUp, el.fullDown, el.stop, el.shade, el.auto]) button.disabled = !available;
+    // Griffe auf der Kachel: abschaltbar über `actions: false`, der Stich gibt es nur bei Jalousien.
+    el.tileActions.hidden = this._config.actions === false;
+    el.tileShade.hidden = attr.device_type !== "Jalousie";
+    for (const button of [el.tileShade, el.tileUp, el.tileStop, el.tileDown]) button.disabled = !available;
     el.steps.title = t.coverHoldHint;
     el.shade.hidden = attr.device_type !== "Jalousie";
     el.auto.hidden = !automatic;

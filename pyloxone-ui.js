@@ -546,7 +546,11 @@ var BASE_STYLE = `
     box-sizing: border-box; width: min(420px, calc(100vw - 24px)); max-height: 90vh; overflow: auto;
     padding: 16px; border: 0; border-radius: var(--ha-card-border-radius, 12px);
     color: var(--primary-text-color);
-    background: var(--ha-card-background, var(--card-background-color, #fff));
+    /* Das Theme setzt ha-card-background oft halb durchsichtig (Kacheln über einem Hintergrundbild).
+       Im Fenster wäre der Inhalt dann schwer lesbar, deshalb liegt die Kartenfarbe über einer deckenden
+       Fläche statt sie zu ersetzen. */
+    background-color: var(--primary-background-color, var(--card-background-color, #fff));
+    background-image: linear-gradient(var(--ha-card-background, transparent), var(--ha-card-background, transparent));
   }
   dialog::backdrop { background: rgba(0, 0, 0, .55); }
   /* Kopfzeile: der Name mittig, das X auf gleicher Höhe in der Ecke. */
@@ -2576,6 +2580,19 @@ var stateText = (t, kind, value, moving) => {
 
 // src/cover/styles.js
 var STYLE3 = `
+  /* Kachel: Text links, die vier Griffe rechts – wie in der Kachel von Home Assistant. */
+  :host ha-card { display: flex; align-items: center; }
+  .tile { flex: 1 1 auto; min-width: 0; }
+  .tile-actions {
+    display: flex; align-items: center; gap: 2px; flex: none; padding-right: 8px;
+  }
+  .tile-actions button {
+    display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+    border-radius: 50%; background: transparent; color: var(--secondary-text-color);
+  }
+  .tile-actions button:hover { background: var(--lox-tile); }
+  .tile-actions button:active { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, var(--lox-tile)); }
+  .tile-actions ha-icon { --mdc-icon-size: 20px; }
   .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
   .tile .icon.on { color: var(--state-cover-active-color, var(--state-active-color, #926bc7)); }
   .auto-line, .info, .locked { text-align: center; font-size: 13px; margin-top: 4px; color: var(--secondary-text-color); }
@@ -2655,6 +2672,14 @@ var LoxoneBeschattung = class extends LoxoneCard {
   }
   _build() {
     const $ = this._buildShell(STYLE3, CONTENT3);
+    const actions = document.createElement("div");
+    actions.className = "tile-actions";
+    actions.innerHTML = `
+      <button class="shade" data-aria="coverShade"><ha-icon icon="mdi:blinds-horizontal"></ha-icon></button>
+      <button class="up" data-aria="coverUp"><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+      <button class="stop" data-aria="coverStop"><ha-icon icon="mdi:stop"></ha-icon></button>
+      <button class="down" data-aria="coverDown"><ha-icon icon="mdi:arrow-down"></ha-icon></button>`;
+    this.shadowRoot.querySelector("ha-card").append(actions);
     this._el = {
       name: $(".name"),
       autoLine: $(".auto-line"),
@@ -2670,9 +2695,18 @@ var LoxoneBeschattung = class extends LoxoneCard {
       shade: $(".shade"),
       auto: $(".auto"),
       position: $(".position"),
-      tilt: $(".tilt")
+      tilt: $(".tilt"),
+      tileActions: actions,
+      tileShade: $(".tile-actions .shade"),
+      tileUp: $(".tile-actions .up"),
+      tileStop: $(".tile-actions .stop"),
+      tileDown: $(".tile-actions .down")
     };
     const el = this._el;
+    el.tileUp.addEventListener("click", () => this._cover("open_cover"));
+    el.tileStop.addEventListener("click", () => this._cover("stop_cover"));
+    el.tileDown.addEventListener("click", () => this._cover("close_cover"));
+    el.tileShade.addEventListener("click", () => this._loxone("quick_shade"));
     this._holdable(el.stepUp, "open");
     this._holdable(el.stepDown, "close");
     this._release = () => this._endHold();
@@ -2792,6 +2826,9 @@ var LoxoneBeschattung = class extends LoxoneCard {
     for (const row of [el.stepUp.parentElement, el.fullUp.parentElement]) row.style.direction = texts2.closeFirst ? "rtl" : "";
     el.steps.hidden = !this._hass.services?.loxone?.step_cover;
     for (const button of [el.stepUp, el.stepDown, el.fullUp, el.fullDown, el.stop, el.shade, el.auto]) button.disabled = !available;
+    el.tileActions.hidden = this._config.actions === false;
+    el.tileShade.hidden = attr.device_type !== "Jalousie";
+    for (const button of [el.tileShade, el.tileUp, el.tileStop, el.tileDown]) button.disabled = !available;
     el.steps.title = t.coverHoldHint;
     el.shade.hidden = attr.device_type !== "Jalousie";
     el.auto.hidden = !automatic;
