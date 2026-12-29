@@ -1,4 +1,6 @@
-export const CARD = "loxone-raumregelung";
+export const CARD = "loxone-room-controller";
+// Name up to 0.6.2; existing dashboards still use it.
+export const OLD_CARD = "loxone-raumregelung";
 
 // Value of the attribute "operating_mode" (= setOperatingMode/<n>)
 export const MODES = {

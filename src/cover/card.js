@@ -8,7 +8,7 @@ import { ControlNotes } from "../shared/notes.js";
 // Pressed for this long, it counts as holding.
 const HOLD_MS = 300;
 
-export class LoxoneBeschattung extends LoxoneCard {
+export class LoxoneCover extends LoxoneCard {
   static getConfigElement() {
     return document.createElement(`${CARD}-editor`);
   }

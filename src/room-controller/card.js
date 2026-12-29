@@ -8,7 +8,7 @@ import { ControlNotes } from "../shared/notes.js";
 import { LoxoneCard } from "../shared/card.js";
 import { format, isNumber } from "../shared/format.js";
 
-export class LoxoneRaumregelung extends LoxoneCard {
+export class LoxoneRoomController extends LoxoneCard {
   static getConfigElement() {
     return document.createElement(`${CARD}-editor`);
   }
@@ -297,4 +297,4 @@ export class LoxoneRaumregelung extends LoxoneCard {
   }
 }
 
-Object.assign(LoxoneRaumregelung.prototype, endTimeMethods, temperatureMethods);
+Object.assign(LoxoneRoomController.prototype, endTimeMethods, temperatureMethods);
