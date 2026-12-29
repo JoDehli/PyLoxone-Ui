@@ -48,6 +48,7 @@ export const CONTENT = `
     <div class="status"></div>
     <div class="pair steps"><button class="step-up"></button><button class="step-down"></button></div>
     <div class="pair full"><button class="full-up"></button><button class="full-down"></button></div>
+    <button class="wide partial" data-t="gatePartial"></button>
     <button class="wide stop" data-t="coverStop"></button>
     <button class="wide shade" data-t="coverShade"></button>
     ${slider("position", "coverPosition")}

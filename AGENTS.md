@@ -13,7 +13,7 @@ HACS as a single file, `pyloxone-ui.js`.
 | `loxone-room-controller` | `src/room-controller/` | `IRoomControllerV2` |
 | `loxone-light-controller` | `src/light-controller/` | `LightControllerV2` |
 | `loxone-central-light` | `src/central-light/` | `CentralLightController` |
-| `loxone-cover` | `src/cover/` | `Jalousie`, `Window` |
+| `loxone-cover` | `src/cover/` | `Jalousie`, `Window`, `Gate` |
 
 ## What we use
 
