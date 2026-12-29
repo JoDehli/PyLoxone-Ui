@@ -163,7 +163,43 @@ var cs_default = {
   centralOn: "Zapnuto {on} z {all}",
   centralAllAreOff: "Vše vypnuto",
   centralUnknown: "neznámé: {}",
-  editorCentralEntity: "Centrální světlo (entita světla)"
+  editorCentralEntity: "Centrální světlo (entita světla)",
+  editorHvacEntity: "Řízení vytápění a chlazení (entita senzoru)",
+  hvacOutdoor: "Venku",
+  hvacRooms: "Místnosti",
+  hvacMode: "Režim",
+  hvacModeTimer: "Režim '{}' je aktivní",
+  hvacEditLimits: "Upravit meze",
+  hvacAllRooms: "Všechny místnosti",
+  hvacDemandPer: "Požadavek na m²",
+  hvacThreshold: "Práh {} %",
+  hvacOutside: "venku {}",
+  hvacPast48: "Průměrná teplota, posledních 48 h",
+  hvacNext48: "Průměrná teplota, příštích 48 h",
+  hvacLimitsTitle: "Zóny venkovní teploty",
+  hvacNoHeatingAbove: "Vytápění není povoleno, pokud je více než",
+  hvacNoCoolingBelow: "Chlazení není povoleno, pokud je méně než",
+  hvacBothAllowed: "Vytápění a chlazení povoleno",
+  hvacNoneAllowed: "Vytápění a chlazení není povoleno",
+  hvacByLogic: "Nastaveno logikou",
+  hvacNoOutdoor: "Venkovní teplota neposkytuje žádná data. Zkontrolujte prosím nastavení nebo internetové připojení Miniserveru.",
+  hvacNoPast48: "Pro průměrnou venkovní teplotu za posledních 48 hodin zatím není dostatek údajů.",
+  hvacNoNext48: "Průměrná venkovní teplota v následujících 48 hodinách neposkytuje žádná data. Zkontrolujte prosím nastavení nebo internetové připojení Miniserveru.",
+  hvacHeatingActive: "Vytápění aktivní",
+  hvacCoolingActive: "Chlazení aktivní",
+  hvacBothActive: "Vytápění a chlazení aktivní",
+  hvacHeatingDisabled: "Vytápění vypnuto",
+  hvacCoolingDisabled: "Chlazení vypnuto",
+  hvacBothInactive: "Vytápění a chlazení neaktivní",
+  hvacTooWarm: "Venku je na vytápění příliš teplo",
+  hvacTooCold: "Venku je na chlazení příliš chladno",
+  hvacBothBlocked: "Nedostupné kvůli venkovní teplotě",
+  hvacLittleDemand: "Nedostatečný požadavek",
+  hvacHeatDemand: "Požadavek na vytápění",
+  hvacCoolDemand: "Požadavek na chlazení",
+  hvacNoDemand: "Žádný požadavek",
+  hvacDemandTitle: "Co ovlivňuje požadavek místnosti",
+  hvacDemandText: "Požadavek závisí na velikosti místnosti a na tom, jak daleko je její teplota od cílové hodnoty.\n\nObsazené místnosti mají přednost: systém přepne na chlazení, jen pokud potřebují více chlazení než vytápění."
 };
 
 // src/translations/de.json
@@ -329,7 +365,43 @@ var de_default = {
   centralOn: "{on} von {all} an",
   centralAllAreOff: "Alles aus",
   centralUnknown: "{} unbekannt",
-  editorCentralEntity: "Zentral-Licht (Licht-Entität)"
+  editorCentralEntity: "Zentral-Licht (Licht-Entität)",
+  editorHvacEntity: "Heiz- und Kühlsteuerung (Sensor-Entität)",
+  hvacOutdoor: "Außen",
+  hvacRooms: "Räume",
+  hvacMode: "Modus",
+  hvacModeTimer: "Modus '{}' aktiv",
+  hvacEditLimits: "Grenzen ändern",
+  hvacAllRooms: "Alle Räume",
+  hvacDemandPer: "Bedarf pro m²",
+  hvacThreshold: "Schwelle {} %",
+  hvacOutside: "außen {}",
+  hvacPast48: "Ø Temperatur, letzte 48 h",
+  hvacNext48: "Ø Temperatur, nächste 48 h",
+  hvacLimitsTitle: "Außentemperatur Zonen",
+  hvacNoHeatingAbove: "Heizen nicht erlaubt wenn mehr als",
+  hvacNoCoolingBelow: "Kühlen nicht erlaubt wenn weniger als",
+  hvacBothAllowed: "Heizen und Kühlen erlaubt",
+  hvacNoneAllowed: "Heizen und Kühlen nicht erlaubt",
+  hvacByLogic: "Durch Logik definiert",
+  hvacNoOutdoor: "Die Außentemperatur liefert keine Daten. Bitte die Konfiguration oder die Internetverbindung des Miniservers prüfen.",
+  hvacNoPast48: "Für die durchschnittliche Außentemperatur der letzten 48 Stunden gibt es noch nicht genügend Daten.",
+  hvacNoNext48: "Die durchschnittliche Außentemperatur der nächsten 48 Stunden liefert keine Daten. Bitte die Konfiguration oder die Internetverbindung des Miniservers prüfen.",
+  hvacHeatingActive: "Heizen aktiv",
+  hvacCoolingActive: "Kühlen aktiv",
+  hvacBothActive: "Heizen und Kühlen aktiv",
+  hvacHeatingDisabled: "Heizen deaktiviert",
+  hvacCoolingDisabled: "Kühlen deaktiviert",
+  hvacBothInactive: "Heizen und Kühlen inaktiv",
+  hvacTooWarm: "Außen zu warm zum Heizen",
+  hvacTooCold: "Außen zu kalt zum Kühlen",
+  hvacBothBlocked: "Nicht verfügbar aufgrund der Außentemperatur",
+  hvacLittleDemand: "Zu geringer Bedarf",
+  hvacHeatDemand: "Heizbedarf",
+  hvacCoolDemand: "Kühlbedarf",
+  hvacNoDemand: "Keine Anforderung",
+  hvacDemandTitle: "Was beeinflusst den Raumbedarf",
+  hvacDemandText: "Der Bedarf richtet sich nach der Größe eines Raums und der Abweichung seiner Temperatur vom Zielwert.\n\nBelegte Räume haben Vorrang: Nur wenn sie mehr Kühlung als Wärme benötigen, schaltet das System auf Kühlen um."
 };
 
 // src/translations/en.json
@@ -495,7 +567,43 @@ var en_default = {
   centralOn: "{on} of {all} on",
   centralAllAreOff: "All off",
   centralUnknown: "{} unknown",
-  editorCentralEntity: "Central light (light entity)"
+  editorCentralEntity: "Central light (light entity)",
+  editorHvacEntity: "HVAC controller (sensor entity)",
+  hvacOutdoor: "Outdoor",
+  hvacRooms: "Rooms",
+  hvacMode: "Mode",
+  hvacModeTimer: "'{}' mode active",
+  hvacEditLimits: "Edit limits",
+  hvacAllRooms: "See all rooms",
+  hvacDemandPer: "Demand per m²",
+  hvacThreshold: "Threshold {} %",
+  hvacOutside: "{} outside",
+  hvacPast48: "Average temperature, past 48 h",
+  hvacNext48: "Average temperature, next 48 h",
+  hvacLimitsTitle: "Outdoor temperature zones",
+  hvacNoHeatingAbove: "Heating not allowed if above",
+  hvacNoCoolingBelow: "Cooling not allowed if below",
+  hvacBothAllowed: "Heating and cooling allowed",
+  hvacNoneAllowed: "Heating and cooling not allowed",
+  hvacByLogic: "Set by logic",
+  hvacNoOutdoor: "The outdoor temperature is not providing any data. Please check the configuration or the internet connection of the Miniserver.",
+  hvacNoPast48: "There is not enough data yet for the average outdoor temperature of the past 48 hours.",
+  hvacNoNext48: "The average outdoor temperature of the next 48 hours is not providing any data. Please check the configuration or the internet connection of the Miniserver.",
+  hvacHeatingActive: "Heating active",
+  hvacCoolingActive: "Cooling active",
+  hvacBothActive: "Heating and cooling active",
+  hvacHeatingDisabled: "Heating disabled",
+  hvacCoolingDisabled: "Cooling disabled",
+  hvacBothInactive: "Heating and cooling inactive",
+  hvacTooWarm: "Too warm outside for heating",
+  hvacTooCold: "Too cold outside for cooling",
+  hvacBothBlocked: "Unavailable due to outdoor temperature",
+  hvacLittleDemand: "Not enough demand",
+  hvacHeatDemand: "Heating demand",
+  hvacCoolDemand: "Cooling demand",
+  hvacNoDemand: "No demand",
+  hvacDemandTitle: "What affects room demand",
+  hvacDemandText: "The demand depends on the size of a room and on how far its temperature is from the target.\n\nOccupied rooms have priority: the system only switches to cooling if they need more cooling than heating."
 };
 
 // src/translations/index.js
@@ -3239,21 +3347,21 @@ var loxonePercent = (kind, position) => {
   return Math.round(KINDS2[kind].countsOpen ? position : 100 - position);
 };
 var stateText = (t, kind, value, moving) => {
-  const percent = (key) => t[key].replace("{}", value);
+  const percent2 = (key) => t[key].replace("{}", value);
   if (kind === "window") {
-    if (moving) return percent(moving === "opening" ? "coverOpening" : "coverClosing");
-    return value <= 0 ? t.coverClosed : percent("coverOpenBy");
+    if (moving) return percent2(moving === "opening" ? "coverOpening" : "coverClosing");
+    return value <= 0 ? t.coverClosed : percent2("coverOpenBy");
   }
   if (kind === "gate") {
     if (moving) return t[moving === "opening" ? "gateOpening" : "gateClosing"];
-    return value <= 0 ? t.coverClosed : value >= 100 ? t.coverOpened : percent("coverOpenBy");
+    return value <= 0 ? t.coverClosed : value >= 100 ? t.coverOpened : percent2("coverOpenBy");
   }
   if (kind === "awning") {
-    if (moving) return percent(moving === "opening" ? "coverRetracting" : "coverExtending");
-    return value <= 0 ? t.coverRetracted : value >= 100 ? t.coverExtended : percent("coverExtendedBy");
+    if (moving) return percent2(moving === "opening" ? "coverRetracting" : "coverExtending");
+    return value <= 0 ? t.coverRetracted : value >= 100 ? t.coverExtended : percent2("coverExtendedBy");
   }
-  if (moving) return percent(moving === "opening" ? "coverOpening" : "coverClosing");
-  return value <= 0 ? t.coverOpened : value >= 100 ? t.coverClosed : percent("coverClosedBy");
+  if (moving) return percent2(moving === "opening" ? "coverOpening" : "coverClosing");
+  return value <= 0 ? t.coverOpened : value >= 100 ? t.coverClosed : percent2("coverClosedBy");
 };
 
 // src/cover/styles.js
@@ -3801,4 +3909,618 @@ registerCard({
   card: LoxoneCentralLight,
   name: "Loxone Central Light",
   description: "Central light controller of PyLoxone in Loxone style"
+});
+
+// src/hvac-controller/constants.js
+var CARD5 = "loxone-hvac-controller";
+var DEVICE_TYPE2 = "ClimateController";
+var CAN_HEAT = 1;
+var CAN_COOL = 2;
+var HAS_THRESHOLD = 16;
+var MODES2 = [
+  { mode: "auto", label: "auto" },
+  { mode: "heating", label: "heating", needs: CAN_HEAT },
+  { mode: "cooling", label: "cooling", needs: CAN_COOL },
+  { mode: "off", label: "off" }
+];
+var OUTDOOR_MODES = {
+  average_past_48h: { label: "hvacPast48", missing: "hvacNoPast48" },
+  expected_average_48h: { label: "hvacNext48", missing: "hvacNoNext48" },
+  current: { label: "current", missing: "hvacNoOutdoor" }
+};
+var LIMITS = {
+  maximum_heating: "maximum_outdoor_temperature_heating",
+  minimum_cooling: "minimum_outdoor_temperature_cooling"
+};
+var LIMIT_STEP = 0.5;
+var RANGE_CELSIUS = [-10, 40];
+var RANGE_FAHRENHEIT = [14, 104];
+
+// src/hvac-controller/status.js
+var readStatus = (attr) => {
+  const flags = attr.current_status_flags ?? [];
+  const has = (...names) => names.some((name) => flags.includes(name));
+  const isHeating = has("heating_stage_1", "heating_stage_2", "emergency_heating");
+  const isCooling = has("cooling_stage_1", "cooling_stage_2");
+  const mode = attr.operating_mode;
+  const current = isHeating ? "heating" : isCooling ? "cooling" : mode;
+  const outdoor = attr.outdoor_temperature;
+  const maximum = attr.maximum_outdoor_temperature_heating;
+  const minimum = attr.minimum_outdoor_temperature_cooling;
+  const tooWarm = isNumber(outdoor) && isNumber(maximum) && outdoor > maximum;
+  const tooCold = isNumber(outdoor) && isNumber(minimum) && outdoor < minimum;
+  const noHeatDemand = !attr.heat_demand && attr.threshold > 0;
+  const noCoolDemand = !attr.cool_demand && attr.threshold > 0;
+  return {
+    mode,
+    current,
+    isHeating,
+    isCooling,
+    tooWarm,
+    tooCold,
+    noHeatDemand,
+    noCoolDemand,
+    // With reversed limits neither is allowed in between.
+    reversed: isNumber(minimum) && isNumber(maximum) && minimum > maximum,
+    zone: tooWarm === tooCold ? "center" : tooWarm ? "top" : "bottom",
+    showHeating: mode !== "cooling",
+    showCooling: mode !== "heating",
+    heatingOff: tooWarm || current === "cooling" || noHeatDemand || mode === "off",
+    coolingOff: tooCold || current === "heating" || noCoolDemand || mode === "off"
+  };
+};
+var readHint = (s) => {
+  if (!s.mode || s.mode === "off") return void 0;
+  const heatingRelevant = s.mode !== "cooling";
+  const coolingRelevant = s.mode !== "heating";
+  const heatingDisabled = !s.isHeating && heatingRelevant && (s.tooWarm || s.noHeatDemand);
+  const coolingDisabled = !s.isCooling && coolingRelevant && (s.tooCold || s.noCoolDemand);
+  let what;
+  if (s.isHeating && s.isCooling) what = ["hvacBothActive"];
+  else if (heatingDisabled && coolingDisabled) what = ["hvacBothInactive"];
+  else {
+    what = [
+      s.isHeating && "hvacHeatingActive",
+      s.isCooling && "hvacCoolingActive",
+      heatingDisabled && "hvacHeatingDisabled",
+      coolingDisabled && "hvacCoolingDisabled"
+    ].filter(Boolean);
+  }
+  if (!what.length) return void 0;
+  const tooWarm = heatingDisabled && s.tooWarm;
+  const tooCold = coolingDisabled && s.tooCold;
+  let why;
+  if (tooWarm && tooCold) why = "hvacBothBlocked";
+  else if (tooWarm) why = "hvacTooWarm";
+  else if (tooCold) why = "hvacTooCold";
+  else if ((!heatingRelevant || !s.isHeating && s.noHeatDemand) && (!coolingRelevant || !s.isCooling && s.noCoolDemand)) {
+    why = "hvacLittleDemand";
+  }
+  return { what, why };
+};
+
+// src/hvac-controller/styles.js
+var STYLE5 = `
+  dialog > .name { color: var(--secondary-text-color); font-size: 14px; }
+  .back { position: absolute; top: 12px; left: 12px; width: 36px; height: 36px; border-radius: 50%; }
+  .hint { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: var(--lox-tile); }
+  .hint ha-icon { flex: none; }
+  .warning { color: var(--warning-color, #ffa600); }
+  .columns { display: flex; justify-content: center; gap: 12px; margin: 16px 0; }
+  .column { display: flex; flex: 1; flex-direction: column; align-items: center; min-width: 0; }
+  .heading { font-size: 16px; font-weight: 500; }
+  .sub { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; font-size: 12px; text-align: center; color: var(--secondary-text-color); }
+  .info { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: none; --mdc-icon-size: 16px; }
+  /* At the bottom, so that both buttons are at the same height. */
+  .column > button { margin-top: auto; padding: 12px; font-weight: 500; }
+  .column > button ha-icon { --mdc-icon-size: 18px; }
+  .explanation { margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; white-space: pre-line; background: var(--lox-tile); }
+
+  /* Three equal zones as in Loxone, not a scale: warm at the top, where cooling is allowed. */
+  .track { border-radius: 99px; background: linear-gradient(180deg, var(--lox-cool), color-mix(in srgb, var(--lox-cool), var(--lox-heat)) 50%, var(--lox-heat)); }
+  .outdoor { position: relative; width: 18px; height: 220px; margin-bottom: 12px; }
+  .outdoor span { position: absolute; white-space: nowrap; font-size: 12px; transform: translateY(-50%); }
+  .tick { left: 26px; color: var(--secondary-text-color); }
+  .tick.heating { top: 33.33%; }
+  .tick.cooling { top: 66.67%; }
+  .marker { right: 24px; padding: 3px 8px; border-radius: 99px; font-weight: 500; background: var(--lox-tile); }
+  .top { top: 16.67%; } .center { top: 50%; } .bottom { top: 83.33%; }
+
+  .bars { display: flex; gap: 8px; height: 220px; }
+  .bar { position: relative; width: 46px; overflow: hidden; border-radius: 10px; background: var(--lox-tile); }
+  .fill { position: absolute; inset: auto 0 0; background: color-mix(in srgb, var(--primary-text-color) 18%, transparent); transition: height .3s; }
+  .bar.active .fill { background: var(--bar); }
+  .bar.cooling { --bar: var(--lox-cool); }
+  .bar.heating { --bar: var(--lox-heat); }
+  .bar ha-icon { position: absolute; top: 10px; left: 0; right: 0; margin: auto; width: 20px; height: 20px; --mdc-icon-size: 20px; color: var(--bar); }
+  .bar.blocked ha-icon { color: var(--secondary-text-color); }
+  .bar.active.high ha-icon { color: var(--primary-text-color); }
+  .value { position: absolute; bottom: 8px; width: 100%; text-align: center; font-size: 13px; }
+  .limit { position: absolute; left: 4px; right: 4px; height: 2px; background: var(--primary-text-color); }
+  .threshold { margin: 6px 0 12px; font-size: 12px; color: var(--secondary-text-color); }
+
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 12px; text-align: left; }
+  .row:disabled { opacity: 1; filter: none; }
+  .row:disabled ha-icon { display: none; }
+  .row .end { display: flex; align-items: center; gap: 6px; color: var(--secondary-text-color); }
+
+  .zones { display: grid; grid-template-columns: 1fr 26px minmax(72px, auto); margin-top: 12px; }
+  .zones .track { grid-area: 1 / 2 / 4 / 3; }
+  .zone { display: grid; align-content: center; gap: 4px; min-height: 120px; padding: 8px 12px 8px 0; font-size: 13px; }
+  .zone + .zone { border-top: 1px solid var(--divider-color, rgba(127, 127, 127, .3)); }
+  .zone.first { grid-area: 1 / 1; } .zone.second { grid-area: 2 / 1; } .zone.third { grid-area: 3 / 1; }
+  .symbols { display: flex; gap: 4px; }
+  .symbols .no { color: var(--secondary-text-color); }
+  .edit { display: flex; align-items: center; justify-self: start; gap: 8px; padding: 6px 10px; margin-left: -10px; font-size: 18px; font-weight: 600; background: none; }
+  .edit:disabled { opacity: 1; filter: none; }
+  .edit:disabled ha-icon { display: none; }
+  .edit ha-icon { --mdc-icon-size: 20px; }
+  .by-logic { font-size: 12px; color: var(--secondary-text-color); }
+  .here { grid-column: 3; align-self: center; padding-left: 10px; font-size: 12px; color: var(--secondary-text-color); }
+  .here.top { grid-row: 1; } .here.center { grid-row: 2; } .here.bottom { grid-row: 3; }
+  .here b { display: block; font-size: 16px; color: var(--primary-text-color); }
+  .picker { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--lox-tile); }
+  .picker-title { font-size: 13px; }
+  .picker-line { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  .picker input { flex: 1; min-width: 0; accent-color: var(--primary-color, #03a9f4); }
+  .picker button { background: color-mix(in srgb, var(--primary-text-color) 12%, transparent); }
+  .picker .step { width: 40px; height: 40px; font-size: 20px; }
+  .picker output { min-width: 52px; text-align: right; font-weight: 600; }
+  .picker .save { width: 100%; padding: 12px; }
+
+  .list { display: grid; gap: 6px; }
+  .group { margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); }
+  .room-detail { display: block; font-size: 12px; color: var(--secondary-text-color); }
+  .mode[aria-checked="true"] { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px; }
+`;
+var CONTENT5 = `
+    <button class="back" data-aria="back" hidden><ha-icon icon="mdi:arrow-left"></ha-icon></button>
+    <div class="name"></div>
+    <div class="view-main">
+      <div class="hint status" hidden><ha-icon></ha-icon><div></div></div>
+      <div class="columns">
+        <div class="column outdoor-column">
+          <div class="heading" data-t="hvacOutdoor"></div>
+          <div class="sub outdoor-mode"></div>
+          <div class="track outdoor">
+            <span class="marker"></span><span class="tick heating"></span><span class="tick cooling"></span>
+          </div>
+          <button class="open-limits"><ha-icon class="warning" icon="mdi:alert-outline"></ha-icon> <span data-t="hvacEditLimits"></span></button>
+        </div>
+        <div class="column rooms-column">
+          <div class="heading" data-t="hvacRooms"></div>
+          <div class="sub"><span data-t="hvacDemandPer"></span><button class="info" data-aria="hvacDemandTitle" aria-expanded="false"><ha-icon icon="mdi:information-outline"></ha-icon></button></div>
+          <div class="bars">
+            <div class="bar cooling"><div class="fill"></div><ha-icon></ha-icon><div class="limit"></div><div class="value"></div></div>
+            <div class="bar heating"><div class="fill"></div><ha-icon></ha-icon><div class="limit"></div><div class="value"></div></div>
+          </div>
+          <div class="threshold"></div>
+          <button class="open-rooms" data-t="hvacAllRooms"></button>
+        </div>
+      </div>
+      <div class="explanation" data-t="hvacDemandText" hidden></div>
+      <button class="row open-modes"><span class="mode-label"></span><span class="end"><span class="mode-value"></span><ha-icon icon="mdi:chevron-right"></ha-icon></span></button>
+    </div>
+    <div class="view-limits" hidden>
+      <div class="hint warning no-outdoor"><ha-icon icon="mdi:alert-outline"></ha-icon><div></div></div>
+      <div class="zones">
+        <div class="track"></div>
+        <div class="zone first">
+          <div class="symbols"><ha-icon class="cool" icon="mdi:snowflake"></ha-icon><ha-icon class="no" icon="mdi:fire-off"></ha-icon></div>
+          <div data-t="hvacNoHeatingAbove"></div>
+          <button class="edit" data-field="maximum_heating"><span></span><ha-icon icon="mdi:square-edit-outline"></ha-icon></button>
+          <div class="by-logic" data-t="hvacByLogic"></div>
+        </div>
+        <div class="zone second"><div class="symbols"><ha-icon></ha-icon><ha-icon></ha-icon></div><div class="between"></div></div>
+        <div class="zone third">
+          <div class="symbols"><ha-icon class="no" icon="mdi:snowflake-off"></ha-icon><ha-icon class="heat" icon="mdi:fire"></ha-icon></div>
+          <div data-t="hvacNoCoolingBelow"></div>
+          <button class="edit" data-field="minimum_cooling"><span></span><ha-icon icon="mdi:square-edit-outline"></ha-icon></button>
+          <div class="by-logic" data-t="hvacByLogic"></div>
+        </div>
+        <div class="here"><b></b><span></span></div>
+      </div>
+      <div class="picker" hidden>
+        <div class="picker-title"></div>
+        <div class="picker-line">
+          <input type="range"><button class="step less" data-aria="colder">−</button><button class="step more" data-aria="warmer">+</button><output></output>
+        </div>
+        <button class="save" data-t="apply"></button>
+      </div>
+    </div>
+    <div class="view-rooms list" hidden></div>
+    <div class="view-modes list" role="radiogroup" hidden></div>
+`;
+
+// src/hvac-controller/card.js
+var TITLES = { limits: "hvacLimitsTitle", rooms: "hvacRooms", modes: "hvacMode" };
+var setIcon = (element, icon, className) => {
+  element.setAttribute("icon", icon);
+  if (className !== void 0) element.className = className;
+};
+var percent = (value) => value > 0 && value < 1 ? 1 : Math.round(value);
+var LoxoneHvacController = class extends LoxoneCard {
+  static getConfigElement() {
+    return document.createElement(`${CARD5}-editor`);
+  }
+  static getStubConfig(hass) {
+    const entity = Object.keys(hass.states).find(
+      (id) => id.startsWith("sensor.") && hass.states[id].attributes.device_type === DEVICE_TYPE2
+    );
+    return { entity: entity || "" };
+  }
+  setConfig(config) {
+    if (!config.entity || !config.entity.startsWith("sensor.")) {
+      throw new Error("Please set the sensor entity of a Loxone HVAC or heating and cooling controller");
+    }
+    const previous = this._config?.entity;
+    this._config = config;
+    if (!this.shadowRoot) this._build();
+    if (previous && previous !== config.entity) {
+      this._pending = {};
+      this._notes.reset();
+      this._show("main");
+    }
+    this._update();
+  }
+  _onHass(hass) {
+    if (this._child) this._child.hass = hass;
+  }
+  _onDialogOpen() {
+    this._show("main");
+    this._notes.load(this._hass, this._config.entity);
+  }
+  _onDialogClose() {
+    this._log.reset();
+  }
+  _build() {
+    const $ = this._buildShell(STYLE5, CONTENT5);
+    const all = (selector) => [...this.shadowRoot.querySelectorAll(selector)];
+    const bar = (name) => ({
+      element: $(`.bar.${name}`),
+      fill: $(`.bar.${name} .fill`),
+      icon: $(`.bar.${name} ha-icon`),
+      limit: $(`.bar.${name} .limit`),
+      value: $(`.bar.${name} .value`)
+    });
+    this._el = {
+      back: $(".back"),
+      name: $("dialog > .name"),
+      views: { main: $(".view-main"), limits: $(".view-limits"), rooms: $(".view-rooms"), modes: $(".view-modes") },
+      hint: $(".status"),
+      hintIcon: $(".status ha-icon"),
+      hintText: $(".status div"),
+      columns: $(".columns"),
+      outdoorColumn: $(".outdoor-column"),
+      roomsColumn: $(".rooms-column"),
+      outdoorMode: $(".outdoor-mode"),
+      marker: $(".marker"),
+      heatingTick: $(".tick.heating"),
+      coolingTick: $(".tick.cooling"),
+      openLimits: $(".open-limits"),
+      limitsWarning: $(".open-limits ha-icon"),
+      info: $(".info"),
+      explanation: $(".explanation"),
+      cooling: bar("cooling"),
+      heating: bar("heating"),
+      threshold: $(".threshold"),
+      openRooms: $(".open-rooms"),
+      openModes: $(".open-modes"),
+      modeLabel: $(".mode-label"),
+      modeValue: $(".mode-value"),
+      noOutdoor: $(".no-outdoor"),
+      noOutdoorText: $(".no-outdoor div"),
+      between: $(".between"),
+      betweenIcons: all(".zone.second ha-icon"),
+      edits: all(".edit"),
+      here: $(".here"),
+      hereValue: $(".here b"),
+      hereMode: $(".here span"),
+      picker: $(".picker"),
+      pickerTitle: $(".picker-title"),
+      slider: $(".picker input"),
+      output: $(".picker output")
+    };
+    const el = this._el;
+    el.back.addEventListener("click", () => this._show("main"));
+    el.openLimits.addEventListener("click", () => this._show("limits"));
+    el.openRooms.addEventListener("click", () => this._show("rooms"));
+    el.openModes.addEventListener("click", () => this._show("modes"));
+    el.info.addEventListener("click", () => {
+      el.explanation.hidden = !el.explanation.hidden;
+      el.info.setAttribute("aria-expanded", String(!el.explanation.hidden));
+    });
+    for (const edit of el.edits) edit.addEventListener("click", () => this._pick(edit.dataset.field));
+    el.slider.step = LIMIT_STEP;
+    el.slider.addEventListener("input", () => this._setPicked(Number(el.slider.value)));
+    $(".less").addEventListener("click", () => this._setPicked(this._picked.value - LIMIT_STEP));
+    $(".more").addEventListener("click", () => this._setPicked(this._picked.value + LIMIT_STEP));
+    $(".save").addEventListener("click", () => this._saveLimit());
+    this._modeButtons = MODES2.map(({ mode, label, needs }) => {
+      const button = node("button", "row mode");
+      button.dataset.t = label;
+      button.setAttribute("role", "radio");
+      button.addEventListener("click", () => {
+        this._act("set_climate_controller_mode", { mode }, void 0, { operating_mode: mode });
+        this._show("main");
+      });
+      el.views.modes.append(button);
+      return { mode, needs, button };
+    });
+    this._notes = new ControlNotes();
+    el.hint.after(this._notes.element);
+    this._log = new ActivityLog();
+    el.views.main.append(this._log.element);
+    this.shadowRoot.append(this._log.dialog);
+    this._view = "main";
+  }
+  _show(view) {
+    this._view = view;
+    this._picked = void 0;
+    this._roomsKey = void 0;
+    for (const [name, element] of Object.entries(this._el.views)) element.hidden = name !== view;
+    this._el.back.hidden = view === "main";
+    this._dialog.scrollTop = 0;
+    this._update();
+  }
+  // The action exists and logic in Loxone Config does not set the value.
+  _canSet(attr, service, attribute) {
+    return Boolean(this._hass.services?.loxone?.[service]) && !attr.controlled_by_logic?.includes(attribute);
+  }
+  // A limit is edited in a copy and only sent with the button, as in Loxone.
+  _pick(field) {
+    if (this._picked?.field === field) this._picked = void 0;
+    else {
+      const attr = this._attributes();
+      const value = attr[LIMITS[field]];
+      const fahrenheit = Object.values(LIMITS).some((name) => attr[name] > RANGE_CELSIUS[1]);
+      let [min, max] = fahrenheit ? RANGE_FAHRENHEIT : RANGE_CELSIUS;
+      if (field === "minimum_cooling" && isNumber(attr.protection_temperature)) min = Math.max(min, attr.protection_temperature);
+      this._picked = { field, value, min: Math.min(min, value), max: Math.max(max, value) };
+      const { slider: slider2 } = this._el;
+      slider2.min = this._picked.min;
+      slider2.max = this._picked.max;
+    }
+    this._update();
+    if (this._picked) this._el.picker.scrollIntoView({ block: "nearest" });
+  }
+  _setPicked(value) {
+    this._picked.value = Math.min(this._picked.max, Math.max(this._picked.min, value));
+    this._update();
+  }
+  _saveLimit() {
+    const { field, value } = this._picked;
+    this._picked = void 0;
+    if (value !== this._attributes()[LIMITS[field]]) {
+      this._act("set_outdoor_temperature_limits", { [field]: value }, void 0, { [LIMITS[field]]: value });
+    }
+    this._update();
+  }
+  // The room controller card without its tile; new for each opening so nothing of the previous room remains.
+  _openRoom(entity, name) {
+    this._child?.remove();
+    const child = document.createElement(CARD);
+    child.setAttribute("embedded", "");
+    child.setConfig({ entity, name });
+    child.hass = this._hass;
+    this.shadowRoot.append(child);
+    this._child = child;
+    child.shadowRoot.querySelector("dialog").addEventListener("close", () => {
+      child.remove();
+      if (this._child === child) this._child = void 0;
+    });
+    child.openDialog();
+  }
+  _degrees(value) {
+    return `${format(value, this._hass.locale?.language)}°`;
+  }
+  _renderHint(status, t) {
+    const el = this._el;
+    const hint = readHint(status);
+    el.hint.hidden = !hint;
+    if (!hint) return;
+    const lines = [hint.what.map((key) => t[key]).join(" – ")];
+    if (hint.why) lines.push(t[hint.why]);
+    el.hintText.replaceChildren(...lines.map((line) => node("div", "", line)));
+    const only = status.isHeating !== status.isCooling;
+    if (only && status.isHeating) setIcon(el.hintIcon, "mdi:fire", "heat");
+    else if (only && status.isCooling) setIcon(el.hintIcon, "mdi:snowflake", "cool");
+    else setIcon(el.hintIcon, "mdi:information-outline", "");
+  }
+  _renderBar(bar, value, { shown, active, off, icon, threshold }) {
+    const share = Math.min(100, percent(value ?? 0));
+    bar.element.hidden = !shown;
+    bar.element.classList.toggle("active", active && !off);
+    bar.element.classList.toggle("blocked", off);
+    bar.element.classList.toggle("high", share > 85);
+    bar.fill.style.height = `${share}%`;
+    bar.value.textContent = `${share} %`;
+    bar.limit.hidden = threshold === void 0;
+    bar.limit.style.bottom = `${threshold ?? 0}%`;
+    setIcon(bar.icon, `mdi:${icon}${off ? "-off" : ""}`);
+  }
+  _renderMain(attr, status, t) {
+    const el = this._el;
+    this._renderHint(status, t);
+    const maximum = attr[LIMITS.maximum_heating];
+    const minimum = attr[LIMITS.minimum_cooling];
+    const outdoor = attr.outdoor_temperature;
+    el.outdoorColumn.hidden = attr.outdoor_temperature_mode === "not_used" || !isNumber(maximum) || !isNumber(minimum);
+    el.outdoorMode.textContent = t[OUTDOOR_MODES[attr.outdoor_temperature_mode]?.label] ?? "";
+    el.heatingTick.textContent = `– ${this._degrees(maximum)}`;
+    el.coolingTick.textContent = `– ${this._degrees(minimum)}`;
+    el.marker.hidden = !isNumber(outdoor);
+    el.marker.className = `marker ${status.zone}`;
+    el.marker.textContent = this._degrees(outdoor);
+    el.limitsWarning.style.display = isNumber(outdoor) ? "none" : "";
+    const hasDemand = isNumber(attr.heat_demand_percent) || isNumber(attr.cool_demand_percent);
+    const rooms = attr.room_controllers ?? [];
+    el.roomsColumn.hidden = !hasDemand && !rooms.length;
+    el.columns.hidden = el.roomsColumn.hidden && el.outdoorColumn.hidden;
+    const hasThreshold = attr.capabilities === void 0 || Boolean(attr.capabilities & HAS_THRESHOLD);
+    const threshold = hasThreshold && isNumber(attr.threshold) ? attr.threshold : void 0;
+    this._renderBar(el.cooling, attr.cool_demand_percent, {
+      shown: hasDemand && status.showCooling,
+      active: status.isCooling,
+      off: status.coolingOff,
+      icon: "snowflake",
+      threshold
+    });
+    this._renderBar(el.heating, attr.heat_demand_percent, {
+      shown: hasDemand && status.showHeating,
+      active: status.isHeating,
+      off: status.heatingOff,
+      icon: "fire",
+      threshold
+    });
+    el.threshold.textContent = hasDemand && threshold !== void 0 ? t.hvacThreshold.replace("{}", percent(threshold)) : "";
+    el.openRooms.hidden = !rooms.length;
+    const hasMode = attr.operating_mode !== void 0;
+    const until = attr.mode_timer_until;
+    const name = t[status.mode] ?? "–";
+    el.openModes.hidden = !hasMode;
+    if (until) {
+      el.modeLabel.textContent = t.hvacModeTimer.replace("{}", name);
+      el.modeValue.textContent = until === "unlimited" ? t.unlimited : formatUntil(until, this._hass.locale?.language, t.until);
+    } else {
+      el.modeLabel.textContent = t.hvacMode;
+      el.modeValue.textContent = attr.controlled_by_logic?.includes("operating_mode") ? `${name} · ${t.hvacByLogic}` : name;
+    }
+    el.openModes.disabled = Boolean(until) || !this._canSet(attr, "set_climate_controller_mode", "operating_mode");
+  }
+  _renderLimits(attr, status, t) {
+    const el = this._el;
+    const outdoor = attr.outdoor_temperature;
+    const outdoorMode = OUTDOOR_MODES[attr.outdoor_temperature_mode];
+    el.noOutdoor.hidden = isNumber(outdoor);
+    el.noOutdoorText.textContent = t[outdoorMode?.missing ?? "hvacNoOutdoor"];
+    el.between.textContent = status.reversed ? t.hvacNoneAllowed : t.hvacBothAllowed;
+    const [cooling, heating] = el.betweenIcons;
+    setIcon(cooling, status.reversed ? "mdi:snowflake-off" : "mdi:snowflake", status.reversed ? "no" : "cool");
+    setIcon(heating, status.reversed ? "mdi:fire-off" : "mdi:fire", status.reversed ? "no" : "heat");
+    for (const edit of el.edits) {
+      const attribute = LIMITS[edit.dataset.field];
+      edit.firstElementChild.textContent = this._degrees(attr[attribute]);
+      edit.disabled = !isNumber(attr[attribute]) || !this._canSet(attr, "set_outdoor_temperature_limits", attribute);
+      edit.setAttribute("aria-label", `${edit.previousElementSibling.textContent} ${this._degrees(attr[attribute])}`);
+      edit.setAttribute("aria-expanded", String(this._picked?.field === edit.dataset.field));
+      edit.nextElementSibling.hidden = !attr.controlled_by_logic?.includes(attribute);
+    }
+    el.here.hidden = !isNumber(outdoor);
+    el.here.className = `here ${status.zone}`;
+    el.hereValue.textContent = this._degrees(outdoor);
+    el.hereMode.textContent = t[outdoorMode?.label] ?? t.hvacOutdoor;
+    const picked = this._picked;
+    el.picker.hidden = !picked;
+    if (!picked) return;
+    el.pickerTitle.textContent = picked.field === "maximum_heating" ? t.hvacNoHeatingAbove : t.hvacNoCoolingBelow;
+    el.slider.setAttribute("aria-label", el.pickerTitle.textContent);
+    el.slider.value = picked.value;
+    el.output.textContent = this._degrees(picked.value);
+  }
+  _renderRooms(attr, status, t) {
+    const entities = /* @__PURE__ */ new Map();
+    for (const [id, state] of Object.entries(this._hass.states)) {
+      if (id.startsWith("climate.") && state.attributes.uuid) entities.set(state.attributes.uuid, state);
+    }
+    const language = this._hass.locale?.language;
+    const rooms = (attr.room_controllers ?? []).map((room) => {
+      const state = entities.get(room.uuid);
+      const usable = Boolean(state) && state.state !== "unavailable";
+      const temperature = state?.attributes.current_temperature;
+      return {
+        demand: Math.sign(room.demand ?? 0),
+        name: room.name || state?.attributes.friendly_name || t.unknown,
+        entity: usable ? state.entity_id : void 0,
+        detail: usable ? "" : state ? t.unavailable : "",
+        temperature: usable && isNumber(temperature) ? this._degrees(temperature) : ""
+      };
+    }).sort((a, b) => a.name.localeCompare(b.name, language));
+    const key = JSON.stringify([rooms, status.isCooling, language]);
+    if (key === this._roomsKey) return;
+    this._roomsKey = key;
+    const groups = [{ demand: 1, label: t.hvacHeatDemand }, { demand: -1, label: t.hvacCoolDemand }];
+    if (status.isCooling) groups.reverse();
+    groups.push({ demand: 0, label: t.hvacNoDemand });
+    const nodes = [];
+    for (const { demand, label } of groups) {
+      const members = rooms.filter((room) => room.demand === demand);
+      if (members.length) nodes.push(node("div", "group", label));
+      for (const room of members) {
+        const row = node("button", "row");
+        const text = node("span", "", room.name);
+        if (room.detail) text.append(node("span", "room-detail", room.detail));
+        const end = node("span", "end", room.temperature);
+        const icon = document.createElement("ha-icon");
+        setIcon(icon, "mdi:chevron-right");
+        end.append(icon);
+        row.append(text, end);
+        row.disabled = !room.entity;
+        row.addEventListener("click", () => this._openRoom(room.entity, room.name));
+        nodes.push(row);
+      }
+    }
+    this._el.views.rooms.replaceChildren(...nodes);
+  }
+  _renderModes(attr, status) {
+    const canSet = this._canSet(attr, "set_climate_controller_mode", "operating_mode");
+    for (const { mode, needs, button } of this._modeButtons) {
+      button.hidden = Boolean(needs) && attr.capabilities !== void 0 && !(attr.capabilities & needs);
+      button.disabled = !canSet;
+      button.setAttribute("aria-checked", String(mode === status.mode));
+    }
+  }
+  // Older PyLoxone versions and controllers only report the number of rooms with a demand.
+  _stateText(attr, status, t) {
+    if (!status.current) {
+      if (attr.heat_demand) return `${t.hvacHeatDemand} (${attr.heat_demand})`;
+      if (attr.cool_demand) return `${t.hvacCoolDemand} (${attr.cool_demand})`;
+      return t.hvacNoDemand;
+    }
+    const idle = !status.isHeating && !status.isCooling;
+    const parts = [t[status.current]];
+    if (idle && status.mode === "heating" && status.tooWarm) parts[0] = t.hvacTooWarm;
+    if (idle && status.mode === "cooling" && status.tooCold) parts[0] = t.hvacTooCold;
+    const demand = status.isHeating ? attr.heat_demand_percent : status.isCooling ? attr.cool_demand_percent : void 0;
+    if (isNumber(demand)) parts.push(`${percent(demand)} %`);
+    if (isNumber(attr.outdoor_temperature)) parts.push(t.hvacOutside.replace("{}", this._degrees(attr.outdoor_temperature)));
+    return parts.join(" · ");
+  }
+  _update() {
+    if (!this._hass || !this._config || !this._el) return;
+    const t = this._translate();
+    const entity = this._hass.states[this._config.entity];
+    const available = Boolean(entity) && entity.state !== "unavailable";
+    const attr = available ? this._attributes() : {};
+    const status = readStatus(attr);
+    const name = this._config.name || entity?.attributes.friendly_name || this._config.entity;
+    this._renderTile({
+      colour: status.isHeating ? "heat" : status.isCooling ? "cool" : "",
+      icon: status.isHeating ? "mdi:fire" : status.isCooling ? "mdi:snowflake" : status.mode === "off" ? "mdi:hvac-off" : "mdi:hvac",
+      title: name,
+      state: !entity ? t.unknown : available ? this._stateText(attr, status, t) : t.unavailable
+    });
+    if (!available && this._view !== "main") return this._show("main");
+    this._el.name.textContent = this._view === "main" ? name : t[TITLES[this._view]];
+    if (this._view === "main") this._renderMain(attr, status, t);
+    if (this._view === "limits") this._renderLimits(attr, status, t);
+    if (this._view === "rooms") this._renderRooms(attr, status, t);
+    if (this._view === "modes") this._renderModes(attr, status);
+    this._log.update(this._hass, this._config.entity, t);
+    this._log.element.hidden = !available;
+  }
+};
+
+// src/hvac-controller/index.js
+var SCHEMA5 = [
+  { name: "entity", required: true, selector: { entity: { domain: "sensor", integration: "loxone" } } },
+  { name: "name", selector: { text: {} } }
+];
+var LABELS5 = { entity: "editorHvacEntity", name: "editorName" };
+defineEditor(`${CARD5}-editor`, SCHEMA5, LABELS5);
+registerCard({
+  type: CARD5,
+  card: LoxoneHvacController,
+  name: "Loxone HVAC Controller",
+  description: "Heating and cooling controller of PyLoxone in Loxone style"
 });
