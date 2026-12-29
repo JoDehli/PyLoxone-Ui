@@ -200,7 +200,7 @@ export class ScheduleView {
       const text = node("span", "schedule-text");
       text.append(
         node("span", "schedule-kind", describe(segment, language, this._texts)),
-        node("span", "schedule-time", formatRange(segment, language))
+        node("span", "schedule-time", formatRange(segment, language, this._texts))
       );
       row.append(this._colour("span", segment), text);
       if (editable) {
