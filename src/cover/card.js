@@ -1,4 +1,4 @@
-import { CARD, DEVICE_TYPES, KINDS, kindOf, loxonePercent, stateText } from "./constants.js";
+import { CARD, DEVICE_TYPES, KINDS, PARTIAL_OPEN, iconsOf, kindOf, loxonePercent, stateText } from "./constants.js";
 import { CONTENT, STYLE } from "./styles.js";
 import { ActivityLog } from "../shared/activity-log.js";
 import { LoxoneCard } from "../shared/card.js";
@@ -22,7 +22,7 @@ export class LoxoneCover extends LoxoneCard {
 
   setConfig(config) {
     if (!config.entity || !config.entity.startsWith("cover.")) {
-      throw new Error("Please set a cover entity of a Loxone blind or window");
+      throw new Error("Please set a cover entity of a Loxone blind, window or gate");
     }
     const previous = this._config?.entity;
     this._config = config;
@@ -67,7 +67,7 @@ export class LoxoneCover extends LoxoneCard {
     this._el = {
       name: $(".name"), autoLine: $(".auto-line"), info: $(".info"), locked: $(".locked"), status: $(".status"),
       steps: $(".steps"), stepUp: $(".step-up"), stepDown: $(".step-down"),
-      fullUp: $(".full-up"), fullDown: $(".full-down"), stop: $(".stop"), shade: $(".shade"),
+      fullUp: $(".full-up"), fullDown: $(".full-down"), partial: $(".partial"), stop: $(".stop"), shade: $(".shade"),
       auto: $(".auto"), position: $(".position"), tilt: $(".tilt"),
       tileActions: actions,
       tileShade: $(".tile-shade"), tileUp: $(".tile-up"),
@@ -85,6 +85,7 @@ export class LoxoneCover extends LoxoneCard {
     this._release = () => this._endHold();
     el.fullUp.addEventListener("click", () => this._cover("open_cover"));
     el.fullDown.addEventListener("click", () => this._cover("close_cover"));
+    el.partial.addEventListener("click", () => this._loxone("gate_partially_open"));
     el.stop.addEventListener("click", () => this._cover("stop_cover"));
     el.shade.addEventListener("click", () => this._loxone("quick_shade"));
     el.auto.addEventListener("click", () => {
@@ -214,14 +215,16 @@ export class LoxoneCover extends LoxoneCard {
     el.fullDown.textContent = t[texts.fullDown];
     for (const row of [el.stepUp.parentElement, el.fullUp.parentElement]) row.style.direction = texts.closeFirst ? "rtl" : "";
     // A short step is only possible with the PyLoxone action.
-    el.steps.hidden = !this._hass.services?.loxone?.step_cover;
+    // Gates have neither short steps nor a target position.
+    el.steps.hidden = kind === "gate" || !this._hass.services?.loxone?.step_cover;
     for (const button of [el.stepUp, el.stepDown, el.stop, el.shade, el.auto, el.tileStop, el.tileShade]) button.disabled = !available;
     // A full travel that would change nothing is greyed out: no up at the very top, no down at the very bottom.
-    // `position` counts as in Loxone; for windows it is the open share, so it is reversed there.
+    // `position` counts as in Loxone; for windows and gates it is the open share, so it is reversed there.
     // At the bottom, down still closes open slats. The short steps stay enabled, they adjust the slats.
+    // Loxone can also block a direction of a gate; older PyLoxone versions do not report that.
     const slatsOpen = tilt !== null && tilt < 100;
-    const canUp = position === null || (kind === "window" ? position < 100 : position > 0);
-    const canDown = position === null || (kind === "window" ? position > 0 : position < 100 || slatsOpen);
+    const canUp = attr.prevent_open !== true && (position === null || (texts.countsOpen ? position < 100 : position > 0));
+    const canDown = attr.prevent_close !== true && (position === null || (texts.countsOpen ? position > 0 : position < 100 || slatsOpen));
     for (const button of [el.fullUp, el.tileUp]) button.disabled = !available || !canUp;
     for (const button of [el.fullDown, el.tileDown]) button.disabled = !available || !canDown;
     // Buttons on the tile: can be turned off with `actions: false`; only blinds have shade.
@@ -229,6 +232,9 @@ export class LoxoneCover extends LoxoneCard {
     el.tileShade.hidden = attr.device_type !== "Jalousie";
     el.tileUp.setAttribute("aria-label", t[texts.up]);
     el.tileDown.setAttribute("aria-label", t[texts.down]);
+    // Partial opening needs its own PyLoxone action. As in Loxone, either block disables it.
+    el.partial.hidden = kind !== "gate" || !(attr.supported_features & PARTIAL_OPEN) || !this._hass.services?.loxone?.gate_partially_open;
+    el.partial.disabled = !available || attr.prevent_open === true || attr.prevent_close === true;
     el.steps.title = t.coverHoldHint;
     el.shade.hidden = attr.device_type !== "Jalousie";
     el.auto.hidden = !automatic;
@@ -237,7 +243,7 @@ export class LoxoneCover extends LoxoneCard {
 
     el.position.querySelector("[data-t]").textContent =
       t[kind === "window" ? "coverOpened" : kind === "awning" ? "coverExtendedLabel" : "coverClosed"];
-    el.position.hidden = position === null;
+    el.position.hidden = kind === "gate" || position === null;
     if (position !== null) this._renderSlider(el.position, position, available);
     el.tilt.hidden = tilt === null;
     if (tilt !== null) this._renderSlider(el.tilt, tilt, available);
@@ -248,7 +254,7 @@ export class LoxoneCover extends LoxoneCard {
     const open = available && (kind === "awning" ? position > 0 : attr.current_position > 0);
     this._renderTile({
       colour: open ? "on" : "",
-      icon: texts.icons[open ? 1 : 0],
+      icon: iconsOf(kind, attr)[open ? 1 : 0],
       title: name,
       state: autoOn ? `${state} · ${t.coverAutoShort}` : state,
     });

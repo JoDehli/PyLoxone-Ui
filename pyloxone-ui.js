@@ -129,7 +129,10 @@ var cs_default = {
   coverRetracting: "Zatahuje se ({} %)",
   coverPosition: "Poloha",
   coverTilt: "Zavření lamel",
-  editorCoverEntity: "Stínění nebo okno",
+  editorCoverEntity: "Stínění, okno nebo vrata",
+  gatePartial: "Otevřít částečně",
+  gateOpening: "Otevírání",
+  gateClosing: "Zavírání",
   editorCoverActions: "Tlačítka na dlaždici",
   coverHoldHint: "Držením se pohybuje",
   centralAllOn: "Vše zapnout",
@@ -269,7 +272,10 @@ var de_default = {
   coverRetracting: "Wird eingefahren ({} %)",
   coverPosition: "Stellung",
   coverTilt: "Lamellen geschlossen",
-  editorCoverEntity: "Beschattung oder Fenster",
+  editorCoverEntity: "Beschattung, Fenster oder Tor",
+  gatePartial: "Teilweise öffnen",
+  gateOpening: "Fährt auf",
+  gateClosing: "Fährt zu",
   editorCoverActions: "Knöpfe auf der Kachel",
   coverHoldHint: "Gedrückt halten zum Fahren",
   centralAllOn: "Alle an",
@@ -409,7 +415,10 @@ var en_default = {
   coverRetracting: "Retracting ({} %)",
   coverPosition: "Position",
   coverTilt: "Slats closed",
-  editorCoverEntity: "Blind or window",
+  editorCoverEntity: "Blind, window or gate",
+  gatePartial: "Open partially",
+  gateOpening: "Opening",
+  gateClosing: "Closing",
   editorCoverActions: "Buttons on the tile",
   coverHoldHint: "Hold to move",
   centralAllOn: "All on",
@@ -2563,22 +2572,38 @@ registerCard({
 // src/cover/constants.js
 var CARD3 = "loxone-cover";
 var OLD_CARD3 = "loxone-beschattung";
-var DEVICE_TYPES = ["Jalousie", "Window"];
+var DEVICE_TYPES = ["Jalousie", "Window", "Gate"];
 var KINDS = {
   blind: { icons: ["mdi:blinds-horizontal-closed", "mdi:blinds-horizontal"], up: "coverUp", down: "coverDown", fullUp: "coverFullUp", fullDown: "coverFullDown" },
   shutter: { icons: ["mdi:window-shutter", "mdi:window-shutter-open"], up: "coverUp", down: "coverDown", fullUp: "coverFullUp", fullDown: "coverFullDown" },
   curtain: { icons: ["mdi:curtains-closed", "mdi:curtains"], up: "coverUp", down: "coverShut", fullUp: "coverFullUp", fullDown: "coverFullShut" },
   awning: { icons: ["mdi:awning-outline", "mdi:awning"], up: "coverIn", down: "coverOut", fullUp: "coverFullIn", fullDown: "coverFullOut" },
   // As in Loxone, windows have "Close" on the left and "Open" on the right.
-  window: { icons: ["mdi:window-closed-variant", "mdi:window-open-variant"], up: "coverOpen", down: "coverClose", fullUp: "coverFullOpen", fullDown: "coverFullClose", closeFirst: true }
+  window: { icons: ["mdi:window-closed-variant", "mdi:window-open-variant"], up: "coverOpen", down: "coverClose", fullUp: "coverFullOpen", fullDown: "coverFullClose", closeFirst: true, countsOpen: true },
+  // Gates only travel fully, so their buttons have the short labels, in the same order as for windows.
+  gate: { icons: ["mdi:gate", "mdi:gate-open"], up: "coverOpen", down: "coverClose", fullUp: "coverOpen", fullDown: "coverClose", closeFirst: true, countsOpen: true }
 };
-var kindOf = (attr) => attr.device_type === "Window" ? "window" : KINDS[attr.device_class] ? attr.device_class : "shutter";
-var loxonePercent = (kind, position) => Math.round(kind === "window" ? position : 100 - position);
+var PARTIAL_OPEN = 8192;
+var GATE_ICONS = {
+  garage: ["mdi:garage", "mdi:garage-open"],
+  door: ["mdi:garage-variant", "mdi:garage-open-variant"]
+};
+var iconsOf = (kind, attr) => kind === "gate" && GATE_ICONS[attr.device_class] || KINDS[kind].icons;
+var KIND_OF_TYPE = { Window: "window", Gate: "gate" };
+var kindOf = (attr) => KIND_OF_TYPE[attr.device_type] ?? (KINDS[attr.device_class] ? attr.device_class : "shutter");
+var loxonePercent = (kind, position) => {
+  if (kind === "gate" && position > 0 && position < 100) return Math.min(99, Math.max(1, Math.round(position)));
+  return Math.round(KINDS[kind].countsOpen ? position : 100 - position);
+};
 var stateText = (t, kind, value, moving) => {
   const percent = (key) => t[key].replace("{}", value);
   if (kind === "window") {
     if (moving) return percent(moving === "opening" ? "coverOpening" : "coverClosing");
     return value <= 0 ? t.coverClosed : percent("coverOpenBy");
+  }
+  if (kind === "gate") {
+    if (moving) return t[moving === "opening" ? "gateOpening" : "gateClosing"];
+    return value <= 0 ? t.coverClosed : value >= 100 ? t.coverOpened : percent("coverOpenBy");
   }
   if (kind === "awning") {
     if (moving) return percent(moving === "opening" ? "coverRetracting" : "coverExtending");
@@ -2636,6 +2661,7 @@ var CONTENT3 = `
     <div class="status"></div>
     <div class="pair steps"><button class="step-up"></button><button class="step-down"></button></div>
     <div class="pair full"><button class="full-up"></button><button class="full-down"></button></div>
+    <button class="wide partial" data-t="gatePartial"></button>
     <button class="wide stop" data-t="coverStop"></button>
     <button class="wide shade" data-t="coverShade"></button>
     ${slider("position", "coverPosition")}
@@ -2657,7 +2683,7 @@ var LoxoneCover = class extends LoxoneCard {
   }
   setConfig(config) {
     if (!config.entity || !config.entity.startsWith("cover.")) {
-      throw new Error("Please set a cover entity of a Loxone blind or window");
+      throw new Error("Please set a cover entity of a Loxone blind, window or gate");
     }
     const previous = this._config?.entity;
     this._config = config;
@@ -2703,6 +2729,7 @@ var LoxoneCover = class extends LoxoneCard {
       stepDown: $(".step-down"),
       fullUp: $(".full-up"),
       fullDown: $(".full-down"),
+      partial: $(".partial"),
       stop: $(".stop"),
       shade: $(".shade"),
       auto: $(".auto"),
@@ -2724,6 +2751,7 @@ var LoxoneCover = class extends LoxoneCard {
     this._release = () => this._endHold();
     el.fullUp.addEventListener("click", () => this._cover("open_cover"));
     el.fullDown.addEventListener("click", () => this._cover("close_cover"));
+    el.partial.addEventListener("click", () => this._loxone("gate_partially_open"));
     el.stop.addEventListener("click", () => this._cover("stop_cover"));
     el.shade.addEventListener("click", () => this._loxone("quick_shade"));
     el.auto.addEventListener("click", () => {
@@ -2836,24 +2864,26 @@ var LoxoneCover = class extends LoxoneCard {
     el.fullUp.textContent = t[texts2.fullUp];
     el.fullDown.textContent = t[texts2.fullDown];
     for (const row of [el.stepUp.parentElement, el.fullUp.parentElement]) row.style.direction = texts2.closeFirst ? "rtl" : "";
-    el.steps.hidden = !this._hass.services?.loxone?.step_cover;
+    el.steps.hidden = kind === "gate" || !this._hass.services?.loxone?.step_cover;
     for (const button of [el.stepUp, el.stepDown, el.stop, el.shade, el.auto, el.tileStop, el.tileShade]) button.disabled = !available;
     const slatsOpen = tilt !== null && tilt < 100;
-    const canUp = position === null || (kind === "window" ? position < 100 : position > 0);
-    const canDown = position === null || (kind === "window" ? position > 0 : position < 100 || slatsOpen);
+    const canUp = attr.prevent_open !== true && (position === null || (texts2.countsOpen ? position < 100 : position > 0));
+    const canDown = attr.prevent_close !== true && (position === null || (texts2.countsOpen ? position > 0 : position < 100 || slatsOpen));
     for (const button of [el.fullUp, el.tileUp]) button.disabled = !available || !canUp;
     for (const button of [el.fullDown, el.tileDown]) button.disabled = !available || !canDown;
     el.tileActions.hidden = this._config.actions === false;
     el.tileShade.hidden = attr.device_type !== "Jalousie";
     el.tileUp.setAttribute("aria-label", t[texts2.up]);
     el.tileDown.setAttribute("aria-label", t[texts2.down]);
+    el.partial.hidden = kind !== "gate" || !(attr.supported_features & PARTIAL_OPEN) || !this._hass.services?.loxone?.gate_partially_open;
+    el.partial.disabled = !available || attr.prevent_open === true || attr.prevent_close === true;
     el.steps.title = t.coverHoldHint;
     el.shade.hidden = attr.device_type !== "Jalousie";
     el.auto.hidden = !automatic;
     el.auto.setAttribute("aria-checked", String(autoOn));
     el.auto.querySelector(".knob").textContent = autoOn ? t.lightOn : t.off;
     el.position.querySelector("[data-t]").textContent = t[kind === "window" ? "coverOpened" : kind === "awning" ? "coverExtendedLabel" : "coverClosed"];
-    el.position.hidden = position === null;
+    el.position.hidden = kind === "gate" || position === null;
     if (position !== null) this._renderSlider(el.position, position, available);
     el.tilt.hidden = tilt === null;
     if (tilt !== null) this._renderSlider(el.tilt, tilt, available);
@@ -2862,7 +2892,7 @@ var LoxoneCover = class extends LoxoneCard {
     const open = available && (kind === "awning" ? position > 0 : attr.current_position > 0);
     this._renderTile({
       colour: open ? "on" : "",
-      icon: texts2.icons[open ? 1 : 0],
+      icon: iconsOf(kind, attr)[open ? 1 : 0],
       title: name,
       state: autoOn ? `${state} · ${t.coverAutoShort}` : state
     });
@@ -2881,8 +2911,8 @@ registerCard({
   type: CARD3,
   alias: OLD_CARD3,
   card: LoxoneCover,
-  name: "Loxone Blind and Window",
-  description: "Blinds, shutters, curtains, awnings and windows of PyLoxone in Loxone style"
+  name: "Loxone Blind, Window and Gate",
+  description: "Blinds, shutters, curtains, awnings, windows and gates of PyLoxone in Loxone style"
 });
 
 // src/central-light/constants.js

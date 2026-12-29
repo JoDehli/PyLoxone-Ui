@@ -15,7 +15,7 @@ Home Assistant theme.
 | [Loxone Room Controller](#room-controller-card)<br>`custom:loxone-room-controller` | Intelligent Room Controller (`IRoomControllerV2`) | `climate` | operating and temperature mode, fixed setpoint, temperatures, history |
 | [Loxone Light Controller](#light-controller-card)<br>`custom:loxone-light-controller` | Light Controller (`LightControllerV2`) | `light` | moods, master brightness and colour, light circuits, daylight |
 | [Loxone Central Light](#central-light-card)<br>`custom:loxone-central-light` | Central lighting (`CentralLightController`) | `light` | all on and off, each light controller on or off, open it |
-| [Loxone Blind and Window](#blind-and-window-card)<br>`custom:loxone-cover` | blind, shutter, curtain, awning (`Jalousie`) and window (`Window`) | `cover` | move, stop, position, slats, shade, sun position automation |
+| [Loxone Blind, Window and Gate](#blind-window-and-gate-card)<br>`custom:loxone-cover` | blind, shutter, curtain, awning (`Jalousie`), window (`Window`) and gate (`Gate`) | `cover` | move, stop, position, slats, shade, sun position automation |
 
 All cards show the **note** entered for the control in Loxone and its **activity log**. Their user
 interface is available in English, German and Czech, following your Home Assistant language.
@@ -39,6 +39,7 @@ If you want to support my work on PyLoxone you can buy me a coffee:
 | Room controller card | 0.14.x (falls back to raw commands), better 0.15.0 or newer |
 | Light controller card, activity log | 0.15.0 or newer |
 | Note of a control, up and down of the blind card, presence detection, central light card | 0.16.0 or newer |
+| Blocked directions and partial opening of a gate | newer than 0.16.0 |
 
 Where PyLoxone lacks an action, the card hides the part that needs it.
 
@@ -159,7 +160,7 @@ The tile shows how many light controllers have their light on. Tap it to open:
   be operated here.
 - **Note** of the control and the **activity log**.
 
-## Blind and window card
+## Blind, window and gate card
 
 ```yaml
 type: custom:loxone-cover
@@ -172,8 +173,8 @@ actions: true # optional, false hides the buttons on the tile
   <img src="images/blind.png" alt="Blind card: position, up and down, full travel, stop, shade and activity log" width="300">
 </p>
 
-For Loxone blinds, shutters, curtains, awnings (`Jalousie`) and windows (`Window`). The values are
-counted as in Loxone: closed or extended share for blinds, open share for windows. Home Assistant
+For Loxone blinds, shutters, curtains, awnings (`Jalousie`), windows (`Window`) and gates (`Gate`). The values are
+counted as in Loxone: closed or extended share for blinds, open share for windows and gates. Home Assistant
 counts the open share for both.
 
 - **Up and down** move while you hold the button, as in Loxone. **Full travel**, stop, and a position slider;
@@ -187,7 +188,11 @@ and a full travel that would change nothing is greyed out (no **down** when the 
 already closed). Turn them off in the card editor, or with `actions: false`, to keep only the plain tile.
 Tiles narrower than 300 px never show them, so that the name stays readable.
 
-Up and down need a PyLoxone with `loxone.step_cover`. Gates are not covered yet.
+Up and down need a PyLoxone with `loxone.step_cover`.
+
+Gates have **open**, **stop** and **close**, but no short steps and no position slider. A direction that Loxone
+blocks is greyed out if PyLoxone reports it (`prevent_open`, `prevent_close`). **Open partially** needs
+a PyLoxone with `loxone.gate_partially_open` and a Miniserver with version 14.2.6.12 or newer.
 
 ## Development
 
@@ -199,7 +204,7 @@ The sources are ES modules in `src/`:
 | `src/shared/` | what every card uses: tile and dialog, sending commands, texts, editor |
 | `src/room-controller/` | the room controller card |
 | `src/light-controller/` | the light controller card |
-| `src/cover/` | the blind and window card |
+| `src/cover/` | the blind, window and gate card |
 | `src/central-light/` | the central light card |
 | `src/translations/` | one JSON file per language |
 

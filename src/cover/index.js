@@ -16,6 +16,6 @@ registerCard({
   type: CARD,
   alias: OLD_CARD,
   card: LoxoneCover,
-  name: "Loxone Blind and Window",
-  description: "Blinds, shutters, curtains, awnings and windows of PyLoxone in Loxone style",
+  name: "Loxone Blind, Window and Gate",
+  description: "Blinds, shutters, curtains, awnings, windows and gates of PyLoxone in Loxone style",
 });
