@@ -40,6 +40,7 @@ If you want to support my work on PyLoxone you can buy me a coffee:
 | Light controller card, activity log | 0.15.0 or newer |
 | Note of a control, up and down of the blind card, presence detection, central light card | 0.16.0 or newer |
 | Blocked directions and partial opening of a gate | newer than 0.16.0 |
+| Weekly schedule of the room controller card | newer than 0.16.0 |
 
 Where PyLoxone lacks an action, the card hides the part that needs it.
 
@@ -103,11 +104,14 @@ status. Tap it to open the controls:
   This needs a PyLoxone version newer than 0.14.0; without it the button is hidden.
 - **Temperatures:** comfort, eco, frost and heat protection. This needs a PyLoxone version newer
   than 0.14.0; with older versions the section is hidden.
+- **Weekly schedule:** the week at a glance; tap a day or an operating mode to see, add, change or delete its
+  entries. As in Loxone, one entry can apply to several days, and equal entries are changed together. Before
+  saving, the card shows which other entries get shorter. Operating modes cannot be added, removed or reordered.
+  This needs a PyLoxone that provides the attribute `schedule` (otherwise the button is hidden) and, for editing,
+  the action `loxone.set_schedule`.
 
 `−` and `+` behave as in Loxone: while the schedule is running, the new comfort temperature is
 saved permanently.
-
-Editing the schedule is not supported yet.
 
 ## Light controller card
 
