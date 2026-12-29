@@ -1,12 +1,15 @@
 import { CARD, MENU, MODES, OPERATING_NAMES, PRESETS, isManual, presetLabel, reported, statusKey } from "./constants.js";
 import { endTimeMethods } from "./end-time.js";
+import { isSchedule } from "./schedule-data.js";
+import { ScheduleView } from "./schedule.js";
 import { CONTENT, STYLE } from "./styles.js";
 import { temperatureMethods } from "./temperatures.js";
 import { formatUntil } from "./time.js";
 import { ActivityLog } from "../shared/activity-log.js";
 import { ControlNotes } from "../shared/notes.js";
 import { LoxoneCard } from "../shared/card.js";
-import { format, isNumber } from "../shared/format.js";
+import { format, isNumber, textSpan } from "../shared/format.js";
+import { node } from "../shared/node.js";
 
 export class LoxoneRoomController extends LoxoneCard {
   static getConfigElement() {
@@ -54,6 +57,7 @@ export class LoxoneRoomController extends LoxoneCard {
     this._el.presets.hidden = true;
     this._closePanels();
     this._log.reset();
+    this._schedule.reset();
     this._update();
   }
 
@@ -72,6 +76,9 @@ export class LoxoneRoomController extends LoxoneCard {
       sensors: $(".sensors"), comfortToggle: $(".comfort-toggle"), comfort: $(".comfort"), historyBox: $(".history"),
     };
     this._changed = {};
+    this._schedule = new ScheduleView();
+    this._el.comfortToggle.after(this._schedule.element);
+    this.shadowRoot.append(this._schedule.dialog);
     this._log = new ActivityLog();
     // As in Loxone, the note is directly below the room name.
     this._notes = new ControlNotes();
@@ -132,6 +139,11 @@ export class LoxoneRoomController extends LoxoneCard {
         : ["stopOverride", ended, ["return_to_schedule", {}]];
     };
     this._addEntry(this._el.presets, "mdi:calendar", "schedule", schedule).dataset.preset = "schedule";
+    // "By schedule" is easily mistaken for the schedule itself, so it is offered here too. Switches nothing.
+    this._el.viewSchedule = node("button", "view-schedule");
+    this._el.viewSchedule.append(textSpan("scheduleView"), node("span", "chevron", "›"));
+    this._el.viewSchedule.addEventListener("click", () => this._schedule.open());
+    this._el.presets.append(this._el.viewSchedule);
     this._panels = [];
     for (const preset of PRESETS) this._addPreset(preset);
     this._addFixedSetpoint();
@@ -280,6 +292,10 @@ export class LoxoneRoomController extends LoxoneCard {
     if (el.comfortToggle.hidden) el.comfort.hidden = true;
     const listOpen = !el.menu.hidden || !el.presets.hidden || !el.comfort.hidden;
     el.historyBox.hidden = listOpen;
+    this._schedule.update(this._hass, this._config.entity, available ? attr : undefined, t);
+    const hasSchedule = available && isSchedule(attr.schedule);
+    this._schedule.element.hidden = listOpen || !hasSchedule;
+    el.viewSchedule.hidden = !hasSchedule;
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = listOpen || !available;
     el.setpoint.hidden = !available || operating === -1 || listOpen;

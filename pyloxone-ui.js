@@ -43,6 +43,29 @@ var cs_default = {
   frost: "Ochrana proti mrazu",
   heatProtect: "Ochrana proti přehřátí",
   offset: "Odchylka",
+  scheduleTitle: "Týdenní rozvrh",
+  scheduleSpecial: "Provozní režimy – mají přednost před dny v týdnu",
+  operatingMode: "Provozní režim",
+  schedulePresence: "při přítomnosti",
+  back: "Zpět",
+  scheduleView: "Zobrazit týdenní rozvrh",
+  scheduleNew: "Nový záznam",
+  scheduleEdit: "Upravit záznam",
+  scheduleFixedCooling: "Pevná žádaná hodnota, jen chlazení",
+  scheduleFixedHeating: "Pevná žádaná hodnota, jen vytápění",
+  scheduleDays: "Den / režim",
+  scheduleAllDay: "Celý den",
+  scheduleBegin: "Začátek",
+  scheduleActivate: "Aktivovat při zjištění přítomnosti",
+  scheduleDelete: "Smazat",
+  scheduleSave: "Uložit",
+  scheduleSaving: "Ukládání …",
+  scheduleNotSaved: "Neuloženo",
+  scheduleOverlap: "Překrývá se s jinými záznamy, budou zkráceny:",
+  scheduleRemoved: "odstraněno",
+  scheduleChanged: "Tento záznam byl mezitím v Loxone změněn. Vraťte se zpět na aktuální rozvrh.",
+  scheduleNoDay: "Vyberte alespoň jeden den.",
+  scheduleOrder: "Konec musí být po začátku.",
   activityLog: "Protokol aktivit",
   loading: "Načítání …",
   activityLogEmpty: "Žádné záznamy",
@@ -186,6 +209,29 @@ var de_default = {
   frost: "Frostschutz",
   heatProtect: "Hitzeschutz",
   offset: "Abweichung",
+  scheduleTitle: "Schaltzeiten",
+  scheduleSpecial: "Betriebsmodi – haben Vorrang vor den Wochentagen",
+  operatingMode: "Betriebsmodus",
+  schedulePresence: "bei Präsenz",
+  back: "Zurück",
+  scheduleView: "Wochenplan ansehen",
+  scheduleNew: "Neuer Eintrag",
+  scheduleEdit: "Eintrag bearbeiten",
+  scheduleFixedCooling: "Fixer Sollwert, nur Kühlen",
+  scheduleFixedHeating: "Fixer Sollwert, nur Heizen",
+  scheduleDays: "Tag / Modus",
+  scheduleAllDay: "Ganztägig",
+  scheduleBegin: "Beginn",
+  scheduleActivate: "Aktivieren wenn Präsenz erkannt",
+  scheduleDelete: "Löschen",
+  scheduleSave: "Speichern",
+  scheduleSaving: "Wird gespeichert …",
+  scheduleNotSaved: "Nicht gespeichert",
+  scheduleOverlap: "Überschneidet sich mit anderen Einträgen, sie werden gekürzt:",
+  scheduleRemoved: "entfällt",
+  scheduleChanged: "Dieser Eintrag wurde inzwischen in Loxone geändert. Gehe zurück, um den aktuellen Zeitplan zu sehen.",
+  scheduleNoDay: "Wähle mindestens einen Tag.",
+  scheduleOrder: "Das Ende muss nach dem Beginn liegen.",
   activityLog: "Aktivitätsprotokoll",
   loading: "Wird geladen …",
   activityLogEmpty: "Keine Einträge",
@@ -329,6 +375,29 @@ var en_default = {
   frost: "Frost protection",
   heatProtect: "Heat protection",
   offset: "Offset",
+  scheduleTitle: "Weekly schedule",
+  scheduleSpecial: "Operating modes – take priority over the weekdays",
+  operatingMode: "Operating mode",
+  schedulePresence: "when present",
+  back: "Back",
+  scheduleView: "View weekly schedule",
+  scheduleNew: "New entry",
+  scheduleEdit: "Edit entry",
+  scheduleFixedCooling: "Fixed setpoint, cooling only",
+  scheduleFixedHeating: "Fixed setpoint, heating only",
+  scheduleDays: "Day / mode",
+  scheduleAllDay: "All day",
+  scheduleBegin: "Begin",
+  scheduleActivate: "Activate when presence is detected",
+  scheduleDelete: "Delete",
+  scheduleSave: "Save",
+  scheduleSaving: "Saving …",
+  scheduleNotSaved: "Not saved",
+  scheduleOverlap: "Overlaps with other entries, they are shortened:",
+  scheduleRemoved: "removed",
+  scheduleChanged: "This entry was changed in Loxone in the meantime. Go back to see the current schedule.",
+  scheduleNoDay: "Choose at least one day.",
+  scheduleOrder: "The end must be after the begin.",
   activityLog: "Activity log",
   loading: "Loading …",
   activityLogEmpty: "No entries",
@@ -678,8 +747,8 @@ var LoxoneCard = class extends HTMLElement {
   // Sets all texts with data-t and data-aria in the language of Home Assistant.
   _translate() {
     const t = texts(this._hass);
-    for (const node4 of this.shadowRoot.querySelectorAll("[data-t]")) node4.textContent = t[node4.dataset.t];
-    for (const node4 of this.shadowRoot.querySelectorAll("[data-aria]")) node4.setAttribute("aria-label", t[node4.dataset.aria]);
+    for (const node5 of this.shadowRoot.querySelectorAll("[data-t]")) node5.textContent = t[node5.dataset.t];
+    for (const node5 of this.shadowRoot.querySelectorAll("[data-aria]")) node5.setAttribute("aria-label", t[node5.dataset.aria]);
     return t;
   }
   // Attributes of the entity, plus values that were sent but not confirmed yet.
@@ -1075,6 +1144,513 @@ var endTimeMethods = {
   }
 };
 
+// src/room-controller/schedule-data.js
+var DAY = 1440;
+var WEEKDAYS = [3, 4, 5, 6, 7, 8, 9];
+var KINDS = { comfort: "comfort", eco: "eco", building_protection: "protection", fixed: "fixed" };
+var isSchedule = (value) => Array.isArray(value?.entries) && Array.isArray(value.modes);
+var formatMinutes = (minutes, language) => {
+  const { hour12 } = new Intl.DateTimeFormat(language, { hour: "numeric" }).resolvedOptions();
+  if (minutes >= DAY && !hour12) return "24:00";
+  return new Date(Date.UTC(2024, 0, 1, 0, minutes)).toLocaleTimeString(language, {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC"
+  });
+};
+var formatRange = ({ from, to }, language) => `${formatMinutes(from, language)} – ${formatMinutes(to, language)}`;
+var nowIn = (timeZone, date = /* @__PURE__ */ new Date()) => {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date).map(({ type, value }) => [type, value])
+  );
+  const day = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(parts.weekday);
+  return { mode: WEEKDAYS[day], minute: Number(parts.hour) * 60 + Number(parts.minute) };
+};
+var describe = (segment, language, t) => {
+  const parts = [t[KINDS[segment.temperature_mode] ?? "unknown"]];
+  if (segment.temperature_mode === "fixed") {
+    if (isNumber(segment.temperature)) parts[0] += ` ${format(segment.temperature, language)}°`;
+    const kinds = [segment.heating && t.heating, segment.cooling && t.cooling].filter(Boolean);
+    if (kinds.length) parts.push(kinds.join(" / "));
+  }
+  if (segment.need_activate) parts.push(t.schedulePresence);
+  return parts.join(" · ");
+};
+var entriesOf = (schedule, mode) => schedule.entries.filter((entry) => entry.mode === mode).sort((a, b) => a.from - b.from);
+var segmentsOf = (schedule, mode) => {
+  const segments = [];
+  let end = 0;
+  const gap = (to) => to > end && segments.push({ ...schedule.default, from: end, to, isDefault: true });
+  for (const entry of entriesOf(schedule, mode)) {
+    gap(entry.from);
+    segments.push(entry);
+    end = Math.max(end, entry.to);
+  }
+  gap(DAY);
+  return segments;
+};
+var sameValue = (a, b) => a.temperature_mode === b.temperature_mode && !a.need_activate === !b.need_activate && (a.temperature_mode !== "fixed" || a.temperature === b.temperature && !a.heating === !b.heating && !a.cooling === !b.cooling);
+var sameEntry = (a, b) => a.from === b.from && a.to === b.to && sameValue(a, b);
+var modesWith = (schedule, entry) => [...new Set(schedule.entries.filter((other) => sameEntry(other, entry)).map(({ mode }) => mode))];
+var insertEntry = (entries, entry) => {
+  const result = [];
+  const cuts = [];
+  const merged = { ...entry };
+  for (const other of entries) {
+    if (other.to < entry.from || other.from > entry.to) result.push(other);
+    else if (sameValue(other, entry)) {
+      merged.from = Math.min(merged.from, other.from);
+      merged.to = Math.max(merged.to, other.to);
+    } else {
+      const parts = [
+        { ...other, to: Math.min(other.to, entry.from) },
+        { ...other, from: Math.max(other.from, entry.to) }
+      ].filter(({ from, to }) => to > from);
+      if (other.to > entry.from && other.from < entry.to) cuts.push({ entry: other, parts });
+      result.push(...parts);
+    }
+  }
+  return { entries: [...result, merged].sort((a, b) => a.from - b.from), cuts };
+};
+var changeEntry = (schedule, original, entry, modes) => {
+  const affected = /* @__PURE__ */ new Set([...original ? modesWith(schedule, original) : [], ...entry ? modes : []]);
+  return [...affected].map((mode) => {
+    const others = entriesOf(schedule, mode).filter((other) => !original || !sameEntry(other, original));
+    const changed = entry && modes.includes(mode) ? insertEntry(others, entry) : { entries: others, cuts: [] };
+    return { mode, ...changed };
+  });
+};
+var toAction = ({ from, to, temperature_mode, temperature, heating, cooling, need_activate }) => ({
+  from,
+  to,
+  temperature_mode,
+  ...temperature_mode === "fixed" ? { temperature, heating: Boolean(heating), cooling: Boolean(cooling) } : {},
+  need_activate: Boolean(need_activate)
+});
+
+// src/shared/node.js
+var node = (tag, className, text) => {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text ?? "";
+  return element;
+};
+
+// src/room-controller/schedule-editor.js
+var FIXED = { temperature_mode: "fixed" };
+var CHOICES = [
+  { label: "eco", kind: "eco", value: { temperature_mode: "eco" } },
+  { label: "comfort", kind: "comfort", value: { temperature_mode: "comfort" } },
+  { label: "protection", kind: "protection", value: { temperature_mode: "building_protection" } },
+  { label: "fixed", kind: "fixed", value: { ...FIXED, heating: true, cooling: true } },
+  { label: "scheduleFixedCooling", kind: "fixed", value: { ...FIXED, heating: false, cooling: true } },
+  { label: "scheduleFixedHeating", kind: "fixed", value: { ...FIXED, heating: true, cooling: false } }
+];
+var toInput2 = (minutes) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+var fromInput = (value) => {
+  const [hours, minutes] = value.split(":").map(Number);
+  return value ? hours * 60 + minutes : NaN;
+};
+var EntryEditor = class {
+  // onDone is called when the form is finished.
+  constructor(onDone) {
+    this.element = node("div", "schedule-editor");
+    this._onDone = onDone;
+  }
+  // context: { hass, entity, schedule, t, limits, modes: [{ id, short, long }] }
+  open(context, entry, mode, isNew) {
+    this._context = context;
+    this._original = isNew ? null : entry;
+    this._modes = new Set(isNew ? [mode] : modesWith(context.schedule, entry));
+    this._originalModes = [...this._modes];
+    this._draft = { ...entry };
+    if (!isNumber(this._draft.temperature)) this._draft.temperature = 22;
+    this._allDay = entry.from === 0 && entry.to === DAY;
+    if (this._allDay) Object.assign(this._draft, { from: 360, to: 1320 });
+    this._saving = false;
+    this._error = "";
+    this._session = {};
+    this._build();
+    this._refresh();
+  }
+  update(context) {
+    this._context = context;
+    this._refresh();
+  }
+  _build() {
+    const { t, modes } = this._context;
+    const change = (action) => () => {
+      action();
+      this._error = "";
+      this._refresh();
+    };
+    const button = (className, text, action) => {
+      const element = node("button", className, text);
+      element.addEventListener("click", action);
+      return element;
+    };
+    const row = (label, input) => {
+      const element = node("label", "row");
+      element.append(node("span", "", label), input);
+      return element;
+    };
+    const checkbox = (checked, action) => {
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = checked;
+      input.addEventListener("change", change(() => action(input.checked)));
+      return input;
+    };
+    const time = (key) => {
+      const input = document.createElement("input");
+      input.type = "time";
+      input.required = true;
+      input.value = toInput2(this._draft[key]);
+      input.addEventListener("input", change(() => {
+        const minutes = fromInput(input.value);
+        this._draft[key] = key === "to" && minutes === 0 ? DAY : minutes;
+      }));
+      return input;
+    };
+    const step = (delta) => change(() => {
+      const { min, max } = this._context.limits;
+      this._draft.temperature = Math.min(max, Math.max(min, this._draft.temperature + delta));
+    });
+    this._kinds = CHOICES.map(({ label, kind, value }) => {
+      const element = button("choice", "", change(() => Object.assign(this._draft, value)));
+      element.append(node("span", `colour kind-${kind}`), node("span", "", t[label]));
+      return { element, value };
+    });
+    const kinds = node("div", "choices");
+    kinds.append(...this._kinds.map(({ element }) => element));
+    this._setpoint = node("div", "setpoint");
+    const colder = button("minus", "−", step(-0.5));
+    const warmer = button("plus", "+", step(0.5));
+    colder.setAttribute("aria-label", t.colder);
+    warmer.setAttribute("aria-label", t.warmer);
+    this._target = node("div", "target");
+    this._setpoint.append(colder, this._target, warmer);
+    this._days = modes.map(({ id, short, long }) => {
+      const element = button(id >= 3 && id <= 9 ? "chip" : "chip special", short, change(() => {
+        if (!this._modes.delete(id)) this._modes.add(id);
+      }));
+      element.setAttribute("aria-label", long);
+      return { element, id };
+    });
+    const days = node("div", "chips");
+    days.append(...this._days.map(({ element }) => element));
+    this._times = [row(t.scheduleBegin, time("from")), row(t.end, time("to"))];
+    this._notice = node("div", "schedule-notice");
+    this._notice.setAttribute("role", "status");
+    this._remove = button("delete", t.scheduleDelete, () => this._send(null));
+    this._remove.hidden = !this._original;
+    this._save = button("save", t.scheduleSave, () => this._send(this._entry()));
+    const actions = node("div", "schedule-actions");
+    actions.append(this._remove, this._save);
+    this._fields = node("fieldset", "");
+    this._fields.append(
+      kinds,
+      this._setpoint,
+      node("div", "schedule-hint", t.scheduleDays),
+      days,
+      row(t.scheduleAllDay, checkbox(this._allDay, (checked) => this._allDay = checked)),
+      ...this._times,
+      row(t.scheduleActivate, checkbox(Boolean(this._draft.need_activate), (checked) => this._draft.need_activate = checked))
+    );
+    this.element.replaceChildren(this._fields, this._notice, actions);
+  }
+  _entry() {
+    return { ...this._draft, ...this._allDay ? { from: 0, to: DAY } : {} };
+  }
+  _refresh() {
+    const { t, hass, schedule } = this._context;
+    const language = hass.locale?.language;
+    const draft = this._draft;
+    for (const { element, value } of this._kinds) {
+      const chosen = Object.entries(value).every(([key, expected]) => draft[key] === expected);
+      element.setAttribute("aria-pressed", String(chosen));
+    }
+    const known = CHOICES.some(({ value }) => value.temperature_mode === draft.temperature_mode);
+    this._setpoint.hidden = draft.temperature_mode !== "fixed";
+    this._target.textContent = `${format(draft.temperature, language)}°`;
+    for (const { element, id } of this._days) element.setAttribute("aria-pressed", String(this._modes.has(id)));
+    for (const row of this._times) row.hidden = this._allDay;
+    const entry = this._entry();
+    const current = this._original ? modesWith(schedule, this._original) : [];
+    const gone = this._originalModes.some((mode) => this._original && !current.includes(mode));
+    let problem = "";
+    if (gone) problem = t.scheduleChanged;
+    else if (!this._modes.size) problem = t.scheduleNoDay;
+    else if (!(entry.to > entry.from)) problem = t.scheduleOrder;
+    if (!this._saving) {
+      this._notice.classList.toggle("error", Boolean(this._error || problem));
+      const cuts = problem ? [] : this._cuts(entry, language);
+      const lines = this._error ? [this._error] : problem ? [problem] : cuts.length ? [t.scheduleOverlap, ...cuts] : [];
+      this._notice.replaceChildren(...lines.map((line) => node("div", "", line)));
+      this._notice.hidden = !lines.length;
+    }
+    this._fields.disabled = this._saving;
+    this._save.textContent = this._saving ? t.scheduleSaving : t.scheduleSave;
+    this._save.disabled = this._saving || Boolean(problem) || !known;
+    this._remove.disabled = this._saving || gone;
+  }
+  // "Mo, Di: Comfort 06:00 – 22:00 → 06:00 – 19:00", the same change of several days in one line.
+  _cuts(entry, language) {
+    const { t, schedule, modes } = this._context;
+    const days = /* @__PURE__ */ new Map();
+    for (const { mode, cuts } of changeEntry(schedule, this._original, entry, [...this._modes])) {
+      for (const { entry: other, parts } of cuts) {
+        const rest = parts.length ? parts.map((part) => formatRange(part, language)).join(", ") : t.scheduleRemoved;
+        const text = `${describe(other, language, t)} ${formatRange(other, language)} → ${rest}`;
+        days.set(text, [...days.get(text) ?? [], mode]);
+      }
+    }
+    return [...days].map(([text, ids]) => `${modes.filter(({ id }) => ids.includes(id)).map(({ short }) => short).join(", ")}: ${text}`);
+  }
+  // Sends all changed days in one action; entry is null to delete.
+  async _send(entry) {
+    const { hass, entity, schedule } = this._context;
+    const session = this._session;
+    const days = changeEntry(schedule, this._original, entry, [...this._modes]).map(({ mode, entries }) => ({ mode, entries: entries.map(toAction) }));
+    this._saving = true;
+    this._error = "";
+    this._refresh();
+    try {
+      await hass.callService("loxone", "set_schedule", { days }, { entity_id: entity });
+      if (session === this._session) this._onDone();
+    } catch (error) {
+      if (session !== this._session) return;
+      this._saving = false;
+      this._error = `${this._context.t.scheduleNotSaved}: ${error?.message ?? error}`;
+      this._refresh();
+    }
+  }
+  // The form is no longer shown; a late answer must not touch the next one.
+  close() {
+    this._session = null;
+  }
+};
+
+// src/room-controller/schedule.js
+var weekdayName = (mode, language, weekday) => new Date(Date.UTC(2024, 0, mode - 2)).toLocaleDateString(language, { weekday, timeZone: "UTC" });
+var ScheduleView = class {
+  constructor() {
+    this.element = node("button", "schedule-toggle");
+    this.element.append(textSpan("scheduleTitle"));
+    this.element.setAttribute("aria-haspopup", "dialog");
+    this.element.addEventListener("click", () => this.open());
+    this.dialog = node("dialog", "schedule-dialog");
+    const close = node("button", "close", "✕");
+    close.dataset.aria = "close";
+    close.addEventListener("click", () => this.dialog.close());
+    this._back = node("button", "close back", "‹");
+    this._back.dataset.aria = "back";
+    this._back.addEventListener("click", () => this._editing ? this._finish() : this._show(null));
+    this._name = node("div", "name");
+    this._content = node("div", "schedule");
+    this.dialog.append(close, this._back, this._name, this._content);
+    this.dialog.addEventListener("click", (event) => {
+      const box = this.dialog.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+      if (event.target === this.dialog && outside && !this._editing) this.dialog.close();
+    });
+    this.dialog.addEventListener("cancel", (event) => {
+      if (!this._editing) return;
+      event.preventDefault();
+      this._finish();
+    });
+    this.dialog.addEventListener("close", () => {
+      clearInterval(this._timer);
+      this._editing = false;
+      this._editor.close();
+    });
+    this._editor = new EntryEditor(() => this._finish());
+    this._editing = false;
+    this._mode = null;
+  }
+  update(hass, entity, attributes, t) {
+    const { schedule, min_temp: min, max_temp: max } = attributes ?? {};
+    this._hass = hass;
+    this._entity = entity;
+    this._limits = { min: min ?? 5, max: max ?? 40 };
+    this._texts = t;
+    this._schedule = isSchedule(schedule) ? schedule : null;
+    if (!this._schedule) this.reset();
+    else if (this.dialog.open) this._render();
+  }
+  reset() {
+    if (this.dialog.open) this.dialog.close();
+  }
+  open() {
+    if (!this._schedule || this.dialog.open) return;
+    this._mode = null;
+    this._key = void 0;
+    this.dialog.showModal();
+    this._render();
+    clearInterval(this._timer);
+    this._timer = setInterval(() => this._render(), 3e4);
+  }
+  // `mode`: the operating mode to show in detail, or null for the week.
+  _show(mode) {
+    const previous = this._mode;
+    this._mode = mode;
+    this._render();
+    this.dialog.scrollTop = 0;
+    if (mode !== null) this._back.focus();
+    else this._content.querySelector(`[data-mode="${previous}"]`)?.focus();
+  }
+  // Drawn again only if something changed, so that the focus and the scroll position stay.
+  _render() {
+    const schedule = this._schedule;
+    const language = this._hass.locale?.language;
+    const now = nowIn(this._hass.config?.time_zone);
+    const active = schedule.active_mode ?? now.mode;
+    if (this._editing) {
+      this._editor.update(this._context());
+      return;
+    }
+    const special = this._special();
+    if (this._mode !== null && ![...WEEKDAYS, ...special].includes(this._mode)) this._mode = null;
+    const key = JSON.stringify([schedule, language, this._mode, active, this._texts.scheduleTitle, this._editable()]);
+    if (key !== this._key) {
+      this._key = key;
+      this._back.hidden = this._mode === null;
+      this._name.textContent = this._mode === null ? this._texts.scheduleTitle : this._nameOf(this._mode, "long");
+      this._content.replaceChildren(
+        ...this._mode === null ? this._week(special, active) : this._day(this._mode, active, language)
+      );
+    }
+    for (const line of this._content.querySelectorAll(".now-line")) line.style.left = `${now.minute / DAY * 100}%`;
+  }
+  // Operating modes in use beside the weekdays, by priority.
+  _special() {
+    const { modes, entries } = this._schedule;
+    const used = [...modes.map(({ id }) => id), ...entries.map(({ mode }) => mode)];
+    return [...new Set(used)].filter((mode) => !WEEKDAYS.includes(mode));
+  }
+  _nameOf(mode, style) {
+    if (WEEKDAYS.includes(mode)) return weekdayName(mode, this._hass.locale?.language, style);
+    const known = [...this._schedule.modes, ...this._schedule.other_modes ?? []].find(({ id }) => id === mode);
+    return known?.name ?? `${this._texts.operatingMode} ${mode}`;
+  }
+  _editable() {
+    return Boolean(this._hass.services?.loxone?.set_schedule);
+  }
+  _context() {
+    const modes = [...WEEKDAYS, ...this._special()].map((id) => ({ id, short: this._nameOf(id, "short"), long: this._nameOf(id, "long") }));
+    return { hass: this._hass, entity: this._entity, schedule: this._schedule, t: this._texts, limits: this._limits, modes };
+  }
+  _edit(entry, isNew) {
+    this._editing = true;
+    this._from = entry.from;
+    this._editor.open(this._context(), entry, this._mode, isNew);
+    this._back.hidden = false;
+    this._name.textContent = this._texts[isNew ? "scheduleNew" : "scheduleEdit"];
+    this._content.replaceChildren(this._editor.element);
+    this.dialog.scrollTop = 0;
+    this._back.focus();
+  }
+  // From the form back to the day.
+  _finish() {
+    this._editing = false;
+    this._editor.close();
+    this._key = void 0;
+    this._render();
+    (this._content.querySelector(`[data-from="${this._from}"]`) ?? this._back).focus();
+  }
+  // Suggestion for a new entry: an hour from now on, rounded to 5 minutes.
+  _add() {
+    const { minute } = nowIn(this._hass.config?.time_zone);
+    const from = Math.min(DAY - 60, Math.ceil(minute / 5) * 5);
+    this._edit(this._suggest({ from, to: from + 60 }), true);
+  }
+  _suggest({ from, to }) {
+    const comfort = this._schedule.default?.temperature_mode === "comfort";
+    return { from, to, temperature_mode: comfort ? "eco" : "comfort" };
+  }
+  _week(special, active) {
+    const row = (mode) => {
+      const button = node("button", "schedule-row");
+      button.dataset.mode = mode;
+      button.classList.toggle("active", mode === active);
+      if (mode === active) button.setAttribute("aria-current", "true");
+      const name = node("span", "schedule-name", this._nameOf(mode, "short"));
+      name.title = this._nameOf(mode, "long");
+      button.append(name, this._bar(mode, active), node("span", "chevron", "›"));
+      button.setAttribute("aria-label", this._nameOf(mode, "long"));
+      button.addEventListener("click", () => this._show(mode));
+      return button;
+    };
+    const axis = node("div", "schedule-row axis-row");
+    axis.append(node("span", "schedule-name"), this._axis(), node("span", "chevron"));
+    const nodes = [axis, ...WEEKDAYS.map(row)];
+    if (special.length) nodes.push(node("div", "schedule-hint", this._texts.scheduleSpecial), ...special.map(row));
+    nodes.push(this._legend());
+    return nodes;
+  }
+  _day(mode, active, language) {
+    const nodes = [this._bar(mode, active), this._axis()];
+    const editable = this._editable();
+    for (const segment of segmentsOf(this._schedule, mode)) {
+      const row = node(editable ? "button" : "div", "schedule-entry");
+      row.classList.toggle("default", Boolean(segment.isDefault));
+      const text = node("span", "schedule-text");
+      text.append(
+        node("span", "schedule-kind", describe(segment, language, this._texts)),
+        node("span", "schedule-time", formatRange(segment, language))
+      );
+      row.append(this._colour("span", segment), text);
+      if (editable) {
+        row.dataset.from = segment.from;
+        row.append(node("span", "chevron", "›"));
+        row.addEventListener("click", () => segment.isDefault ? this._edit(this._suggest(segment), true) : this._edit(segment, false));
+      }
+      nodes.push(row);
+    }
+    if (editable) {
+      const add = node("button", "schedule-add", `+ ${this._texts.scheduleNew}`);
+      add.addEventListener("click", () => this._add());
+      nodes.push(add);
+    }
+    return nodes;
+  }
+  _colour(tag, segment) {
+    const element = node(tag, `colour kind-${KINDS[segment.temperature_mode] ?? "unknown"}`);
+    element.classList.toggle("presence", Boolean(segment.need_activate));
+    return element;
+  }
+  _bar(mode, active) {
+    const track = node("span", "schedule-track");
+    const bar = node("span", "schedule-bar");
+    for (const segment of segmentsOf(this._schedule, mode)) {
+      const part = this._colour("span", segment);
+      part.style.left = `${segment.from / DAY * 100}%`;
+      part.style.width = `${(segment.to - segment.from) / DAY * 100}%`;
+      bar.append(part);
+    }
+    track.append(bar);
+    if (mode === active) track.append(node("span", "now-line"));
+    return track;
+  }
+  _axis() {
+    const axis = node("span", "schedule-axis");
+    axis.append(...[0, 6, 12, 18, 24].map((hour) => node("span", "", hour)));
+    return axis;
+  }
+  // Only the kinds that occur; eco and comfort always.
+  _legend() {
+    const legend = node("div", "schedule-legend");
+    const all = [this._schedule.default, ...this._schedule.entries];
+    const present = /* @__PURE__ */ new Set(["comfort", "eco", ...all.map((entry) => entry?.temperature_mode)]);
+    for (const kind of Object.keys(KINDS).filter((name) => present.has(name))) {
+      const item = node("span", "");
+      item.append(this._colour("span", { temperature_mode: kind }), this._texts[KINDS[kind]]);
+      legend.append(item);
+    }
+    return legend;
+  }
+};
+
 // src/room-controller/styles.js
 var STYLE = `
   .status { text-align: center; font-size: 13px; margin-top: 4px; }
@@ -1105,7 +1681,7 @@ var STYLE = `
   .panel .setpoint { margin-top: 0; }
   .menu .panel button { justify-content: center; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 6px; }
-  .row input[type="datetime-local"] {
+  .row input[type="datetime-local"], .row input[type="time"] {
     font: inherit; color: inherit; background: var(--lox-tile); color-scheme: light dark;
     border: 0; border-radius: 8px; padding: 8px;
   }
@@ -1118,7 +1694,62 @@ var STYLE = `
   .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .menu .quick button { padding: 8px; font-size: 13px; }
   .sensors { text-align: center; font-size: 13px; margin-top: 4px; color: var(--secondary-text-color); }
-  .comfort-toggle { width: 100%; margin-top: 8px; padding: 10px; }
+  .comfort-toggle, .schedule-toggle { width: 100%; margin-top: 8px; padding: 10px; }
+  .schedule-dialog .back { right: auto; left: 12px; }
+  .schedule-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 8px; text-align: left; background: none; }
+  .schedule-row.active { background: color-mix(in srgb, var(--primary-color, #03a9f4) 15%, transparent); }
+  .axis-row { padding: 0 8px; }
+  .schedule-name {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: none; width: 68px;
+    overflow: hidden; overflow-wrap: anywhere; font-size: 13px; line-height: 1.25;
+  }
+  .chevron { flex: none; width: 10px; font-size: 18px; line-height: 1; color: var(--secondary-text-color); }
+  .schedule-track { position: relative; display: block; flex: 1; }
+  .schedule-bar { position: relative; display: block; height: 20px; border-radius: 5px; overflow: hidden; }
+  .schedule > .schedule-track .schedule-bar { height: 28px; }
+  .schedule-bar .colour { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: solid var(--primary-background-color, #fff); border-width: 0 1px 0 0; }
+  .schedule-bar .colour:last-child { border-width: 0; }
+  .now-line { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color, #141414); }
+  .schedule-axis { display: flex; flex: 1; justify-content: space-between; margin: 2px 0; font-size: 11px; color: var(--secondary-text-color); }
+  .colour.kind-comfort { background: var(--success-color, #43a047); }
+  .colour.kind-eco { background: color-mix(in srgb, var(--secondary-text-color, #727272) 45%, transparent); }
+  .colour.kind-protection { background: #7e57c2; }
+  .colour.kind-fixed { background: var(--warning-color, #fb8c00); }
+  .colour.kind-unknown { background: var(--divider-color, #ccc); }
+  /* Only applies once presence is detected. */
+  .colour.presence { background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgba(255, 255, 255, .45) 4px 7px); }
+  .schedule-hint { margin: 12px 8px 4px; font-size: 12px; color: var(--secondary-text-color); }
+  .schedule-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 12px; font-size: 12px; color: var(--secondary-text-color); }
+  .schedule-legend .colour { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; }
+  .schedule-entry { display: flex; align-items: center; gap: 12px; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }
+  .schedule-entry.default { padding: 4px 12px; background: none; }
+  .schedule-entry .colour { flex: none; align-self: stretch; width: 6px; border-radius: 3px; }
+  .schedule-text { display: grid; min-width: 0; line-height: 1.45; }
+  .schedule-kind { font-size: 14px; }
+  .schedule-time, .default .schedule-kind { color: var(--secondary-text-color); }
+  .schedule-time { font-size: 12.5px; }
+  button.schedule-entry { width: 100%; text-align: left; }
+  .schedule-entry .chevron { margin-left: auto; }
+  .schedule-add { width: 100%; margin-top: 10px; padding: 12px; }
+  .menu .view-schedule { justify-content: space-between; margin-left: 18px; padding: 10px 14px; background: none; color: var(--primary-color, #03a9f4); }
+  .schedule-editor fieldset { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .choice { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 10px 4px; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+  .choice .colour { width: 12px; height: 12px; border-radius: 50%; }
+  .chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .chip { min-width: 0; padding: 10px 2px; font-size: 13px; }
+  .chip.special { grid-column: 1 / -1; }
+  .choice[aria-pressed="true"], .chip[aria-pressed="true"] {
+    outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px;
+    background: color-mix(in srgb, var(--primary-color, #03a9f4) 18%, transparent);
+  }
+  .choice:focus-visible, .chip:focus-visible { outline: 2px solid var(--primary-text-color, #141414); outline-offset: 2px; }
+  .schedule-notice { display: grid; gap: 4px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; background: color-mix(in srgb, var(--warning-color, #fb8c00) 18%, transparent); }
+  .schedule-notice.error { background: color-mix(in srgb, var(--error-color, #db4437) 18%, transparent); }
+  .schedule-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .schedule-actions button { flex: 1; padding: 12px; font-weight: 500; }
+  .schedule-actions .delete { color: var(--error-color, #db4437); background: color-mix(in srgb, var(--error-color, #db4437) 15%, transparent); }
+  .schedule-actions .save { color: var(--text-primary-color, #fff); background: var(--primary-color, #03a9f4); }
   .comfort { display: grid; grid-template-columns: 1fr 10px 1fr; gap: 6px 10px; margin-top: 12px; }
   .scale {
     grid-column: 2; grid-row: 1 / 7; border-radius: 5px;
@@ -1260,7 +1891,7 @@ var temperatureMethods = {
 };
 
 // src/shared/activity-log.js
-var node = (tag, className, text) => {
+var node2 = (tag, className, text) => {
   const element = document.createElement(tag);
   element.className = className;
   element.textContent = text ?? "";
@@ -1268,19 +1899,19 @@ var node = (tag, className, text) => {
 };
 var ActivityLog = class {
   constructor() {
-    this.element = node("div", "log");
-    const toggle = node("button", "log-toggle");
+    this.element = node2("div", "log");
+    const toggle = node2("button", "log-toggle");
     toggle.append(textSpan("activityLog"));
     toggle.setAttribute("aria-haspopup", "dialog");
     toggle.addEventListener("click", () => this._open());
     this.element.append(toggle);
-    this.dialog = node("dialog", "log-dialog");
-    const close = node("button", "close", "✕");
+    this.dialog = node2("dialog", "log-dialog");
+    const close = node2("button", "close", "✕");
     close.dataset.aria = "close";
     close.addEventListener("click", () => this.dialog.close());
-    this._title = node("div", "name");
+    this._title = node2("div", "name");
     this._title.append(textSpan("activityLog"));
-    this._list = node("div", "log-list");
+    this._list = node2("div", "log-list");
     this.dialog.append(close, this._title, this._list);
     this.dialog.addEventListener("click", (event) => {
       const box = this.dialog.getBoundingClientRect();
@@ -1323,7 +1954,7 @@ var ActivityLog = class {
     }
   }
   _message(key) {
-    this._list.replaceChildren(node("div", "log-message", this._texts[key]));
+    this._list.replaceChildren(node2("div", "log-message", this._texts[key]));
   }
   // Newest first, grouped by day. The texts come in the language of the Miniserver.
   _render(entries) {
@@ -1334,12 +1965,12 @@ var ActivityLog = class {
     for (const entry of [...entries].reverse()) {
       const date = new Date(entry.ts * 1e3);
       const heading = date.toLocaleDateString(language, { day: "numeric", month: "long", year: "numeric" });
-      if (heading !== day) nodes.push(node("div", "log-day", day = heading));
-      const body = node("div", "log-body");
-      body.append(node("div", "log-what", entry.trigger ? `${entry.what} · ${entry.trigger}` : entry.what));
-      for (const impact of entry.impacts ?? []) body.append(node("div", "log-impact", impact));
-      const row = node("div", "log-entry");
-      row.append(node("time", "log-time", date.toLocaleTimeString(language)), body);
+      if (heading !== day) nodes.push(node2("div", "log-day", day = heading));
+      const body = node2("div", "log-body");
+      body.append(node2("div", "log-what", entry.trigger ? `${entry.what} · ${entry.trigger}` : entry.what));
+      for (const impact of entry.impacts ?? []) body.append(node2("div", "log-impact", impact));
+      const row = node2("div", "log-entry");
+      row.append(node2("time", "log-time", date.toLocaleTimeString(language)), body);
       nodes.push(row);
     }
     this._list.replaceChildren(...nodes);
@@ -1425,6 +2056,7 @@ var LoxoneRoomController = class extends LoxoneCard {
     this._el.presets.hidden = true;
     this._closePanels();
     this._log.reset();
+    this._schedule.reset();
     this._update();
   }
   _reported(key, actual, expected) {
@@ -1457,6 +2089,9 @@ var LoxoneRoomController = class extends LoxoneCard {
       historyBox: $(".history")
     };
     this._changed = {};
+    this._schedule = new ScheduleView();
+    this._el.comfortToggle.after(this._schedule.element);
+    this.shadowRoot.append(this._schedule.dialog);
     this._log = new ActivityLog();
     this._notes = new ControlNotes();
     $(".name").after(this._notes.element);
@@ -1506,6 +2141,10 @@ var LoxoneRoomController = class extends LoxoneCard {
       return isManual(Number(this._attributes().operating_mode)) ? ["setOperatingMode/0", { operating_mode: 0, ...ended }, ["return_to_schedule", {}]] : ["stopOverride", ended, ["return_to_schedule", {}]];
     };
     this._addEntry(this._el.presets, "mdi:calendar", "schedule", schedule).dataset.preset = "schedule";
+    this._el.viewSchedule = node("button", "view-schedule");
+    this._el.viewSchedule.append(textSpan("scheduleView"), node("span", "chevron", "›"));
+    this._el.viewSchedule.addEventListener("click", () => this._schedule.open());
+    this._el.presets.append(this._el.viewSchedule);
     this._panels = [];
     for (const preset of PRESETS) this._addPreset(preset);
     this._addFixedSetpoint();
@@ -1548,7 +2187,7 @@ var LoxoneRoomController = class extends LoxoneCard {
     if (!this._hass || !this._config) return;
     const el = this._el;
     const t = this._translate();
-    for (const node4 of this.shadowRoot.querySelectorAll(".menu button")) node4.dataset.badge = t.current;
+    for (const node5 of this.shadowRoot.querySelectorAll(".menu button")) node5.dataset.badge = t.current;
     const state = this._hass.states[this._config.entity];
     const attr = this._attributes();
     const available = Boolean(state) && state.state !== "unavailable" && Boolean(attr.uuid);
@@ -1627,6 +2266,10 @@ var LoxoneRoomController = class extends LoxoneCard {
     if (el.comfortToggle.hidden) el.comfort.hidden = true;
     const listOpen = !el.menu.hidden || !el.presets.hidden || !el.comfort.hidden;
     el.historyBox.hidden = listOpen;
+    this._schedule.update(this._hass, this._config.entity, available ? attr : void 0, t);
+    const hasSchedule = available && isSchedule(attr.schedule);
+    this._schedule.element.hidden = listOpen || !hasSchedule;
+    el.viewSchedule.hidden = !hasSchedule;
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = listOpen || !available;
     el.setpoint.hidden = !available || operating === -1 || listOpen;
@@ -1811,7 +2454,7 @@ var CONTENT2 = `
 `;
 
 // src/light-controller/card.js
-var node2 = (tag, className, text) => {
+var node3 = (tag, className, text) => {
   const element = document.createElement(tag);
   if (className) element.className = className;
   if (text !== void 0) element.textContent = text;
@@ -1885,12 +2528,12 @@ var LoxoneLightController = class extends LoxoneCard {
     const slider2 = this._el.masterSlider;
     slider2.addEventListener("input", () => this._el.masterValue.textContent = `${slider2.value} %`);
     slider2.addEventListener("change", () => this._action("set_master_brightness", { brightness: Number(slider2.value) }));
-    const dialog = node2("dialog", "mood-dialog");
-    const close = node2("button", "close", "✕");
+    const dialog = node3("dialog", "mood-dialog");
+    const close = node3("button", "close", "✕");
     close.dataset.aria = "close";
-    const title = node2("div", "name");
+    const title = node3("div", "name");
     title.dataset.t = "lightEditMoods";
-    this._el.moodEdit = node2("div", "mood-edit");
+    this._el.moodEdit = node3("div", "mood-edit");
     dialog.append(close, title, this._el.moodEdit);
     close.addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", (event) => {
@@ -1901,14 +2544,14 @@ var LoxoneLightController = class extends LoxoneCard {
     dialog.addEventListener("close", () => this._moodSignature = null);
     this._moodDialog = dialog;
     this.shadowRoot.append(dialog);
-    const saveDialog = node2("dialog", "save-dialog");
-    const saveClose = node2("button", "close", "✕");
+    const saveDialog = node3("dialog", "save-dialog");
+    const saveClose = node3("button", "close", "✕");
     saveClose.dataset.aria = "close";
-    const saveTitle = node2("div", "name");
+    const saveTitle = node3("div", "name");
     saveTitle.dataset.t = "lightSaveAs";
-    const saveHint = node2("div", "hint");
+    const saveHint = node3("div", "hint");
     saveHint.dataset.t = "lightSaveAsHint";
-    this._el.saveList = node2("div", "save-list");
+    this._el.saveList = node3("div", "save-list");
     saveDialog.append(saveClose, saveTitle, saveHint, this._el.saveList);
     saveClose.addEventListener("click", () => saveDialog.close());
     saveDialog.addEventListener("click", (event) => {
@@ -2047,7 +2690,7 @@ var LoxoneLightController = class extends LoxoneCard {
       this._moodButtons.clear();
       this._el.moods.replaceChildren(
         ...moods.map((mood) => {
-          const button = node2("button", "mood", mood.name);
+          const button = node3("button", "mood", mood.name);
           button.addEventListener(
             "click",
             () => this._action("select_mood", { mood_id: mood.id }, { active_moods: [mood.id] })
@@ -2071,16 +2714,16 @@ var LoxoneLightController = class extends LoxoneCard {
       this._action(action, data);
     };
     const list = (this._lastMoods ?? []).filter((mood) => !mood.static).map((mood) => {
-      const button = node2("button", "", `${t.lightOverwrite}: ${mood.name}`);
+      const button = node3("button", "", `${t.lightOverwrite}: ${mood.name}`);
       button.addEventListener("click", () => save("save_mood", { mood_id: mood.id }));
       return button;
     });
-    const create = node2("div", "mood-row");
-    const name = node2("input");
+    const create = node3("div", "mood-row");
+    const name = node3("input");
     name.type = "text";
     name.maxLength = 64;
     name.placeholder = t.lightNewMoodName;
-    const make = node2("button", "", t.lightCreateMood);
+    const make = node3("button", "", t.lightCreateMood);
     make.addEventListener("click", () => {
       const value = name.value.trim();
       if (value) save("create_mood", { name: value });
@@ -2100,7 +2743,7 @@ var LoxoneLightController = class extends LoxoneCard {
       return element;
     };
     const tool = (name2, label, onClick, className = "") => {
-      const button = node2("button", className);
+      const button = node3("button", className);
       button.append(icon(name2));
       button.setAttribute("aria-label", label);
       button.title = label;
@@ -2108,13 +2751,13 @@ var LoxoneLightController = class extends LoxoneCard {
       return button;
     };
     const rows = moods.map((mood, index) => {
-      const row = node2("div", `mood-row${active.has(mood.id) ? " current" : ""}`);
+      const row = node3("div", `mood-row${active.has(mood.id) ? " current" : ""}`);
       const fixed = mood.static;
       if (fixed) {
-        row.append(node2("div", "name-static", mood.name), node2("div", "hint", t.lightFixedMood));
+        row.append(node3("div", "name-static", mood.name), node3("div", "hint", t.lightFixedMood));
         return row;
       }
-      const input = node2("input");
+      const input = node3("input");
       input.type = "text";
       input.maxLength = 64;
       input.value = mood.name;
@@ -2125,7 +2768,7 @@ var LoxoneLightController = class extends LoxoneCard {
       };
       input.addEventListener("change", rename);
       input.addEventListener("keydown", (event) => event.key === "Enter" && input.blur());
-      const tools = node2("div", "mood-tools");
+      const tools = node3("div", "mood-tools");
       tools.append(
         tool("mdi:arrow-up", t.lightMoveUp, () => this._action("move_mood", { mood_id: mood.id, position: index - 1 })),
         tool("mdi:arrow-down", t.lightMoveDown, () => this._action("move_mood", { mood_id: mood.id, position: index + 1 }))
@@ -2155,17 +2798,17 @@ var LoxoneLightController = class extends LoxoneCard {
       row.append(input, tools);
       return row;
     });
-    const create = node2("div", "mood-row");
-    const name = node2("input");
+    const create = node3("div", "mood-row");
+    const name = node3("input");
     name.type = "text";
     name.maxLength = 64;
     name.placeholder = t.lightNewMoodName;
-    const make = node2("button", "", t.lightCreateMood);
+    const make = node3("button", "", t.lightCreateMood);
     make.addEventListener("click", () => {
       const value = name.value.trim();
       if (value) this._action("create_mood", { name: value });
     });
-    create.append(node2("div", "hint", t.lightNewMoodHint), name, make);
+    create.append(node3("div", "hint", t.lightNewMoodHint), name, make);
     this._el.moodEdit.replaceChildren(...rows, create);
   }
   _renderCircuits(circuits, available) {
@@ -2178,26 +2821,26 @@ var LoxoneLightController = class extends LoxoneCard {
     for (const circuit of circuits) this._fillRow(this._rows.get(circuit.key), circuit, available);
   }
   _buildRow(circuit) {
-    const row = { box: node2("div", "circuit"), label: node2("span"), swatch: node2("span", "swatch"), value: node2("span", "value") };
-    const label = node2("div", "label");
+    const row = { box: node3("div", "circuit"), label: node3("span"), swatch: node3("span", "swatch"), value: node3("span", "value") };
+    const label = node3("div", "label");
     label.append(row.swatch, row.label);
     row.box.append(label);
     if (SWITCH_TYPES.includes(circuit.type)) {
-      row.button = node2("button", "switch");
+      row.button = node3("button", "switch");
       row.button.addEventListener("click", () => {
         const next = !row.on;
         this._action("set_circuit", { circuit: circuit.key, on: next });
       });
       row.box.append(row.button);
     } else if (circuit.type === "ColorPickerV2" && circuit.key !== "masterColor") {
-      row.button = node2("button", "switch");
+      row.button = node3("button", "switch");
       row.button.addEventListener("click", () => this._toggleColour(row, circuit));
       row.box.append(row.button);
     } else {
       row.box.append(row.value);
     }
     if (DIMMER_TYPES.includes(circuit.type)) {
-      row.slider = node2("input");
+      row.slider = node3("input");
       row.slider.type = "range";
       row.slider.min = circuit.min ?? 0;
       row.slider.max = circuit.max ?? 100;
@@ -2226,12 +2869,12 @@ var LoxoneLightController = class extends LoxoneCard {
   // A tap on the name expands colour, white tone and brightness.
   _buildColourPanel(row, circuit) {
     const t = this._translate();
-    const panel = node2("div", "colour-panel");
+    const panel = node3("div", "colour-panel");
     panel.hidden = true;
     const field = (label, min, max, className) => {
-      const wrap = node2("label", "field");
-      const text = node2("span", "", label);
-      const input = node2("input", className);
+      const wrap = node3("label", "field");
+      const text = node3("span", "", label);
+      const input = node3("input", className);
       input.type = "range";
       input.min = min;
       input.max = max;
@@ -2242,14 +2885,14 @@ var LoxoneLightController = class extends LoxoneCard {
     const saturation = field(t.lightSaturation, 0, 100, "saturation");
     const kelvin = field(t.lightWhite, circuit.tw_min ?? 2200, circuit.tw_max ?? 6500, "kelvin");
     const brightness = field(t.lightBrightness, 0, 100, "");
-    const tabs = node2("div", "tabs");
-    const colourTab = node2("button", "", t.lightColour);
-    const whiteTab = node2("button", "", t.lightWhite);
+    const tabs = node3("div", "tabs");
+    const colourTab = node3("button", "", t.lightColour);
+    const whiteTab = node3("button", "", t.lightWhite);
     tabs.append(colourTab, whiteTab);
     tabs.hidden = !(canColour(circuit.picker) && canWhite(circuit.picker));
-    const colourSection = node2("div", "section");
+    const colourSection = node3("div", "section");
     colourSection.append(tabs, hue.wrap, saturation.wrap, kelvin.wrap, brightness.wrap);
-    const sectionTabs = node2("div", "section-tabs");
+    const sectionTabs = node3("div", "section-tabs");
     sectionTabs.hidden = true;
     panel.append(sectionTabs, colourSection);
     row.colourSection = colourSection;
@@ -2262,12 +2905,12 @@ var LoxoneLightController = class extends LoxoneCard {
     };
     row.addSection = (name, label, element) => {
       if (!sections.get("color").button) {
-        const first = node2("button", "", t.lightColour);
+        const first = node3("button", "", t.lightColour);
         first.addEventListener("click", () => row.showSection("color"));
         sections.get("color").button = first;
         sectionTabs.append(first);
       }
-      const button = node2("button", "", label);
+      const button = node3("button", "", label);
       button.addEventListener("click", () => row.showSection(name));
       sections.set(name, { element, button });
       sectionTabs.append(button);
@@ -2337,20 +2980,20 @@ var LoxoneLightController = class extends LoxoneCard {
       } catch {
       }
     };
-    const favBox = node2("div", "favourites");
-    favBox.append(node2("h4", "", t.lightFavourites));
-    const favList = node2("div", "fav-list");
-    const save = node2("button", "fav-save", t.lightSaveFavourite);
+    const favBox = node3("div", "favourites");
+    favBox.append(node3("h4", "", t.lightFavourites));
+    const favList = node3("div", "fav-list");
+    const save = node3("button", "fav-save", t.lightSaveFavourite);
     favBox.append(favList, save);
     const drawFavourites = () => {
       favList.replaceChildren(
         ...load().map((value, index) => {
-          const chip = node2("span", "fav");
-          const pick = node2("button", "fav-pick");
+          const chip = node3("span", "fav");
+          const pick = node3("button", "fav-pick");
           pick.style.background = cssColour(value);
           pick.setAttribute("aria-label", value);
           pick.addEventListener("click", () => this._sendColour("masterColor", value));
-          const remove = node2("button", "fav-remove", "×");
+          const remove = node3("button", "fav-remove", "×");
           remove.setAttribute("aria-label", t.lightRemoveFavourite);
           remove.addEventListener("click", () => {
             const list = load();
@@ -2372,8 +3015,8 @@ var LoxoneLightController = class extends LoxoneCard {
       drawFavourites();
     });
     drawFavourites();
-    const seqBox = node2("div", "sequence");
-    const colours = node2("div", "seq-colours");
+    const seqBox = node3("div", "sequence");
+    const colours = node3("div", "seq-colours");
     const interval = document.createElement("input");
     interval.type = "number";
     interval.inputMode = "numeric";
@@ -2382,7 +3025,7 @@ var LoxoneLightController = class extends LoxoneCard {
     interval.step = 1;
     interval.value = 60;
     interval.className = "seq-seconds";
-    const intervalText = node2("span", "seq-interval");
+    const intervalText = node3("span", "seq-interval");
     const showInterval = () => {
       const s = clampInterval(interval.value);
       intervalText.textContent = `${s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`}`;
@@ -2393,8 +3036,8 @@ var LoxoneLightController = class extends LoxoneCard {
       showInterval();
     });
     showInterval();
-    const start = node2("button", "seq-start", t.lightStartChanger);
-    const add = node2("button", "seq-add", "+");
+    const start = node3("button", "seq-start", t.lightStartChanger);
+    const add = node3("button", "seq-add", "+");
     add.setAttribute("aria-label", t.lightAddColour);
     const picks = [];
     const addColour = (value = "hsv(0,100,100)") => {
@@ -2403,8 +3046,8 @@ var LoxoneLightController = class extends LoxoneCard {
       input.type = "color";
       input.value = hsvToHex(value);
       picks.push(input);
-      const remove = node2("button", "seq-remove", "×");
-      const item = node2("span", "seq-colour");
+      const remove = node3("button", "seq-remove", "×");
+      const item = node3("span", "seq-colour");
       remove.addEventListener("click", () => {
         picks.splice(picks.indexOf(input), 1);
         item.remove();
@@ -2426,8 +3069,8 @@ var LoxoneLightController = class extends LoxoneCard {
         colors: picks.map((input) => hexToHsv(input.value))
       })
     );
-    const intervalRow = node2("label", "seq-row");
-    intervalRow.append(node2("span", "", `${t.lightInterval} (s)`), interval);
+    const intervalRow = node3("label", "seq-row");
+    intervalRow.append(node3("span", "", `${t.lightInterval} (s)`), interval);
     seqBox.append(colours, intervalRow, intervalText, start);
     row.colourSection.append(favBox);
     row.addSection("sequence", t.lightColourChanger, seqBox);
@@ -2448,22 +3091,22 @@ var LoxoneLightController = class extends LoxoneCard {
   // Daylight: the white tone follows the sun; the times apply to the whole light controller.
   _buildDaylight(row, panel, circuit) {
     const t = this._translate();
-    const box = node2("div", "daylight");
+    const box = node3("div", "daylight");
     const level = document.createElement("input");
     level.type = "range";
     level.min = 0;
     level.max = 100;
     level.value = 100;
-    const levelRow = node2("label", "field");
-    levelRow.append(node2("span", "", t.lightBrightness), level);
-    const start = node2("button", "daylight-start", t.lightStartDaylight);
+    const levelRow = node3("label", "field");
+    levelRow.append(node3("span", "", t.lightBrightness), level);
+    const start = node3("button", "daylight-start", t.lightStartDaylight);
     start.addEventListener(
       "click",
       () => this._action("start_daylight", { circuit: circuit.key, brightness: Number(level.value) })
     );
     const mode = document.createElement("select");
     for (const [value, label] of [["sun", t.lightSunMode], ["custom", t.lightCustomMode]]) {
-      const option = node2("option", "", label);
+      const option = node3("option", "", label);
       option.value = value;
       mode.append(option);
     }
@@ -2489,8 +3132,8 @@ var LoxoneLightController = class extends LoxoneCard {
     from.addEventListener("change", send);
     until.addEventListener("change", send);
     const line = (label, input) => {
-      const wrap = node2("label", "seq-row");
-      wrap.append(node2("span", "", label), input);
+      const wrap = node3("label", "seq-row");
+      wrap.append(node3("span", "", label), input);
       return wrap;
     };
     box.append(levelRow, start, line(t.lightDaylightMode, mode), line(t.lightFrom, from), line(t.lightUntil, until));
@@ -2573,7 +3216,7 @@ registerCard({
 var CARD3 = "loxone-cover";
 var OLD_CARD3 = "loxone-beschattung";
 var DEVICE_TYPES = ["Jalousie", "Window", "Gate"];
-var KINDS = {
+var KINDS2 = {
   blind: { icons: ["mdi:blinds-horizontal-closed", "mdi:blinds-horizontal"], up: "coverUp", down: "coverDown", fullUp: "coverFullUp", fullDown: "coverFullDown" },
   shutter: { icons: ["mdi:window-shutter", "mdi:window-shutter-open"], up: "coverUp", down: "coverDown", fullUp: "coverFullUp", fullDown: "coverFullDown" },
   curtain: { icons: ["mdi:curtains-closed", "mdi:curtains"], up: "coverUp", down: "coverShut", fullUp: "coverFullUp", fullDown: "coverFullShut" },
@@ -2588,12 +3231,12 @@ var GATE_ICONS = {
   garage: ["mdi:garage", "mdi:garage-open"],
   door: ["mdi:garage-variant", "mdi:garage-open-variant"]
 };
-var iconsOf = (kind, attr) => kind === "gate" && GATE_ICONS[attr.device_class] || KINDS[kind].icons;
+var iconsOf = (kind, attr) => kind === "gate" && GATE_ICONS[attr.device_class] || KINDS2[kind].icons;
 var KIND_OF_TYPE = { Window: "window", Gate: "gate" };
-var kindOf = (attr) => KIND_OF_TYPE[attr.device_type] ?? (KINDS[attr.device_class] ? attr.device_class : "shutter");
+var kindOf = (attr) => KIND_OF_TYPE[attr.device_type] ?? (KINDS2[attr.device_class] ? attr.device_class : "shutter");
 var loxonePercent = (kind, position) => {
   if (kind === "gate" && position > 0 && position < 100) return Math.min(99, Math.max(1, Math.round(position)));
-  return Math.round(KINDS[kind].countsOpen ? position : 100 - position);
+  return Math.round(KINDS2[kind].countsOpen ? position : 100 - position);
 };
 var stateText = (t, kind, value, moving) => {
   const percent = (key) => t[key].replace("{}", value);
@@ -2841,7 +3484,7 @@ var LoxoneCover = class extends LoxoneCard {
     const attr = available ? this._attributes() : {};
     const name = this._config.name || attr.friendly_name || this._config.entity;
     const kind = kindOf(attr);
-    const texts2 = KINDS[kind];
+    const texts2 = KINDS2[kind];
     this._kind = kind;
     const el = this._el;
     const position = isNumber(attr.current_position) ? loxonePercent(kind, attr.current_position) : null;
@@ -2952,7 +3595,7 @@ var CONTENT4 = `
 `;
 
 // src/central-light/card.js
-var node3 = (tag, className, text) => {
+var node4 = (tag, className, text) => {
   const element = document.createElement(tag);
   if (className) element.className = className;
   if (text !== void 0) element.textContent = text;
@@ -3065,17 +3708,17 @@ var LoxoneCentralLight = class extends LoxoneCard {
     child.openDialog();
   }
   _row(member) {
-    const element = node3("div", "member");
-    const open = node3("button", "member-name");
+    const element = node4("div", "member");
+    const open = node4("button", "member-name");
     open.setAttribute("aria-haspopup", "dialog");
-    const text = node3("div", "member-text");
-    const label = node3("span");
-    const detail = node3("span", "member-mood");
+    const text = node4("div", "member-text");
+    const label = node4("span");
+    const detail = node4("span", "member-mood");
     text.append(label, detail);
     const icon = document.createElement("ha-icon");
     icon.setAttribute("icon", "mdi:chevron-right");
     open.append(text, icon);
-    const toggle = node3("button", "member-switch");
+    const toggle = node4("button", "member-switch");
     toggle.setAttribute("role", "switch");
     element.append(open, toggle);
     const row = { element, open, label, detail, toggle };
