@@ -181,6 +181,7 @@ The tile already carries four buttons – **shade** (blinds only), **up**, **sto
 be moved without opening the card first. They travel fully, like the *full travel* buttons in the window,
 and a full travel that would change nothing is greyed out (no **down** when the blind and its slats are
 already closed). Turn them off in the card editor, or with `actions: false`, to keep only the plain tile.
+Tiles narrower than 300 px never show them, so that the name stays readable.
 
 Up and down need a PyLoxone with `loxone.step_cover`. Gates are not covered yet.
 

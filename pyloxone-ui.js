@@ -2584,7 +2584,7 @@ var stateText = (t, kind, value, moving) => {
 // src/cover/styles.js
 var STYLE3 = `
   /* Kachel: Text links, die vier Griffe rechts – wie in der Kachel von Home Assistant. */
-  :host ha-card { display: flex; align-items: center; }
+  :host ha-card { display: flex; align-items: center; container-type: inline-size; }
   .tile { flex: 1 1 auto; min-width: 0; }
   .tile-actions {
     display: flex; align-items: center; gap: 2px; flex: none; padding-right: 8px;
@@ -2596,6 +2596,8 @@ var STYLE3 = `
   .tile-actions button:hover { background: var(--lox-tile); }
   .tile-actions button:active { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, var(--lox-tile)); }
   .tile-actions ha-icon { --mdc-icon-size: 20px; }
+  /* Auf schmalen Kacheln bliebe sonst kein Platz für den Namen. */
+  @container (max-width: 299px) { .tile-actions { display: none; } }
   .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
   .tile .icon.on { color: var(--state-cover-active-color, var(--state-active-color, #926bc7)); }
   .auto-line, .info, .locked { text-align: center; font-size: 13px; margin-top: 4px; color: var(--secondary-text-color); }
