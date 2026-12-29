@@ -6,10 +6,11 @@ import { CARD } from "./constants.js";
 const SCHEMA = [
   { name: "entity", required: true, selector: { entity: { domain: "cover", integration: "loxone" } } },
   { name: "name", selector: { text: {} } },
+  { name: "actions", selector: { boolean: {} } },
 ];
-const LABELS = { entity: "editorCoverEntity", name: "editorName" };
+const LABELS = { entity: "editorCoverEntity", name: "editorName", actions: "editorCoverActions" };
 
-defineEditor(`${CARD}-editor`, SCHEMA, LABELS);
+defineEditor(`${CARD}-editor`, SCHEMA, LABELS, { actions: true });
 
 registerCard({
   type: CARD,

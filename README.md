@@ -161,6 +161,7 @@ The tile shows how many light controllers have their light on. Tap it to open:
 type: custom:loxone-beschattung
 entity: cover.living_room_blind
 name: Living room # optional
+actions: true # optional, false hides the buttons on the tile
 ```
 
 <p>
@@ -178,8 +179,8 @@ counts the open share for both.
 
 The tile already carries four buttons – **shade** (blinds only), **up**, **stop** and **down** – so a blind can
 be moved without opening the card first. They travel fully, like the *full travel* buttons in the window,
-and a direction that would change nothing is greyed out (no **down** when the blind is already closed).
-Add `actions: false` to the card config to keep only the plain tile.
+and a full travel that would change nothing is greyed out (no **down** when the blind and its slats are
+already closed). Turn them off in the card editor, or with `actions: false`, to keep only the plain tile.
 
 Up and down need a PyLoxone with `loxone.step_cover`. Gates are not covered yet.
 

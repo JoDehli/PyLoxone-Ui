@@ -130,6 +130,7 @@ var cs_default = {
   coverPosition: "Poloha",
   coverTilt: "Zavření lamel",
   editorCoverEntity: "Stínění nebo okno",
+  editorCoverActions: "Tlačítka na dlaždici",
   coverHoldHint: "Držením se pohybuje",
   centralAllOn: "Vše zapnout",
   centralAllOff: "Vše vypnout",
@@ -269,6 +270,7 @@ var de_default = {
   coverPosition: "Stellung",
   coverTilt: "Lamellen geschlossen",
   editorCoverEntity: "Beschattung oder Fenster",
+  editorCoverActions: "Knöpfe auf der Kachel",
   coverHoldHint: "Gedrückt halten zum Fahren",
   centralAllOn: "Alle an",
   centralAllOff: "Alle aus",
@@ -408,6 +410,7 @@ var en_default = {
   coverPosition: "Position",
   coverTilt: "Slats closed",
   editorCoverEntity: "Blind or window",
+  editorCoverActions: "Buttons on the tile",
   coverHoldHint: "Hold to move",
   centralAllOn: "All on",
   centralAllOff: "All off",
@@ -427,7 +430,7 @@ var texts = (hass) => {
 };
 
 // src/shared/editor.js
-var defineEditor = (tag, schema, labels) => {
+var defineEditor = (tag, schema, labels, defaults = {}) => {
   if (customElements.get(tag)) return;
   customElements.define(
     tag,
@@ -453,7 +456,7 @@ var defineEditor = (tag, schema, labels) => {
         }
         this._form.hass = this._hass;
         this._form.schema = schema;
-        this._form.data = this._config;
+        this._form.data = { ...defaults, ...this._config };
       }
     }
   );
@@ -2675,10 +2678,10 @@ var LoxoneBeschattung = class extends LoxoneCard {
     const actions = document.createElement("div");
     actions.className = "tile-actions";
     actions.innerHTML = `
-      <button class="shade" data-aria="coverShade"><ha-icon icon="mdi:blinds-horizontal"></ha-icon></button>
-      <button class="up" data-aria="coverUp"><ha-icon icon="mdi:arrow-up"></ha-icon></button>
-      <button class="stop" data-aria="coverStop"><ha-icon icon="mdi:stop"></ha-icon></button>
-      <button class="down" data-aria="coverDown"><ha-icon icon="mdi:arrow-down"></ha-icon></button>`;
+      <button class="tile-shade" data-aria="coverShade"><ha-icon icon="mdi:blinds-horizontal"></ha-icon></button>
+      <button class="tile-up"><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+      <button class="tile-stop" data-aria="coverStop"><ha-icon icon="mdi:stop"></ha-icon></button>
+      <button class="tile-down"><ha-icon icon="mdi:arrow-down"></ha-icon></button>`;
     this.shadowRoot.querySelector("ha-card").append(actions);
     this._el = {
       name: $(".name"),
@@ -2697,10 +2700,10 @@ var LoxoneBeschattung = class extends LoxoneCard {
       position: $(".position"),
       tilt: $(".tilt"),
       tileActions: actions,
-      tileShade: $(".tile-actions .shade"),
-      tileUp: $(".tile-actions .up"),
-      tileStop: $(".tile-actions .stop"),
-      tileDown: $(".tile-actions .down")
+      tileShade: $(".tile-shade"),
+      tileUp: $(".tile-up"),
+      tileStop: $(".tile-stop"),
+      tileDown: $(".tile-down")
     };
     const el = this._el;
     el.tileUp.addEventListener("click", () => this._cover("open_cover"));
@@ -2825,14 +2828,16 @@ var LoxoneBeschattung = class extends LoxoneCard {
     el.fullDown.textContent = t[texts2.fullDown];
     for (const row of [el.stepUp.parentElement, el.fullUp.parentElement]) row.style.direction = texts2.closeFirst ? "rtl" : "";
     el.steps.hidden = !this._hass.services?.loxone?.step_cover;
-    for (const button of [el.stepUp, el.stepDown, el.fullUp, el.fullDown, el.stop, el.shade, el.auto]) button.disabled = !available;
+    for (const button of [el.stepUp, el.stepDown, el.stop, el.shade, el.auto, el.tileStop, el.tileShade]) button.disabled = !available;
+    const slatsOpen = tilt !== null && tilt < 100;
     const canUp = position === null || (kind === "window" ? position < 100 : position > 0);
-    const canDown = position === null || (kind === "window" ? position > 0 : position < 100);
-    for (const button of [el.stepUp, el.fullUp, el.tileUp]) button.disabled = button.disabled || !canUp;
-    for (const button of [el.stepDown, el.fullDown, el.tileDown]) button.disabled = button.disabled || !canDown;
+    const canDown = position === null || (kind === "window" ? position > 0 : position < 100 || slatsOpen);
+    for (const button of [el.fullUp, el.tileUp]) button.disabled = !available || !canUp;
+    for (const button of [el.fullDown, el.tileDown]) button.disabled = !available || !canDown;
     el.tileActions.hidden = this._config.actions === false;
     el.tileShade.hidden = attr.device_type !== "Jalousie";
-    for (const button of [el.tileShade, el.tileStop]) button.disabled = !available;
+    el.tileUp.setAttribute("aria-label", t[texts2.up]);
+    el.tileDown.setAttribute("aria-label", t[texts2.down]);
     el.steps.title = t.coverHoldHint;
     el.shade.hidden = attr.device_type !== "Jalousie";
     el.auto.hidden = !automatic;
@@ -2858,10 +2863,11 @@ var LoxoneBeschattung = class extends LoxoneCard {
 // src/cover/index.js
 var SCHEMA3 = [
   { name: "entity", required: true, selector: { entity: { domain: "cover", integration: "loxone" } } },
-  { name: "name", selector: { text: {} } }
+  { name: "name", selector: { text: {} } },
+  { name: "actions", selector: { boolean: {} } }
 ];
-var LABELS3 = { entity: "editorCoverEntity", name: "editorName" };
-defineEditor(`${CARD3}-editor`, SCHEMA3, LABELS3);
+var LABELS3 = { entity: "editorCoverEntity", name: "editorName", actions: "editorCoverActions" };
+defineEditor(`${CARD3}-editor`, SCHEMA3, LABELS3, { actions: true });
 registerCard({
   type: CARD3,
   card: LoxoneBeschattung,

@@ -127,6 +127,7 @@
   "coverPosition": "Stellung",
   "coverTilt": "Lamellen geschlossen",
   "editorCoverEntity": "Beschattung oder Fenster",
+  "editorCoverActions": "Knöpfe auf der Kachel",
   "coverHoldHint": "Gedrückt halten zum Fahren",
   "centralAllOn": "Alle an",
   "centralAllOff": "Alle aus",

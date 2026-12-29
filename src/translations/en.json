@@ -127,6 +127,7 @@
   "coverPosition": "Position",
   "coverTilt": "Slats closed",
   "editorCoverEntity": "Blind or window",
+  "editorCoverActions": "Buttons on the tile",
   "coverHoldHint": "Hold to move",
   "centralAllOn": "All on",
   "centralAllOff": "All off",
