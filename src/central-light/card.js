@@ -12,7 +12,7 @@ const node = (tag, className, text) => {
   return element;
 };
 
-export class LoxoneZentrallicht extends LoxoneCard {
+export class LoxoneCentralLight extends LoxoneCard {
   static getConfigElement() {
     return document.createElement(`${CARD}-editor`);
   }

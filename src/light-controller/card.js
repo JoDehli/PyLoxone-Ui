@@ -14,7 +14,7 @@ const node = (tag, className, text) => {
 // Seconds between two colours, as an integer within the allowed range.
 const clampInterval = (value) => Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, Math.round(Number(value)) || MIN_INTERVAL));
 
-export class LoxoneLichtsteuerung extends LoxoneCard {
+export class LoxoneLightController extends LoxoneCard {
   static getConfigElement() {
     return document.createElement(`${CARD}-editor`);
   }

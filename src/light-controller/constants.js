@@ -1,4 +1,6 @@
-export const CARD = "loxone-lichtsteuerung";
+export const CARD = "loxone-light-controller";
+// Name up to 0.6.2; existing dashboards still use it.
+export const OLD_CARD = "loxone-lichtsteuerung";
 
 // Circuit types the card can already control.
 export const SWITCH_TYPES = ["Switch"];

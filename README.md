@@ -12,13 +12,17 @@ Home Assistant theme.
 
 | Card | For the Loxone control | Entity | What you can do |
 |---|---|---|---|
-| [Loxone Room Controller](#room-controller-card)<br>`custom:loxone-raumregelung` | Intelligent Room Controller (`IRoomControllerV2`) | `climate` | operating and temperature mode, fixed setpoint, temperatures, history |
-| [Loxone Light Controller](#light-controller-card)<br>`custom:loxone-lichtsteuerung` | Light Controller (`LightControllerV2`) | `light` | moods, master brightness and colour, light circuits, daylight |
-| [Loxone Central Light](#central-light-card)<br>`custom:loxone-zentrallicht` | Central lighting (`CentralLightController`) | `light` | all on and off, each light controller on or off, open it |
-| [Loxone Blind and Window](#blind-and-window-card)<br>`custom:loxone-beschattung` | blind, shutter, curtain, awning (`Jalousie`) and window (`Window`) | `cover` | move, stop, position, slats, shade, sun position automation |
+| [Loxone Room Controller](#room-controller-card)<br>`custom:loxone-room-controller` | Intelligent Room Controller (`IRoomControllerV2`) | `climate` | operating and temperature mode, fixed setpoint, temperatures, history |
+| [Loxone Light Controller](#light-controller-card)<br>`custom:loxone-light-controller` | Light Controller (`LightControllerV2`) | `light` | moods, master brightness and colour, light circuits, daylight |
+| [Loxone Central Light](#central-light-card)<br>`custom:loxone-central-light` | Central lighting (`CentralLightController`) | `light` | all on and off, each light controller on or off, open it |
+| [Loxone Blind and Window](#blind-and-window-card)<br>`custom:loxone-cover` | blind, shutter, curtain, awning (`Jalousie`) and window (`Window`) | `cover` | move, stop, position, slats, shade, sun position automation |
 
 All cards show the **note** entered for the control in Loxone and its **activity log**. Their user
 interface is available in English, German and Czech, following your Home Assistant language.
+
+The cards had German names up to version 0.6.2: `loxone-raumregelung`, `loxone-lichtsteuerung`,
+`loxone-zentrallicht` and `loxone-beschattung`. Existing dashboards keep working with them, but please use
+the names above for new cards.
 
 If you want to support my work on PyLoxone you can buy me a coffee:
 
@@ -75,7 +79,7 @@ so that the browser loads the new version.
 Pick the room controller in the card editor, or use YAML:
 
 ```yaml
-type: custom:loxone-raumregelung
+type: custom:loxone-room-controller
 entity: climate.intelligente_raumregelung
 name: Living room # optional
 ```
@@ -107,7 +111,7 @@ Editing the schedule is not supported yet.
 ## Light controller card
 
 ```yaml
-type: custom:loxone-lichtsteuerung
+type: custom:loxone-light-controller
 entity: light.living_room_lights
 name: Living room # optional
 ```
@@ -138,7 +142,7 @@ without them (PyLoxone older than 0.15.0) the card shows only the tile and a hin
 ## Central light card
 
 ```yaml
-type: custom:loxone-zentrallicht
+type: custom:loxone-central-light
 entity: light.central_lighting
 name: All lights # optional
 ```
@@ -158,7 +162,7 @@ The tile shows how many light controllers have their light on. Tap it to open:
 ## Blind and window card
 
 ```yaml
-type: custom:loxone-beschattung
+type: custom:loxone-cover
 entity: cover.living_room_blind
 name: Living room # optional
 actions: true # optional, false hides the buttons on the tile

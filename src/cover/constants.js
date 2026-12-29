@@ -1,4 +1,6 @@
-export const CARD = "loxone-beschattung";
+export const CARD = "loxone-cover";
+// Name up to 0.6.2; existing dashboards still use it.
+export const OLD_CARD = "loxone-beschattung";
 
 // Controls the card supports (attribute device_type of PyLoxone).
 export const DEVICE_TYPES = ["Jalousie", "Window"];

@@ -724,7 +724,9 @@ var LoxoneCard = class extends HTMLElement {
     return call;
   }
 };
-var registerCard = ({ type, name, description, card }) => {
+var registerCard = ({ type, alias, name, description, card }) => {
+  if (alias && !customElements.get(alias)) customElements.define(alias, class extends card {
+  });
   if (customElements.get(type)) return;
   customElements.define(type, card);
   window.customCards = window.customCards || [];
@@ -732,7 +734,8 @@ var registerCard = ({ type, name, description, card }) => {
 };
 
 // src/room-controller/constants.js
-var CARD = "loxone-raumregelung";
+var CARD = "loxone-room-controller";
+var OLD_CARD = "loxone-raumregelung";
 var MODES = {
   "-1": { label: "off", icon: "mdi:home-off-outline" },
   0: { label: "auto", icon: "mdi:sun-snowflake-variant" },
@@ -1372,7 +1375,7 @@ var ControlNotes = class {
 };
 
 // src/room-controller/card.js
-var LoxoneRaumregelung = class extends LoxoneCard {
+var LoxoneRoomController = class extends LoxoneCard {
   static getConfigElement() {
     return document.createElement(`${CARD}-editor`);
   }
@@ -1628,7 +1631,7 @@ var LoxoneRaumregelung = class extends LoxoneCard {
     });
   }
 };
-Object.assign(LoxoneRaumregelung.prototype, endTimeMethods, temperatureMethods);
+Object.assign(LoxoneRoomController.prototype, endTimeMethods, temperatureMethods);
 
 // src/room-controller/index.js
 var SCHEMA = [
@@ -1639,13 +1642,15 @@ var LABELS = { entity: "editorEntity", name: "editorName" };
 defineEditor(`${CARD}-editor`, SCHEMA, LABELS);
 registerCard({
   type: CARD,
-  card: LoxoneRaumregelung,
+  alias: OLD_CARD,
+  card: LoxoneRoomController,
   name: "Loxone Room Controller",
   description: "Intelligent room controller of PyLoxone in Loxone style"
 });
 
 // src/light-controller/constants.js
-var CARD2 = "loxone-lichtsteuerung";
+var CARD2 = "loxone-light-controller";
+var OLD_CARD2 = "loxone-lichtsteuerung";
 var SWITCH_TYPES = ["Switch"];
 var DIMMER_TYPES = ["Dimmer", "EIBDimmer"];
 var cssColour = (value) => {
@@ -1804,7 +1809,7 @@ var node2 = (tag, className, text) => {
   return element;
 };
 var clampInterval = (value) => Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, Math.round(Number(value)) || MIN_INTERVAL));
-var LoxoneLichtsteuerung = class extends LoxoneCard {
+var LoxoneLightController = class extends LoxoneCard {
   static getConfigElement() {
     return document.createElement(`${CARD2}-editor`);
   }
@@ -2549,13 +2554,15 @@ var LABELS2 = { entity: "editorLightEntity", name: "editorName" };
 defineEditor(`${CARD2}-editor`, SCHEMA2, LABELS2);
 registerCard({
   type: CARD2,
-  card: LoxoneLichtsteuerung,
+  alias: OLD_CARD2,
+  card: LoxoneLightController,
   name: "Loxone Light Controller",
   description: "Light controller V2 of PyLoxone in Loxone style"
 });
 
 // src/cover/constants.js
-var CARD3 = "loxone-beschattung";
+var CARD3 = "loxone-cover";
+var OLD_CARD3 = "loxone-beschattung";
 var DEVICE_TYPES = ["Jalousie", "Window"];
 var KINDS = {
   blind: { icons: ["mdi:blinds-horizontal-closed", "mdi:blinds-horizontal"], up: "coverUp", down: "coverDown", fullUp: "coverFullUp", fullDown: "coverFullDown" },
@@ -2638,7 +2645,7 @@ var CONTENT3 = `
 
 // src/cover/card.js
 var HOLD_MS = 300;
-var LoxoneBeschattung = class extends LoxoneCard {
+var LoxoneCover = class extends LoxoneCard {
   static getConfigElement() {
     return document.createElement(`${CARD3}-editor`);
   }
@@ -2872,13 +2879,15 @@ var LABELS3 = { entity: "editorCoverEntity", name: "editorName", actions: "edito
 defineEditor(`${CARD3}-editor`, SCHEMA3, LABELS3, { actions: true });
 registerCard({
   type: CARD3,
-  card: LoxoneBeschattung,
+  alias: OLD_CARD3,
+  card: LoxoneCover,
   name: "Loxone Blind and Window",
   description: "Blinds, shutters, curtains, awnings and windows of PyLoxone in Loxone style"
 });
 
 // src/central-light/constants.js
-var CARD4 = "loxone-zentrallicht";
+var CARD4 = "loxone-central-light";
+var OLD_CARD4 = "loxone-zentrallicht";
 var DEVICE_TYPE = "CentralLightController";
 
 // src/central-light/styles.js
@@ -2919,7 +2928,7 @@ var node3 = (tag, className, text) => {
   if (text !== void 0) element.textContent = text;
   return element;
 };
-var LoxoneZentrallicht = class extends LoxoneCard {
+var LoxoneCentralLight = class extends LoxoneCard {
   static getConfigElement() {
     return document.createElement(`${CARD4}-editor`);
   }
@@ -3115,7 +3124,8 @@ var LABELS4 = { entity: "editorCentralEntity", name: "editorName" };
 defineEditor(`${CARD4}-editor`, SCHEMA4, LABELS4);
 registerCard({
   type: CARD4,
-  card: LoxoneZentrallicht,
+  alias: OLD_CARD4,
+  card: LoxoneCentralLight,
   name: "Loxone Central Light",
   description: "Central light controller of PyLoxone in Loxone style"
 });

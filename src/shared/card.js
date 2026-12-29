@@ -152,7 +152,10 @@ export class LoxoneCard extends HTMLElement {
 }
 
 // Register the card with Home Assistant so that it appears in the card picker.
-export const registerCard = ({ type, name, description, card }) => {
+// `alias` is a former name: it keeps working in dashboards but is not offered in the picker.
+export const registerCard = ({ type, alias, name, description, card }) => {
+  // A class can only be registered once, so the alias gets its own.
+  if (alias && !customElements.get(alias)) customElements.define(alias, class extends card {});
   if (customElements.get(type)) return;
   customElements.define(type, card);
   window.customCards = window.customCards || [];
