@@ -161,6 +161,7 @@ The tile shows how many light controllers have their light on. Tap it to open:
 type: custom:loxone-beschattung
 entity: cover.living_room_blind
 name: Living room # optional
+actions: true # optional, false hides the buttons on the tile
 ```
 
 <p>
@@ -175,6 +176,12 @@ counts the open share for both.
   slats for blinds. If the release does not reach Home Assistant, the blind runs on to its end position.
 - **Shade** and **sun position automation** where the control has them.
 - **Note** of the control and the **activity log**.
+
+The tile already carries four buttons – **shade** (blinds only), **up**, **stop** and **down** – so a blind can
+be moved without opening the card first. They travel fully, like the *full travel* buttons in the window,
+and a full travel that would change nothing is greyed out (no **down** when the blind and its slats are
+already closed). Turn them off in the card editor, or with `actions: false`, to keep only the plain tile.
+Tiles narrower than 300 px never show them, so that the name stays readable.
 
 Up and down need a PyLoxone with `loxone.step_cover`. Gates are not covered yet.
 

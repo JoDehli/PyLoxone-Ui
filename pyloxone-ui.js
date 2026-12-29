@@ -130,6 +130,7 @@ var cs_default = {
   coverPosition: "Poloha",
   coverTilt: "Zavření lamel",
   editorCoverEntity: "Stínění nebo okno",
+  editorCoverActions: "Tlačítka na dlaždici",
   coverHoldHint: "Držením se pohybuje",
   centralAllOn: "Vše zapnout",
   centralAllOff: "Vše vypnout",
@@ -269,6 +270,7 @@ var de_default = {
   coverPosition: "Stellung",
   coverTilt: "Lamellen geschlossen",
   editorCoverEntity: "Beschattung oder Fenster",
+  editorCoverActions: "Knöpfe auf der Kachel",
   coverHoldHint: "Gedrückt halten zum Fahren",
   centralAllOn: "Alle an",
   centralAllOff: "Alle aus",
@@ -408,6 +410,7 @@ var en_default = {
   coverPosition: "Position",
   coverTilt: "Slats closed",
   editorCoverEntity: "Blind or window",
+  editorCoverActions: "Buttons on the tile",
   coverHoldHint: "Hold to move",
   centralAllOn: "All on",
   centralAllOff: "All off",
@@ -427,7 +430,7 @@ var texts = (hass) => {
 };
 
 // src/shared/editor.js
-var defineEditor = (tag, schema, labels) => {
+var defineEditor = (tag, schema, labels, defaults = {}) => {
   if (customElements.get(tag)) return;
   customElements.define(
     tag,
@@ -453,7 +456,7 @@ var defineEditor = (tag, schema, labels) => {
         }
         this._form.hass = this._hass;
         this._form.schema = schema;
-        this._form.data = this._config;
+        this._form.data = { ...defaults, ...this._config };
       }
     }
   );
@@ -546,7 +549,11 @@ var BASE_STYLE = `
     box-sizing: border-box; width: min(420px, calc(100vw - 24px)); max-height: 90vh; overflow: auto;
     padding: 16px; border: 0; border-radius: var(--ha-card-border-radius, 12px);
     color: var(--primary-text-color);
-    background: var(--ha-card-background, var(--card-background-color, #fff));
+    /* Das Theme setzt ha-card-background oft halb durchsichtig (Kacheln über einem Hintergrundbild).
+       Im Fenster wäre der Inhalt dann schwer lesbar, deshalb liegt die Kartenfarbe über einer deckenden
+       Fläche statt sie zu ersetzen. */
+    background-color: var(--primary-background-color, var(--card-background-color, #fff));
+    background-image: linear-gradient(var(--ha-card-background, transparent), var(--ha-card-background, transparent));
   }
   dialog::backdrop { background: rgba(0, 0, 0, .55); }
   /* Kopfzeile: der Name mittig, das X auf gleicher Höhe in der Ecke. */
@@ -2576,6 +2583,21 @@ var stateText = (t, kind, value, moving) => {
 
 // src/cover/styles.js
 var STYLE3 = `
+  /* Kachel: Text links, die vier Griffe rechts – wie in der Kachel von Home Assistant. */
+  :host ha-card { display: flex; align-items: center; container-type: inline-size; }
+  .tile { flex: 1 1 auto; min-width: 0; }
+  .tile-actions {
+    display: flex; align-items: center; gap: 2px; flex: none; padding-right: 8px;
+  }
+  .tile-actions button {
+    display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+    border-radius: 50%; background: transparent; color: var(--secondary-text-color);
+  }
+  .tile-actions button:hover { background: var(--lox-tile); }
+  .tile-actions button:active { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, var(--lox-tile)); }
+  .tile-actions ha-icon { --mdc-icon-size: 20px; }
+  /* Auf schmalen Kacheln bliebe sonst kein Platz für den Namen. */
+  @container (max-width: 299px) { .tile-actions { display: none; } }
   .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
   .tile .icon.on { color: var(--state-cover-active-color, var(--state-active-color, #926bc7)); }
   .auto-line, .info, .locked { text-align: center; font-size: 13px; margin-top: 4px; color: var(--secondary-text-color); }
@@ -2655,6 +2677,14 @@ var LoxoneBeschattung = class extends LoxoneCard {
   }
   _build() {
     const $ = this._buildShell(STYLE3, CONTENT3);
+    const actions = document.createElement("div");
+    actions.className = "tile-actions";
+    actions.innerHTML = `
+      <button class="tile-shade" data-aria="coverShade"><ha-icon icon="mdi:blinds-horizontal"></ha-icon></button>
+      <button class="tile-up"><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+      <button class="tile-stop" data-aria="coverStop"><ha-icon icon="mdi:stop"></ha-icon></button>
+      <button class="tile-down"><ha-icon icon="mdi:arrow-down"></ha-icon></button>`;
+    this.shadowRoot.querySelector("ha-card").append(actions);
     this._el = {
       name: $(".name"),
       autoLine: $(".auto-line"),
@@ -2670,9 +2700,18 @@ var LoxoneBeschattung = class extends LoxoneCard {
       shade: $(".shade"),
       auto: $(".auto"),
       position: $(".position"),
-      tilt: $(".tilt")
+      tilt: $(".tilt"),
+      tileActions: actions,
+      tileShade: $(".tile-shade"),
+      tileUp: $(".tile-up"),
+      tileStop: $(".tile-stop"),
+      tileDown: $(".tile-down")
     };
     const el = this._el;
+    el.tileUp.addEventListener("click", () => this._cover("open_cover"));
+    el.tileStop.addEventListener("click", () => this._cover("stop_cover"));
+    el.tileDown.addEventListener("click", () => this._cover("close_cover"));
+    el.tileShade.addEventListener("click", () => this._loxone("quick_shade"));
     this._holdable(el.stepUp, "open");
     this._holdable(el.stepDown, "close");
     this._release = () => this._endHold();
@@ -2791,7 +2830,16 @@ var LoxoneBeschattung = class extends LoxoneCard {
     el.fullDown.textContent = t[texts2.fullDown];
     for (const row of [el.stepUp.parentElement, el.fullUp.parentElement]) row.style.direction = texts2.closeFirst ? "rtl" : "";
     el.steps.hidden = !this._hass.services?.loxone?.step_cover;
-    for (const button of [el.stepUp, el.stepDown, el.fullUp, el.fullDown, el.stop, el.shade, el.auto]) button.disabled = !available;
+    for (const button of [el.stepUp, el.stepDown, el.stop, el.shade, el.auto, el.tileStop, el.tileShade]) button.disabled = !available;
+    const slatsOpen = tilt !== null && tilt < 100;
+    const canUp = position === null || (kind === "window" ? position < 100 : position > 0);
+    const canDown = position === null || (kind === "window" ? position > 0 : position < 100 || slatsOpen);
+    for (const button of [el.fullUp, el.tileUp]) button.disabled = !available || !canUp;
+    for (const button of [el.fullDown, el.tileDown]) button.disabled = !available || !canDown;
+    el.tileActions.hidden = this._config.actions === false;
+    el.tileShade.hidden = attr.device_type !== "Jalousie";
+    el.tileUp.setAttribute("aria-label", t[texts2.up]);
+    el.tileDown.setAttribute("aria-label", t[texts2.down]);
     el.steps.title = t.coverHoldHint;
     el.shade.hidden = attr.device_type !== "Jalousie";
     el.auto.hidden = !automatic;
@@ -2817,10 +2865,11 @@ var LoxoneBeschattung = class extends LoxoneCard {
 // src/cover/index.js
 var SCHEMA3 = [
   { name: "entity", required: true, selector: { entity: { domain: "cover", integration: "loxone" } } },
-  { name: "name", selector: { text: {} } }
+  { name: "name", selector: { text: {} } },
+  { name: "actions", selector: { boolean: {} } }
 ];
-var LABELS3 = { entity: "editorCoverEntity", name: "editorName" };
-defineEditor(`${CARD3}-editor`, SCHEMA3, LABELS3);
+var LABELS3 = { entity: "editorCoverEntity", name: "editorName", actions: "editorCoverActions" };
+defineEditor(`${CARD3}-editor`, SCHEMA3, LABELS3, { actions: true });
 registerCard({
   type: CARD3,
   card: LoxoneBeschattung,

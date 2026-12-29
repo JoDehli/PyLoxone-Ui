@@ -26,7 +26,11 @@ export const BASE_STYLE = `
     box-sizing: border-box; width: min(420px, calc(100vw - 24px)); max-height: 90vh; overflow: auto;
     padding: 16px; border: 0; border-radius: var(--ha-card-border-radius, 12px);
     color: var(--primary-text-color);
-    background: var(--ha-card-background, var(--card-background-color, #fff));
+    /* Das Theme setzt ha-card-background oft halb durchsichtig (Kacheln über einem Hintergrundbild).
+       Im Fenster wäre der Inhalt dann schwer lesbar, deshalb liegt die Kartenfarbe über einer deckenden
+       Fläche statt sie zu ersetzen. */
+    background-color: var(--primary-background-color, var(--card-background-color, #fff));
+    background-image: linear-gradient(var(--ha-card-background, transparent), var(--ha-card-background, transparent));
   }
   dialog::backdrop { background: rgba(0, 0, 0, .55); }
   /* Kopfzeile: der Name mittig, das X auf gleicher Höhe in der Ecke. */

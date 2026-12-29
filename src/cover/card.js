@@ -54,13 +54,31 @@ export class LoxoneBeschattung extends LoxoneCard {
 
   _build() {
     const $ = this._buildShell(STYLE, CONTENT);
+    // Vier Griffe direkt auf der Kachel, damit man nicht erst das Fenster öffnen muss.
+    // Eigene Klassennamen: die Kachel steht vor dem Fenster, $(".stop") fände sonst ihren Knopf.
+    const actions = document.createElement("div");
+    actions.className = "tile-actions";
+    actions.innerHTML = `
+      <button class="tile-shade" data-aria="coverShade"><ha-icon icon="mdi:blinds-horizontal"></ha-icon></button>
+      <button class="tile-up"><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+      <button class="tile-stop" data-aria="coverStop"><ha-icon icon="mdi:stop"></ha-icon></button>
+      <button class="tile-down"><ha-icon icon="mdi:arrow-down"></ha-icon></button>`;
+    this.shadowRoot.querySelector("ha-card").append(actions);
     this._el = {
       name: $(".name"), autoLine: $(".auto-line"), info: $(".info"), locked: $(".locked"), status: $(".status"),
       steps: $(".steps"), stepUp: $(".step-up"), stepDown: $(".step-down"),
       fullUp: $(".full-up"), fullDown: $(".full-down"), stop: $(".stop"), shade: $(".shade"),
       auto: $(".auto"), position: $(".position"), tilt: $(".tilt"),
+      tileActions: actions,
+      tileShade: $(".tile-shade"), tileUp: $(".tile-up"),
+      tileStop: $(".tile-stop"), tileDown: $(".tile-down"),
     };
     const el = this._el;
+    // Die Griffe auf der Kachel machen dieselbe Fahrt wie die Knöpfe im Fenster.
+    el.tileUp.addEventListener("click", () => this._cover("open_cover"));
+    el.tileStop.addEventListener("click", () => this._cover("stop_cover"));
+    el.tileDown.addEventListener("click", () => this._cover("close_cover"));
+    el.tileShade.addEventListener("click", () => this._loxone("quick_shade"));
     this._holdable(el.stepUp, "open");
     this._holdable(el.stepDown, "close");
     // Wird die Seite verlassen, während jemand hält, wird angehalten.
@@ -197,7 +215,20 @@ export class LoxoneBeschattung extends LoxoneCard {
     for (const row of [el.stepUp.parentElement, el.fullUp.parentElement]) row.style.direction = texts.closeFirst ? "rtl" : "";
     // Einen kurzen Schritt gibt es erst mit der Aktion von PyLoxone.
     el.steps.hidden = !this._hass.services?.loxone?.step_cover;
-    for (const button of [el.stepUp, el.stepDown, el.fullUp, el.fullDown, el.stop, el.shade, el.auto]) button.disabled = !available;
+    for (const button of [el.stepUp, el.stepDown, el.stop, el.shade, el.auto, el.tileStop, el.tileShade]) button.disabled = !available;
+    // Eine volle Fahrt, die nichts mehr bewirkt, wird ausgegraut: ganz oben kein Hoch, ganz unten kein Runter.
+    // `position` zählt wie in Loxone, beim Fenster ist es der offene Anteil – dort also umgekehrt.
+    // Unten schließt Runter noch offene Lamellen. Die kurzen Schritte bleiben frei, sie stellen die Lamellen.
+    const slatsOpen = tilt !== null && tilt < 100;
+    const canUp = position === null || (kind === "window" ? position < 100 : position > 0);
+    const canDown = position === null || (kind === "window" ? position > 0 : position < 100 || slatsOpen);
+    for (const button of [el.fullUp, el.tileUp]) button.disabled = !available || !canUp;
+    for (const button of [el.fullDown, el.tileDown]) button.disabled = !available || !canDown;
+    // Griffe auf der Kachel: abschaltbar über `actions: false`, Beschatten gibt es nur bei Jalousien.
+    el.tileActions.hidden = this._config.actions === false;
+    el.tileShade.hidden = attr.device_type !== "Jalousie";
+    el.tileUp.setAttribute("aria-label", t[texts.up]);
+    el.tileDown.setAttribute("aria-label", t[texts.down]);
     el.steps.title = t.coverHoldHint;
     el.shade.hidden = attr.device_type !== "Jalousie";
     el.auto.hidden = !automatic;
