@@ -76,6 +76,8 @@ so that the browser loads the new version.
 <p>
   <img src="images/room-controller.png" alt="Room controller card: note, actual temperature, operating mode, history and activity log" width="260">
   <img src="images/room-controller-temperatures.png" alt="Room controller card with the comfort, eco and protection temperatures" width="260">
+  <img src="images/room-controller-schedule.png" alt="Weekly schedule: one bar for each weekday and operating mode, with a legend" width="260">
+  <img src="images/room-controller-schedule-entry.png" alt="Form for an entry of the schedule, with a note which other entry gets shorter" width="260">
 </p>
 
 Pick the room controller in the card editor, or use YAML:

@@ -17,8 +17,9 @@ export const formatMinutes = (minutes, language) => {
   });
 };
 
-export const formatRange = ({ from, to }, language) =>
-  `${formatMinutes(from, language)} – ${formatMinutes(to, language)}`;
+// A whole day in words: "12:00 AM – 12:00 AM" would read like no time at all.
+export const formatRange = ({ from, to }, language, t) =>
+  from === 0 && to === DAY ? t.scheduleAllDay : `${formatMinutes(from, language)} – ${formatMinutes(to, language)}`;
 
 // Day (as operating mode) and minute in the time zone of Home Assistant.
 export const nowIn = (timeZone, date = new Date()) => {

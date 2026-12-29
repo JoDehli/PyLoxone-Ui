@@ -1158,7 +1158,7 @@ var formatMinutes = (minutes, language) => {
     timeZone: "UTC"
   });
 };
-var formatRange = ({ from, to }, language) => `${formatMinutes(from, language)} – ${formatMinutes(to, language)}`;
+var formatRange = ({ from, to }, language, t) => from === 0 && to === DAY ? t.scheduleAllDay : `${formatMinutes(from, language)} – ${formatMinutes(to, language)}`;
 var nowIn = (timeZone, date = /* @__PURE__ */ new Date()) => {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date).map(({ type, value }) => [type, value])
@@ -1400,8 +1400,8 @@ var EntryEditor = class {
     const days = /* @__PURE__ */ new Map();
     for (const { mode, cuts } of changeEntry(schedule, this._original, entry, [...this._modes])) {
       for (const { entry: other, parts } of cuts) {
-        const rest = parts.length ? parts.map((part) => formatRange(part, language)).join(", ") : t.scheduleRemoved;
-        const text = `${describe(other, language, t)} ${formatRange(other, language)} → ${rest}`;
+        const rest = parts.length ? parts.map((part) => formatRange(part, language, t)).join(", ") : t.scheduleRemoved;
+        const text = `${describe(other, language, t)} ${formatRange(other, language, t)} → ${rest}`;
         days.set(text, [...days.get(text) ?? [], mode]);
       }
     }
@@ -1597,7 +1597,7 @@ var ScheduleView = class {
       const text = node("span", "schedule-text");
       text.append(
         node("span", "schedule-kind", describe(segment, language, this._texts)),
-        node("span", "schedule-time", formatRange(segment, language))
+        node("span", "schedule-time", formatRange(segment, language, this._texts))
       );
       row.append(this._colour("span", segment), text);
       if (editable) {

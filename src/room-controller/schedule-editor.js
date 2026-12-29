@@ -185,8 +185,8 @@ export class EntryEditor {
     const days = new Map();
     for (const { mode, cuts } of changeEntry(schedule, this._original, entry, [...this._modes])) {
       for (const { entry: other, parts } of cuts) {
-        const rest = parts.length ? parts.map((part) => formatRange(part, language)).join(", ") : t.scheduleRemoved;
-        const text = `${describe(other, language, t)} ${formatRange(other, language)} → ${rest}`;
+        const rest = parts.length ? parts.map((part) => formatRange(part, language, t)).join(", ") : t.scheduleRemoved;
+        const text = `${describe(other, language, t)} ${formatRange(other, language, t)} → ${rest}`;
         days.set(text, [...(days.get(text) ?? []), mode]);
       }
     }
