@@ -1,5 +1,5 @@
 export const STYLE = `
-  /* Kachel: Text links, die vier Griffe rechts – wie in der Kachel von Home Assistant. */
+  /* Tile: text on the left, the four buttons on the right, as in the tile of Home Assistant. */
   :host ha-card { display: flex; align-items: center; container-type: inline-size; }
   .tile { flex: 1 1 auto; min-width: 0; }
   .tile-actions {
@@ -12,7 +12,7 @@ export const STYLE = `
   .tile-actions button:hover { background: var(--lox-tile); }
   .tile-actions button:active { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, var(--lox-tile)); }
   .tile-actions ha-icon { --mdc-icon-size: 20px; }
-  /* Auf schmalen Kacheln bliebe sonst kein Platz für den Namen. */
+  /* Otherwise narrow tiles would have no room for the name. */
   @container (max-width: 299px) { .tile-actions { display: none; } }
   .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
   .tile .icon.on { color: var(--state-cover-active-color, var(--state-active-color, #926bc7)); }
@@ -39,7 +39,7 @@ const slider = (name, key) => `
       <input type="range" min="0" max="100" step="1">
     </label>`;
 
-// Inhalt des Fensters; Kachel und Schließen-Knopf liefert shared/card.js.
+// Content of the dialog; shared/card.js provides the tile and the close button.
 export const CONTENT = `
     <div class="name"></div>
     <div class="auto-line" hidden></div>

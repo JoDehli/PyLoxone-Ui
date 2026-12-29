@@ -1,5 +1,5 @@
-// Größerer Verlauf in einem eigenen Dialog, mit wählbarem Zeitraum.
-// Öffnet sich, wenn man im kleinen Verlauf einen Eintrag anklickt.
+// Larger history in its own dialog, with a selectable time range.
+// Opens when an entry in the small history is clicked.
 const RANGES = [
   { hours: 6, label: "range6h" },
   { hours: 24, label: "range24h" },
@@ -19,7 +19,7 @@ export class HistoryDialog {
     this._name = $(".name");
     this._chart = $(".chart");
     $(".close").addEventListener("click", () => this.element.close());
-    // Ein Klick auf den abgedunkelten Hintergrund trifft den Dialog selbst.
+    // A click on the dimmed backdrop hits the dialog itself.
     this.element.addEventListener("click", (event) => {
       const box = this.element.getBoundingClientRect();
       const outside = event.clientX < box.left || event.clientX > box.right ||

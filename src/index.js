@@ -1,5 +1,5 @@
-// PyLoxone UI Elements: Dashboard-Karten im Loxone-Stil.
-// Jede Karte liegt in einem eigenen Ordner und meldet sich beim Import selbst an.
+// PyLoxone UI Elements: dashboard cards in Loxone style.
+// Each card lives in its own folder and registers itself on import.
 import "./room-controller/index.js";
 import "./light-controller/index.js";
 import "./cover/index.js";

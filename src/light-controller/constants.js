@@ -1,23 +1,23 @@
 export const CARD = "loxone-lichtsteuerung";
 
-// Kreistypen, die die Karte schon bedienen kann.
+// Circuit types the card can already control.
 export const SWITCH_TYPES = ["Switch"];
 export const DIMMER_TYPES = ["Dimmer", "EIBDimmer"];
 
-// hsv(h,s,v) und temp(helligkeit,kelvin) wie der Miniserver sie meldet, als CSS-Farbe.
+// hsv(h,s,v) and temp(brightness,kelvin) as reported by the Miniserver, as a CSS colour.
 export const cssColour = (value) => {
   const hsv = /^hsv\((\d+),(\d+),(\d+)\)$/.exec(value ?? "");
   if (hsv) return `hsl(${hsv[1]} ${hsv[2]}% ${Math.max(25, Math.round(hsv[3] / 2))}%)`;
   const temp = /^temp\((\d+),(\d+)\)$/.exec(value ?? "");
   if (temp) {
-    // 2200 K warm (orange) bis 6500 K kalt (bläulich)
+    // 2200 K warm (orange) to 6500 K cold (bluish)
     const share = Math.min(1, Math.max(0, (Number(temp[2]) - 2200) / 4300));
     return `hsl(${Math.round(35 + share * 175)} ${Math.round(100 - share * 40)}% ${Math.max(25, Math.round(90 - share * 15))}%)`;
   }
   return null;
 };
 
-// Aktueller Wert eines Farbkreises: { mode: "color" | "white", hue, saturation, kelvin, brightness }.
+// Current value of a colour circuit: { mode: "color" | "white", hue, saturation, kelvin, brightness }.
 export const parseColour = (value) => {
   const hsv = /^hsv\((\d+),(\d+),(\d+)\)$/.exec(value ?? "");
   if (hsv) return { mode: "color", hue: +hsv[1], saturation: +hsv[2], brightness: +hsv[3] };
@@ -26,11 +26,11 @@ export const parseColour = (value) => {
   return null;
 };
 
-// Was ein Farbkreis kann: Rgb nur Farben, TunableWhite nur Weißtöne, Lumitech beides.
+// What a colour circuit can do: Rgb only colours, TunableWhite only white tones, Lumitech both.
 export const canColour = (picker) => picker !== "TunableWhite";
 export const canWhite = (picker) => picker !== "Rgb";
 
-// <input type="color"> liefert #rrggbb; der Miniserver will hsv(h,s,v).
+// <input type="color"> returns #rrggbb; the Miniserver wants hsv(h,s,v).
 export const hexToHsv = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
@@ -54,6 +54,6 @@ export const MIN_INTERVAL = 1;
 export const MAX_INTERVAL = 3600;
 export const MAX_SEQUENCE_COLOURS = 20;
 
-// Sind die Stimmungen gleich (Reihenfolge egal)?
+// Are the moods the same (in any order)?
 export const sameIds = (a, b) =>
   Array.isArray(a) && Array.isArray(b) && a.length === b.length && [...a].sort().join() === [...b].sort().join();

@@ -1,7 +1,7 @@
-// Der Hinweistext, der in Loxone zu einem Baustein hinterlegt ist, für jede Karte verwendbar.
-// Braucht die Aktion loxone.get_control_notes; ohne sie oder ohne Text bleibt der Kasten ausgeblendet.
+// The note stored for a control in Loxone, usable by every card.
+// Needs the action loxone.get_control_notes; without it or without a text the box stays hidden.
 
-// `element` ist der Kasten für das Fenster der Karte.
+// `element` is the box for the card's dialog.
 export class ControlNotes {
   constructor() {
     this.element = document.createElement("div");
@@ -10,14 +10,14 @@ export class ControlNotes {
     this.reset();
   }
 
-  // Leer und ausgeblendet; eine noch laufende Abfrage wird verworfen.
+  // Empty and hidden; a request still running is discarded.
   reset() {
     this._request += 1;
     this.element.textContent = "";
     this.element.hidden = true;
   }
 
-  // Beim Öffnen des Fensters neu geholt.
+  // Fetched again whenever the dialog opens.
   async load(hass, entity) {
     this.reset();
     if (!hass?.services?.loxone?.get_control_notes) return;
@@ -31,7 +31,7 @@ export class ControlNotes {
       this.element.textContent = notes ?? "";
       this.element.hidden = !notes;
     } catch {
-      // Der Hinweis ist Beiwerk: ohne Antwort bleibt er weg.
+      // The note is an extra: without a response it stays hidden.
     }
   }
 }

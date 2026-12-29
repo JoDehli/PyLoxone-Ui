@@ -1,5 +1,5 @@
 export const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
-// Eine Nachkommastelle in der Schreibweise der eingestellten Sprache.
+// One decimal place in the notation of the configured language.
 export const format = (value, language) =>
   isNumber(value)
     ? value.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })

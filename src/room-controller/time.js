@@ -1,29 +1,29 @@
-// Loxone zählt Zeit in Sekunden seit dem 01.01.2009 UTC.
+// Loxone counts time in seconds since 2009-01-01 UTC.
 export const LOXONE_EPOCH = Date.UTC(2009, 0, 1);
 
-// Wert für <input type="datetime-local"> in Ortszeit.
+// Value for <input type="datetime-local"> in local time.
 export const toInput = (date) => {
   const pad = (number) => String(number).padStart(2, "0");
   const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
-// Vorschlag wie im Loxone-Webinterface: heute 23:59.
+// Suggestion as in the Loxone web interface: today 23:59.
 export const endOfToday = () => {
   const end = new Date();
   end.setHours(23, 59, 0, 0);
   return toInput(end);
 };
 
-// Endzeit aus dem Eingabefeld in Loxone-Sekunden, oder null, wenn leer oder vergangen.
+// End time from the input field in Loxone seconds, or null if empty or in the past.
 export const toLoxoneTime = (input) => {
   let time = new Date(input).getTime();
-  // "23:59" meint wie in Loxone das Tagesende einschließlich der letzten Minute.
+  // As in Loxone, "23:59" means the end of the day including the last minute.
   if (input.endsWith("23:59")) time += 59000;
   return time > Date.now() ? Math.floor((time - LOXONE_EPOCH) / 1000) : null;
 };
 
-// Schnellwahl für das Feld "Ende".
+// Quick choices for the "End" field.
 export const QUICK = {
   in1h: () => new Date(Date.now() + 3600000),
   in3h: () => new Date(Date.now() + 3 * 3600000),
@@ -37,8 +37,8 @@ export const QUICK = {
 
 export const toIso = (loxoneTime) => new Date(LOXONE_EPOCH + loxoneTime * 1000).toISOString();
 
-// Einstellbare Temperaturen: Attribut der Entity und zugehöriger Befehl. Eco wird in Loxone als
-// Abweichung von der Komforttemperatur ("base") gespeichert, angezeigt wird die Temperatur selbst.
+// Adjustable temperatures: attribute of the entity and the matching command. Loxone stores Eco as
+// an offset from the comfort temperature ("base"); the temperature itself is displayed.
 export const formatUntil = (iso, locale, prefix) => {
   const until = new Date(iso ?? "");
   if (Number.isNaN(until.getTime())) return "";

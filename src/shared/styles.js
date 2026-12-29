@@ -1,5 +1,5 @@
-// Kachel, Fenster und Knöpfe, die alle Karten teilen.
-// Alle Farben kommen aus dem aktiven Home-Assistant-Theme; der Wert nach dem Komma ist nur der Ersatz.
+// Tile, dialog and buttons shared by all cards.
+// All colours come from the active Home Assistant theme; the value after the comma is only the fallback.
 export const BASE_STYLE = `
   :host {
     --lox-heat: var(--state-climate-heat-color, #ff7d32);
@@ -26,14 +26,14 @@ export const BASE_STYLE = `
     box-sizing: border-box; width: min(420px, calc(100vw - 24px)); max-height: 90vh; overflow: auto;
     padding: 16px; border: 0; border-radius: var(--ha-card-border-radius, 12px);
     color: var(--primary-text-color);
-    /* Das Theme setzt ha-card-background oft halb durchsichtig (Kacheln über einem Hintergrundbild).
-       Im Fenster wäre der Inhalt dann schwer lesbar, deshalb liegt die Kartenfarbe über einer deckenden
-       Fläche statt sie zu ersetzen. */
+    /* Themes often set ha-card-background to a translucent colour (tiles above a background image).
+       The content of the dialog would then be hard to read, so the card colour lies on top of an opaque
+       surface instead of replacing it. */
     background-color: var(--primary-background-color, var(--card-background-color, #fff));
     background-image: linear-gradient(var(--ha-card-background, transparent), var(--ha-card-background, transparent));
   }
   dialog::backdrop { background: rgba(0, 0, 0, .55); }
-  /* Kopfzeile: der Name mittig, das X auf gleicher Höhe in der Ecke. */
+  /* Header: the name centred, the X at the same height in the corner. */
   .close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; font-size: 20px; border-radius: 50%; }
   dialog > .name { display: flex; align-items: center; justify-content: center; min-height: 36px; margin: -4px 0 8px; padding: 0 44px; }
   .heat { color: var(--lox-heat); }

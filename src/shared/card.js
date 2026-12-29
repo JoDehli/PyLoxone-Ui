@@ -1,10 +1,10 @@
-// Gemeinsames Verhalten aller Karten: Kachel und Fenster, Befehle an den Miniserver
-// und die sofortige Anzeige gesendeter Werte.
+// Shared behaviour of all cards: tile and dialog, commands to the Miniserver
+// and the immediate display of sent values.
 import { texts } from "./i18n.js";
 import { HistoryDialog } from "./history-dialog.js";
 import { BASE_STYLE } from "./styles.js";
 
-// So lange zeigt die Karte höchstens den erwarteten Wert, ohne dass er bestätigt wurde.
+// The card shows the expected value for at most this long without it being confirmed.
 export const PENDING_MS = 8000;
 
 export class LoxoneCard extends HTMLElement {
@@ -19,23 +19,23 @@ export class LoxoneCard extends HTMLElement {
     return 1;
   }
 
-  // Größe in der Abschnitts-Ansicht, wie die Kachelkarte von Home Assistant.
+  // Size in the sections view, like the tile card of Home Assistant.
   getGridOptions() {
     return { rows: 1, columns: 6, min_rows: 1, min_columns: 4 };
   }
 
-  // Zum Überschreiben.
+  // To be overridden.
   _onHass() {}
   _onDialogOpen() {}
   _onDialogClose() {}
 
-  // Auch eine andere Karte kann das Fenster öffnen (dann ohne eigene Kachel, Attribut "embedded").
+  // Another card can open the dialog too (then without its own tile, attribute "embedded").
   openDialog() {
     this._dialog.showModal();
     this._onDialogOpen();
   }
 
-  // Baut Kachel und Fenster; content ist der Inhalt des Fensters.
+  // Builds the tile and the dialog; content is the content of the dialog.
   _buildShell(style, content) {
     const root = this.attachShadow({ mode: "open" });
     root.innerHTML = `
@@ -60,7 +60,7 @@ export class LoxoneCard extends HTMLElement {
     const dialog = this._dialog;
     $(".tile").addEventListener("click", () => this.openDialog());
     $(".close").addEventListener("click", () => dialog.close());
-    // Ein Klick auf den abgedunkelten Hintergrund trifft den Dialog selbst.
+    // A click on the dimmed backdrop hits the dialog itself.
     dialog.addEventListener("click", (event) => {
       const box = dialog.getBoundingClientRect();
       const outside = event.clientX < box.left || event.clientX > box.right ||
@@ -68,8 +68,8 @@ export class LoxoneCard extends HTMLElement {
       if (event.target === dialog && outside) dialog.close();
     });
     dialog.addEventListener("close", () => this._onDialogClose());
-    // Ein Klick auf einen Eintrag des kleinen Verlaufs öffnet sonst den Standarddialog von
-    // Home Assistant; stattdessen kommt der größere Verlauf.
+    // A click on an entry of the small history would otherwise open the default dialog of
+    // Home Assistant; the larger history is shown instead.
     this._historyDialog = new HistoryDialog();
     this._historyDialog.hass = this._hass;
     root.append(this._historyDialog.element);
@@ -89,7 +89,7 @@ export class LoxoneCard extends HTMLElement {
     tile.state.textContent = state;
   }
 
-  // Setzt alle Texte mit data-t und data-aria in der Sprache von Home Assistant.
+  // Sets all texts with data-t and data-aria in the language of Home Assistant.
   _translate() {
     const t = texts(this._hass);
     for (const node of this.shadowRoot.querySelectorAll("[data-t]")) node.textContent = t[node.dataset.t];
@@ -97,7 +97,7 @@ export class LoxoneCard extends HTMLElement {
     return t;
   }
 
-  // Attribute der Entity, ergänzt um gesendete, aber noch nicht bestätigte Werte.
+  // Attributes of the entity, plus values that were sent but not confirmed yet.
   _attributes() {
     const attr = { ...(this._hass.states[this._config.entity]?.attributes ?? {}) };
     for (const [key, { value, expires }] of Object.entries(this._pending)) {
@@ -107,13 +107,13 @@ export class LoxoneCard extends HTMLElement {
     return attr;
   }
 
-  // Hat der Miniserver den erwarteten Wert gemeldet?
+  // Has the Miniserver reported the expected value?
   _reported(key, actual, expected) {
     return actual === expected;
   }
 
-  // Bevorzugt die Aktion von PyLoxone; ohne sie (ältere Version) der rohe Befehl `raw`
-  // (Text, oder eine Funktion, die ihn selbst sendet). expected wie bei _send.
+  // Prefers the PyLoxone action; without it (older version) the raw command `raw`
+  // (text, or a function that sends it itself). expected as in _send.
   _act(service, data, raw, expected) {
     if (!this._hass.services?.loxone?.[service]) return typeof raw === "function" ? raw() : this._send(raw, expected);
     for (const [key, next] of Object.entries(expected ?? {})) {
@@ -123,7 +123,7 @@ export class LoxoneCard extends HTMLElement {
     call?.catch((error) => {
       for (const key of Object.keys(expected ?? {})) delete this._pending[key];
       this._update();
-      // Home Assistant zeigt die Meldung unten im Fenster.
+      // Home Assistant shows the message at the bottom of the window.
       this.dispatchEvent(new CustomEvent("hass-notification", {
         detail: { message: error?.message ?? String(error) }, bubbles: true, composed: true,
       }));
@@ -132,7 +132,7 @@ export class LoxoneCard extends HTMLElement {
     return call;
   }
 
-  // expected: Attribute, die der Befehl ändern wird; sie werden sofort angezeigt.
+  // expected: attributes the command will change; they are displayed immediately.
   _send(value, expected) {
     const uuid = this._attributes().uuid;
     if (!uuid) return;
@@ -151,7 +151,7 @@ export class LoxoneCard extends HTMLElement {
   }
 }
 
-// Karte bei Home Assistant anmelden, damit sie in der Kartenauswahl erscheint.
+// Register the card with Home Assistant so that it appears in the card picker.
 export const registerCard = ({ type, name, description, card }) => {
   if (customElements.get(type)) return;
   customElements.define(type, card);

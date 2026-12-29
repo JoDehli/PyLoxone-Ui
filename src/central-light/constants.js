@@ -1,4 +1,4 @@
 export const CARD = "loxone-zentrallicht";
 
-// Attribut device_type der Entity von PyLoxone.
+// Attribute device_type of the PyLoxone entity.
 export const DEVICE_TYPE = "CentralLightController";

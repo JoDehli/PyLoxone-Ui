@@ -1,32 +1,32 @@
 export const CARD = "loxone-raumregelung";
 
-// Wert des Attributs "operating_mode" (= setOperatingMode/<n>)
+// Value of the attribute "operating_mode" (= setOperatingMode/<n>)
 export const MODES = {
   "-1": { label: "off", icon: "mdi:home-off-outline" },
   0: { label: "auto", icon: "mdi:sun-snowflake-variant" },
   1: { label: "heating", icon: "mdi:fire" },
   2: { label: "cooling", icon: "mdi:snowflake" },
-  // 3–5 sind die manuellen Betriebsarten ("Unbegrenzt"); Loxone beschriftet sie wie 0–2.
+  // 3–5 are the manual operating modes ("Unlimited"); Loxone labels them like 0–2.
   3: { label: "auto", icon: "mdi:sun-snowflake-variant" },
   4: { label: "heating", icon: "mdi:fire" },
   5: { label: "cooling", icon: "mdi:snowflake" },
 };
-export const MENU = [0, 2, 1, -1]; // Reihenfolge wie in Loxone
+export const MENU = [0, 2, 1, -1]; // Order as in Loxone
 
-// Temperaturmodi: Die Nummern sind in Loxone fest vergeben (override/<n>).
+// Temperature modes: the numbers are fixed in Loxone (override/<n>).
 export const PRESETS = [
   { id: 1, label: "comfort", icon: "mdi:thermometer" },
   { id: 0, label: "eco", icon: "mdi:leaf" },
   { id: 2, label: "protection", icon: "mdi:shield-outline" },
 ];
 
-// Betriebsart und Temperaturmodus: Kennung des Miniservers -> Name in den Aktionen von PyLoxone.
+// Operating mode and temperature mode: identifier of the Miniserver -> name in the PyLoxone actions.
 export const OPERATING_NAMES = { 0: "auto", 1: "heating", 2: "cooling", "-1": "off" };
 export const PRESET_NAMES = { 0: "eco", 1: "comfort", 2: "building_protection" };
 
 export const isManual = (operating) => operating >= 3;
 
-// "line" und "column" sind der feste Platz neben der Skala, in derselben Reihenfolge wie in Loxone.
+// "line" and "column" are the fixed place next to the scale, in the same order as in Loxone.
 export const TEMPERATURES = [
   { attribute: "comfort_temperature", label: "comfortHeat", name: "comfort", icon: "mdi:fire", line: 4, column: 1,
     setting: "comfort_heating", command: "setComfortTemperature" },
@@ -42,29 +42,29 @@ export const TEMPERATURES = [
     setting: "heat_protection", command: "setecoplusmaxtemperature" },
 ];
 
-// Hat der Miniserver den erwarteten Wert gemeldet?
+// Has the Miniserver reported the expected value?
 export const reported = (key, actual, expected) => {
   if (expected === null) return actual == null || (key === "active_mode" && Number(actual) < 3);
   if (key === "override_until") return Math.abs(new Date(actual) - new Date(expected)) <= 90000;
   return actual != null && Number(actual) === Number(expected);
 };
-// Name des laufenden Modus aus dem Attribut "active_mode".
+// Name of the running mode from the attribute "active_mode".
 export const presetLabel = (active) => {
-  // Fixe Sollwerte stecken als Temperatur * 2560 + Kennung im selben Wert.
+  // Fixed setpoints are stored as temperature * 2560 + identifier in the same value.
   if (active >= 256 || active === 14 || active === 112) return "fixed";
   if (active === 3) return "manual";
   return PRESETS.find((preset) => preset.id === active)?.label ?? "overridden";
 };
 
-// Kennung eines fixen Sollwerts wie im Loxone-Webinterface:
-// Temperatur * 10 * 256 + 16 (fixer Sollwert) + 32 (Heizen) + 64 (Kühlen).
+// Identifier of a fixed setpoint as in the Loxone web interface:
+// temperature * 10 * 256 + 16 (fixed setpoint) + 32 (heating) + 64 (cooling).
 export const fixedSetpoint = (temperature, operating) => {
   const heat = ![2, 5].includes(operating);
   const cool = ![1, 4].includes(operating);
   return Math.round(temperature * 10) * 256 + 16 + (heat ? 32 : 0) + (cool ? 64 : 0);
 };
 
-// Was die Regelung gerade tut; bei "idle" wird nichts angezeigt.
+// What the controller is doing right now; nothing is shown for "idle".
 export const ACTIONS = { heating: "heats", cooling: "cools", preheating: "preheats" };
 export const statusKey = (attr) =>
   attr.preset_mode === "paused_door_window" ? "paused" : ACTIONS[attr.hvac_action];

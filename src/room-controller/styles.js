@@ -50,7 +50,7 @@ export const STYLE = `
       var(--lox-heat) 53%, color-mix(in srgb, var(--lox-heat) 15%, transparent));
   }
   .comfort-row { align-self: center; border-radius: 10px; background: var(--lox-tile); }
-  /* Die Schutzwerte stehen wie in Loxone deutlich abgesetzt oben und unten. */
+  /* As in Loxone, the protection values are clearly set apart at the top and bottom. */
   .comfort-row.outer-top { margin-bottom: 40px; }
   .comfort-row.outer-bottom { margin-top: 40px; }
   .comfort-row.open { outline: 2px solid var(--primary-color, #03a9f4); }
@@ -68,7 +68,7 @@ export const STYLE = `
   .history { margin-top: 12px; --ha-card-box-shadow: none; --ha-card-border-width: 0; --ha-card-background: transparent; }
 `;
 
-// Inhalt des Fensters; Kachel und Schließen-Knopf liefert shared/card.js.
+// Content of the dialog; shared/card.js provides the tile and the close button.
 export const CONTENT = `
     <div class="name"></div>
     <div class="status" hidden></div>

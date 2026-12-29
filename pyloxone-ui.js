@@ -549,14 +549,14 @@ var BASE_STYLE = `
     box-sizing: border-box; width: min(420px, calc(100vw - 24px)); max-height: 90vh; overflow: auto;
     padding: 16px; border: 0; border-radius: var(--ha-card-border-radius, 12px);
     color: var(--primary-text-color);
-    /* Das Theme setzt ha-card-background oft halb durchsichtig (Kacheln über einem Hintergrundbild).
-       Im Fenster wäre der Inhalt dann schwer lesbar, deshalb liegt die Kartenfarbe über einer deckenden
-       Fläche statt sie zu ersetzen. */
+    /* Themes often set ha-card-background to a translucent colour (tiles above a background image).
+       The content of the dialog would then be hard to read, so the card colour lies on top of an opaque
+       surface instead of replacing it. */
     background-color: var(--primary-background-color, var(--card-background-color, #fff));
     background-image: linear-gradient(var(--ha-card-background, transparent), var(--ha-card-background, transparent));
   }
   dialog::backdrop { background: rgba(0, 0, 0, .55); }
-  /* Kopfzeile: der Name mittig, das X auf gleicher Höhe in der Ecke. */
+  /* Header: the name centred, the X at the same height in the corner. */
   .close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; font-size: 20px; border-radius: 50%; }
   dialog > .name { display: flex; align-items: center; justify-content: center; min-height: 36px; margin: -4px 0 8px; padding: 0 44px; }
   .heat { color: var(--lox-heat); }
@@ -600,23 +600,23 @@ var LoxoneCard = class extends HTMLElement {
   getCardSize() {
     return 1;
   }
-  // Größe in der Abschnitts-Ansicht, wie die Kachelkarte von Home Assistant.
+  // Size in the sections view, like the tile card of Home Assistant.
   getGridOptions() {
     return { rows: 1, columns: 6, min_rows: 1, min_columns: 4 };
   }
-  // Zum Überschreiben.
+  // To be overridden.
   _onHass() {
   }
   _onDialogOpen() {
   }
   _onDialogClose() {
   }
-  // Auch eine andere Karte kann das Fenster öffnen (dann ohne eigene Kachel, Attribut "embedded").
+  // Another card can open the dialog too (then without its own tile, attribute "embedded").
   openDialog() {
     this._dialog.showModal();
     this._onDialogOpen();
   }
-  // Baut Kachel und Fenster; content ist der Inhalt des Fensters.
+  // Builds the tile and the dialog; content is the content of the dialog.
   _buildShell(style, content) {
     const root = this.attachShadow({ mode: "open" });
     root.innerHTML = `
@@ -666,14 +666,14 @@ var LoxoneCard = class extends HTMLElement {
     tile.title.textContent = title;
     tile.state.textContent = state;
   }
-  // Setzt alle Texte mit data-t und data-aria in der Sprache von Home Assistant.
+  // Sets all texts with data-t and data-aria in the language of Home Assistant.
   _translate() {
     const t = texts(this._hass);
     for (const node4 of this.shadowRoot.querySelectorAll("[data-t]")) node4.textContent = t[node4.dataset.t];
     for (const node4 of this.shadowRoot.querySelectorAll("[data-aria]")) node4.setAttribute("aria-label", t[node4.dataset.aria]);
     return t;
   }
-  // Attribute der Entity, ergänzt um gesendete, aber noch nicht bestätigte Werte.
+  // Attributes of the entity, plus values that were sent but not confirmed yet.
   _attributes() {
     const attr = { ...this._hass.states[this._config.entity]?.attributes ?? {} };
     for (const [key, { value, expires }] of Object.entries(this._pending)) {
@@ -682,12 +682,12 @@ var LoxoneCard = class extends HTMLElement {
     }
     return attr;
   }
-  // Hat der Miniserver den erwarteten Wert gemeldet?
+  // Has the Miniserver reported the expected value?
   _reported(key, actual, expected) {
     return actual === expected;
   }
-  // Bevorzugt die Aktion von PyLoxone; ohne sie (ältere Version) der rohe Befehl `raw`
-  // (Text, oder eine Funktion, die ihn selbst sendet). expected wie bei _send.
+  // Prefers the PyLoxone action; without it (older version) the raw command `raw`
+  // (text, or a function that sends it itself). expected as in _send.
   _act(service, data, raw, expected) {
     if (!this._hass.services?.loxone?.[service]) return typeof raw === "function" ? raw() : this._send(raw, expected);
     for (const [key, next] of Object.entries(expected ?? {})) {
@@ -706,7 +706,7 @@ var LoxoneCard = class extends HTMLElement {
     if (expected) setTimeout(() => this._update(), PENDING_MS + 100);
     return call;
   }
-  // expected: Attribute, die der Befehl ändern wird; sie werden sofort angezeigt.
+  // expected: attributes the command will change; they are displayed immediately.
   _send(value, expected) {
     const uuid = this._attributes().uuid;
     if (!uuid) return;
@@ -738,7 +738,7 @@ var MODES = {
   0: { label: "auto", icon: "mdi:sun-snowflake-variant" },
   1: { label: "heating", icon: "mdi:fire" },
   2: { label: "cooling", icon: "mdi:snowflake" },
-  // 3–5 sind die manuellen Betriebsarten ("Unbegrenzt"); Loxone beschriftet sie wie 0–2.
+  // 3–5 are the manual operating modes ("Unlimited"); Loxone labels them like 0–2.
   3: { label: "auto", icon: "mdi:sun-snowflake-variant" },
   4: { label: "heating", icon: "mdi:fire" },
   5: { label: "cooling", icon: "mdi:snowflake" }
@@ -881,7 +881,7 @@ var textSpan = (key) => {
 
 // src/room-controller/end-time.js
 var endTimeMethods = {
-  // Eintrag mit aufklappbarem Bereich; content steht über "Ende" und "Start".
+  // Entry with an expandable area; content is placed above "End" and "Start".
   _addExpandable(preset, iconName, label, content, onOpen, onStart) {
     const entry = document.createElement("button");
     entry.dataset.preset = preset;
@@ -938,7 +938,7 @@ var endTimeMethods = {
     this._panels.push(panel);
     return { entry, panel };
   },
-  // Wie im Loxone-Webinterface: dieselbe Übersteuerung mit neuem Ende erneut starten.
+  // As in the Loxone web interface: start the same override again with a new end.
   _changeEnd(input) {
     const until = toLoxoneTime(input);
     if (until === null) return false;
@@ -1116,7 +1116,7 @@ var STYLE = `
       var(--lox-heat) 53%, color-mix(in srgb, var(--lox-heat) 15%, transparent));
   }
   .comfort-row { align-self: center; border-radius: 10px; background: var(--lox-tile); }
-  /* Die Schutzwerte stehen wie in Loxone deutlich abgesetzt oben und unten. */
+  /* As in Loxone, the protection values are clearly set apart at the top and bottom. */
   .comfort-row.outer-top { margin-bottom: 40px; }
   .comfort-row.outer-bottom { margin-top: 40px; }
   .comfort-row.open { outline: 2px solid var(--primary-color, #03a9f4); }
@@ -1193,14 +1193,14 @@ var temperatureMethods = {
       if (event.target === this._el.comfort || event.target === scale) this._toggleTile(null);
     });
   },
-  // Wie in Loxone ist nur eine Kachel offen; gesendet wird beim Schließen.
+  // As in Loxone only one tile is open at a time; the value is sent on closing.
   _toggleTile(attribute) {
     const next = this._tile === attribute ? null : attribute;
     this._sendTemperatures();
     this._tile = next;
     this._update();
   },
-  // Gespeicherter Wert (bei Eco die Abweichung), oder NaN, wenn PyLoxone ihn nicht liefert.
+  // Stored value (for Eco the offset), or NaN if PyLoxone does not provide it.
   _setting(attribute) {
     const actual = this._attributes()[attribute];
     const pending = this._changed[attribute];
@@ -1212,12 +1212,12 @@ var temperatureMethods = {
     }
     return pending.value;
   },
-  // Angezeigte Temperatur.
+  // Displayed temperature.
   _temperature({ attribute, base, sign }) {
     const value = this._setting(attribute);
     return base ? this._setting(base) + sign * value : value;
   },
-  // Nur anzeigen; der Befehl geht erst beim Schließen der Kachel raus.
+  // Display only; the command is not sent until the tile closes.
   _stepTemperature({ attribute, command, setting, sign }, delta) {
     const current = this._setting(attribute);
     if (!isNumber(current)) return;
@@ -1285,13 +1285,13 @@ var ActivityLog = class {
     this._texts = t;
     this.element.toggleAttribute("data-unsupported", !hass.services?.loxone?.get_control_history);
   }
-  // Geschlossen; eine noch laufende Abfrage wird verworfen.
+  // Closed; a request still running is discarded.
   reset() {
     this._request += 1;
     this._list.replaceChildren();
     if (this.dialog.open) this.dialog.close();
   }
-  // Bei jedem Öffnen neu geholt.
+  // Fetched again on every opening.
   async _open() {
     const request = ++this._request;
     if (!this.dialog.open) this.dialog.showModal();
@@ -1313,7 +1313,7 @@ var ActivityLog = class {
   _message(key) {
     this._list.replaceChildren(node("div", "log-message", this._texts[key]));
   }
-  // Neueste zuerst, nach Tagen gruppiert. Die Texte kommen in der Sprache des Miniservers.
+  // Newest first, grouped by day. The texts come in the language of the Miniserver.
   _render(entries) {
     if (!entries?.length) return this._message("activityLogEmpty");
     const language = this._hass.locale?.language;
@@ -1342,13 +1342,13 @@ var ControlNotes = class {
     this._request = 0;
     this.reset();
   }
-  // Leer und ausgeblendet; eine noch laufende Abfrage wird verworfen.
+  // Empty and hidden; a request still running is discarded.
   reset() {
     this._request += 1;
     this.element.textContent = "";
     this.element.hidden = true;
   }
-  // Beim Öffnen des Fensters neu geholt.
+  // Fetched again whenever the dialog opens.
   async load(hass, entity) {
     this.reset();
     if (!hass?.services?.loxone?.get_control_notes) return;
@@ -1404,7 +1404,7 @@ var LoxoneRaumregelung = class extends LoxoneCard {
     this._loadHistory();
     this._notes.load(this._hass, this._config.entity);
   }
-  // Beim nächsten Öffnen beginnt die Ansicht wieder ohne aufgeklappte Listen.
+  // The next time it opens, the view starts without expanded lists again.
   _onDialogClose() {
     this._sendTemperatures();
     this._tile = null;
@@ -1483,7 +1483,7 @@ var LoxoneRaumregelung = class extends LoxoneCard {
       const { icon, label } = MODES[mode];
       const button = this._addEntry(this._el.menu, icon, label, () => [
         `setOperatingMode/${mode}`,
-        // Beim Verlassen einer manuellen Betriebsart endet auch deren Sollwert.
+        // Leaving a manual operating mode also ends its setpoint.
         isManual(Number(this._attributes().operating_mode)) ? { operating_mode: mode, active_mode: null, override_until: null } : { operating_mode: mode },
         ["set_operating_mode", { mode: OPERATING_NAMES[mode] }]
       ]);
@@ -1517,7 +1517,7 @@ var LoxoneRaumregelung = class extends LoxoneCard {
     );
     this._update();
   }
-  // Die Verlaufskarte von Home Assistant, erst beim ersten Öffnen erzeugt.
+  // The history card of Home Assistant, only created on first opening.
   async _loadHistory() {
     if (this._history || this._loadingHistory || !window.loadCardHelpers) return;
     this._loadingHistory = true;
@@ -1931,7 +1931,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     this._el.presence.after(this._log.element);
     this.shadowRoot.append(this._log.dialog);
   }
-  // Eine Aktion von PyLoxone an diese Lichtsteuerung.
+  // A PyLoxone action for this light controller.
   _action(service, data, expected) {
     if (["set_circuit", "set_color", "set_master_brightness", "start_daylight"].includes(service)) this._dirty = true;
     else if (["select_mood", "add_mood", "remove_mood", "save_mood", "create_mood"].includes(service)) this._dirty = false;
@@ -1989,7 +1989,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = !available;
   }
-  // Der Schalter steht auch ohne Melder da; ohne die Aktion von PyLoxone fehlt er.
+  // The switch is there even without a detector; without the PyLoxone action it is missing.
   _renderPresence(value, available, t) {
     const button = this._el.presence;
     button.hidden = !this._hass.services?.loxone?.set_presence_detection;
@@ -1999,7 +1999,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     button.setAttribute("aria-checked", String(on));
     button.querySelector(".knob").textContent = known ? on ? t.lightOn : t.off : t.unknown;
   }
-  // Die Master-Farbe ist ein Farbkreis wie die anderen, nur für alle Kreise zusammen.
+  // The master colour is a colour circuit like the others, only for all circuits together.
   _renderMasterColour(master, available, t) {
     const circuit = { ...master, key: "masterColor", name: t.masterColour, type: "ColorPickerV2" };
     if (!this._masterRow) {
@@ -2074,7 +2074,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     create.append(name, make);
     this._el.saveList.replaceChildren(...list, create);
   }
-  // Stimmungen bearbeiten: umbenennen, Zustand speichern, verschieben, löschen, neu anlegen.
+  // Edit moods: rename, save the state, move, delete, create.
   _renderMoodEdit(moods, active, t) {
     const signature = JSON.stringify([moods, [...active]]);
     const typing = this.shadowRoot.activeElement;
@@ -2209,7 +2209,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     } else Object.assign(data, { hue: 0, saturation: 0 });
     this._action("set_color", data);
   }
-  // Tippen auf den Namen klappt Farbe, Weißton und Helligkeit auf.
+  // A tap on the name expands colour, white tone and brightness.
   _buildColourPanel(row, circuit) {
     const t = this._translate();
     const panel = node2("div", "colour-panel");
@@ -2297,7 +2297,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     row.label.parentElement.classList.add("tappable");
     row.label.parentElement.addEventListener("click", () => panel.hidden = !panel.hidden);
   }
-  // Gesendet wird die Farbe, die ein Eintrag der Favoriten oder des Farbwechslers beschreibt.
+  // Sends the colour described by an entry of the favourites or the colour changer.
   _sendColour(key, value, brightness) {
     const colour = parseColour(value);
     if (!colour) return;
@@ -2306,7 +2306,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
     else data.color_temp_kelvin = colour.kelvin;
     this._action("set_color", data);
   }
-  // Favoritenfarben und Farbwechsler der Master-Farbe.
+  // Favourite colours and colour changer of the master colour.
   _buildMasterExtras(row, panel, circuit) {
     const t = this._translate();
     const favKey = `loxone-light-favourites:${this._config.entity}`;
@@ -2431,7 +2431,7 @@ var LoxoneLichtsteuerung = class extends LoxoneCard {
       }
     };
   }
-  // Tageslicht: der Weißton folgt der Sonne; die Zeiten gelten für die ganze Lichtsteuerung.
+  // Daylight: the white tone follows the sun; the times apply to the whole light controller.
   _buildDaylight(row, panel, circuit) {
     const t = this._translate();
     const box = node2("div", "daylight");
@@ -2562,7 +2562,7 @@ var KINDS = {
   shutter: { icons: ["mdi:window-shutter", "mdi:window-shutter-open"], up: "coverUp", down: "coverDown", fullUp: "coverFullUp", fullDown: "coverFullDown" },
   curtain: { icons: ["mdi:curtains-closed", "mdi:curtains"], up: "coverUp", down: "coverShut", fullUp: "coverFullUp", fullDown: "coverFullShut" },
   awning: { icons: ["mdi:awning-outline", "mdi:awning"], up: "coverIn", down: "coverOut", fullUp: "coverFullIn", fullDown: "coverFullOut" },
-  // Beim Fenster steht wie in Loxone "Schließen" links und "Öffnen" rechts.
+  // As in Loxone, windows have "Close" on the left and "Open" on the right.
   window: { icons: ["mdi:window-closed-variant", "mdi:window-open-variant"], up: "coverOpen", down: "coverClose", fullUp: "coverFullOpen", fullDown: "coverFullClose", closeFirst: true }
 };
 var kindOf = (attr) => attr.device_type === "Window" ? "window" : KINDS[attr.device_class] ? attr.device_class : "shutter";
@@ -2583,7 +2583,7 @@ var stateText = (t, kind, value, moving) => {
 
 // src/cover/styles.js
 var STYLE3 = `
-  /* Kachel: Text links, die vier Griffe rechts – wie in der Kachel von Home Assistant. */
+  /* Tile: text on the left, the four buttons on the right, as in the tile of Home Assistant. */
   :host ha-card { display: flex; align-items: center; container-type: inline-size; }
   .tile { flex: 1 1 auto; min-width: 0; }
   .tile-actions {
@@ -2596,7 +2596,7 @@ var STYLE3 = `
   .tile-actions button:hover { background: var(--lox-tile); }
   .tile-actions button:active { background: color-mix(in srgb, var(--primary-color, #03a9f4) 25%, var(--lox-tile)); }
   .tile-actions ha-icon { --mdc-icon-size: 20px; }
-  /* Auf schmalen Kacheln bliebe sonst kein Platz für den Namen. */
+  /* Otherwise narrow tiles would have no room for the name. */
   @container (max-width: 299px) { .tile-actions { display: none; } }
   .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
   .tile .icon.on { color: var(--state-cover-active-color, var(--state-active-color, #926bc7)); }
@@ -2741,7 +2741,7 @@ var LoxoneBeschattung = class extends LoxoneCard {
     el.auto.after(this._log.element);
     this.shadowRoot.append(this._log.dialog);
   }
-  // Wie in Loxone: ein Tipp sendet einen Impuls, gehalten fährt der Behang bis zum Loslassen.
+  // As in Loxone: a tap sends a pulse; while held, the cover moves until release.
   _holdable(button, direction) {
     const step = (action, entity) => this._call("loxone", "step_cover", { direction, action }, void 0, entity);
     button.addEventListener("pointerdown", (event) => {
@@ -2759,7 +2759,7 @@ var LoxoneBeschattung = class extends LoxoneCard {
     button.addEventListener("contextmenu", (event) => event.preventDefault());
     button.addEventListener("click", (event) => event.detail === 0 && step("pulse"));
   }
-  // `tapped`: losgelassen (nicht abgebrochen), dann zählt ein kurzes Drücken als Tipp.
+  // `tapped`: released (not cancelled), then a short press counts as a tap.
   _endHold(tapped = false) {
     const hold = this._hold;
     if (!hold) return;
@@ -2768,14 +2768,14 @@ var LoxoneBeschattung = class extends LoxoneCard {
     if (hold.started) hold.step("stop", hold.entity);
     else if (tapped) hold.step("pulse", hold.entity);
   }
-  // Aktion von PyLoxone an diese Entity.
+  // PyLoxone action for this entity.
   _loxone(service, data = {}, expected) {
     for (const [key, next] of Object.entries(expected ?? {})) {
       this._pending[key] = { value: next, expires: Date.now() + 8e3 };
     }
     this._call("loxone", service, data, expected);
   }
-  // Aktion von Home Assistant für Abdeckungen.
+  // Home Assistant action for covers.
   _cover(service, data = {}) {
     this._call("cover", service, data);
   }
@@ -2896,7 +2896,7 @@ var STYLE4 = `
   .member-text span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .member-mood { font-size: 12px; color: var(--secondary-text-color); }
   .member-name ha-icon { flex: none; color: var(--secondary-text-color); }
-  /* Ohne Licht-Entität bleibt die Zeile lesbar, nur ohne Pfeil. */
+  /* Without a light entity the row stays readable, only without the arrow. */
   .member-name:disabled { opacity: 1; }
   .member-name:disabled ha-icon { visibility: hidden; }
   .member-switch { flex: none; min-width: 84px; font-size: 13px; }
@@ -2975,7 +2975,7 @@ var LoxoneZentrallicht = class extends LoxoneCard {
     const members = this._hass.states[this._config.entity]?.attributes.members;
     return Array.isArray(members) ? members : [];
   }
-  // Gemeldeter Zustand, bis zur Bestätigung der erwartete.
+  // Reported state, or the expected one until it is confirmed.
   _isOn(member) {
     const expected = this._expected.get(member.uuid);
     if (!expected) return member.on;
@@ -3000,7 +3000,7 @@ var LoxoneZentrallicht = class extends LoxoneCard {
     setTimeout(() => this._update(), PENDING_MS + 100);
     this._update();
   }
-  // Licht-Entity je Mitglied; deaktivierte Entities stehen nicht in den Zuständen.
+  // Light entity per member; disabled entities are not among the states.
   _entities() {
     const found = /* @__PURE__ */ new Map();
     for (const [id, state] of Object.entries(this._hass.states)) {
@@ -3010,7 +3010,7 @@ var LoxoneZentrallicht = class extends LoxoneCard {
     }
     return found;
   }
-  // Die Lichtregler-Karte ohne Kachel; für jedes Öffnen neu, damit nichts vom vorigen Raum bleibt.
+  // The light controller card without its tile; new for each opening so nothing of the previous room remains.
   _openMember(entity, name) {
     this._child?.remove();
     const child = document.createElement(CARD2);

@@ -1,10 +1,10 @@
-// Einträge der Temperaturmodi mit Endzeit, fixer Sollwert und "Beenden".
+// Entries of the temperature modes with end time, fixed setpoint and "End".
 import { PRESET_NAMES, fixedSetpoint } from "./constants.js";
 import { QUICK, endOfToday, toInput, toIso, toLoxoneTime } from "./time.js";
 import { format, textSpan } from "../shared/format.js";
 
 export const endTimeMethods = {
-  // Eintrag mit aufklappbarem Bereich; content steht über "Ende" und "Start".
+  // Entry with an expandable area; content is placed above "End" and "Start".
   _addExpandable(preset, iconName, label, content, onOpen, onStart) {
     const entry = document.createElement("button");
     entry.dataset.preset = preset;
@@ -34,7 +34,7 @@ export const endTimeMethods = {
     }
 
     entry.addEventListener("click", () => {
-      // Beim laufenden Modus lässt sich nur das Ende ändern (nicht bei "Unbegrenzt").
+      // For the running mode only the end can be changed (not for "Unlimited").
       const change = entry.classList.contains("current");
       const until = this._attributes().override_until;
       if (change && !until) return;
@@ -68,12 +68,12 @@ export const endTimeMethods = {
     return { entry, panel };
   },
 
-  // Wie im Loxone-Webinterface: dieselbe Übersteuerung mit neuem Ende erneut starten.
+  // As in the Loxone web interface: start the same override again with a new end.
   _changeEnd(input) {
     const until = toLoxoneTime(input);
     if (until === null) return false;
     const active = Number(this._attributes().active_mode);
-    // Beim fixen Sollwert steckt die Temperatur in der Kennung.
+    // For the fixed setpoint the temperature is part of the identifier.
     const temperature = active >= 256 ? (Math.floor(active / 256) / 10).toFixed(6) : "NaN";
     this._act(
       "set_override_end",
@@ -91,7 +91,7 @@ export const endTimeMethods = {
   _addPreset({ id, label, icon }) {
     this._addExpandable(id, icon, label, "", () => {}, (panel, value) => {
       const until = toLoxoneTime(value);
-      // Das abschließende NaN (= keine eigene Temperatur) sendet auch Loxone.
+      // Loxone also sends the trailing NaN (= no temperature of its own).
       if (until !== null) {
         this._act(
           "set_temperature_mode",
@@ -118,7 +118,7 @@ export const endTimeMethods = {
 
     const onOpen = (panel) => {
       const attr = this._attributes();
-      // Vorschlag: aktueller Sollwert, auf 0,5° gerundet.
+      // Suggestion: current setpoint, rounded to 0.5°.
       const start = attr.temperature ?? attr.target_temp_low ?? attr.current_temperature ?? 22;
       value = Math.round(start * 2) / 2;
       show(panel);
@@ -129,11 +129,11 @@ export const endTimeMethods = {
     const onStart = (panel, input) => {
       const operating = Number(this._attributes().operating_mode);
       if (panel.querySelector(".unlimited").checked) {
-        // Unbegrenzt ist keine Übersteuerung, sondern die manuelle Betriebsart (0–2 wird 3–5).
+        // Unlimited is not an override but the manual operating mode (0–2 becomes 3–5).
         const temperature = value.toFixed(6);
         const manual = (operating % 3) + 3;
         const expected = { operating_mode: manual, active_mode: 3, temperature: value, override_until: null };
-        // Die Aktion schaltet selbst auf die manuelle Betriebsart um.
+        // The action switches to the manual operating mode itself.
         this._act("set_fixed_setpoint", { temperature: value }, () =>
           this._send(`setOperatingMode/${manual}`, expected)?.then(() =>
             this._send(`setManualTemperature/${temperature}`)

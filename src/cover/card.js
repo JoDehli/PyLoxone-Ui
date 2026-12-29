@@ -5,7 +5,7 @@ import { LoxoneCard } from "../shared/card.js";
 import { isNumber } from "../shared/format.js";
 import { ControlNotes } from "../shared/notes.js";
 
-// So lange gedrückt, gilt es als Halten.
+// Pressed for this long, it counts as holding.
 const HOLD_MS = 300;
 
 export class LoxoneBeschattung extends LoxoneCard {
@@ -54,8 +54,8 @@ export class LoxoneBeschattung extends LoxoneCard {
 
   _build() {
     const $ = this._buildShell(STYLE, CONTENT);
-    // Vier Griffe direkt auf der Kachel, damit man nicht erst das Fenster öffnen muss.
-    // Eigene Klassennamen: die Kachel steht vor dem Fenster, $(".stop") fände sonst ihren Knopf.
+    // Four buttons directly on the tile, so the dialog does not have to be opened first.
+    // Separate class names: the tile comes before the dialog, so $(".stop") would find its button instead.
     const actions = document.createElement("div");
     actions.className = "tile-actions";
     actions.innerHTML = `
@@ -74,14 +74,14 @@ export class LoxoneBeschattung extends LoxoneCard {
       tileStop: $(".tile-stop"), tileDown: $(".tile-down"),
     };
     const el = this._el;
-    // Die Griffe auf der Kachel machen dieselbe Fahrt wie die Knöpfe im Fenster.
+    // The buttons on the tile trigger the same travel as the buttons in the dialog.
     el.tileUp.addEventListener("click", () => this._cover("open_cover"));
     el.tileStop.addEventListener("click", () => this._cover("stop_cover"));
     el.tileDown.addEventListener("click", () => this._cover("close_cover"));
     el.tileShade.addEventListener("click", () => this._loxone("quick_shade"));
     this._holdable(el.stepUp, "open");
     this._holdable(el.stepDown, "close");
-    // Wird die Seite verlassen, während jemand hält, wird angehalten.
+    // If the page is left while someone is holding, the movement is stopped.
     this._release = () => this._endHold();
     el.fullUp.addEventListener("click", () => this._cover("open_cover"));
     el.fullDown.addEventListener("click", () => this._cover("close_cover"));
@@ -92,7 +92,7 @@ export class LoxoneBeschattung extends LoxoneCard {
       this._loxone(on ? "disable_sun_automation" : "enable_sun_automation", {}, { auto_state: on ? "off" : "on" });
       this._update();
     });
-    // Gesendet wird erst beim Loslassen, umgerechnet in die Zählweise von Home Assistant.
+    // Only sent on release, converted to the way Home Assistant counts.
     for (const [box, service, key] of [
       [el.position, "set_cover_position", "position"],
       [el.tilt, "set_cover_tilt_position", "tilt_position"],
@@ -104,7 +104,7 @@ export class LoxoneBeschattung extends LoxoneCard {
         this._cover(service, { [key]: loxonePercent(kind, Number(slider.value)) });
       });
     }
-    // Wie in Loxone steht der Hinweis zwischen Automatik und Stand.
+    // As in Loxone, the note is between the automation and the state.
     this._notes = new ControlNotes();
     el.info.after(this._notes.element);
     this._log = new ActivityLog();
@@ -112,7 +112,7 @@ export class LoxoneBeschattung extends LoxoneCard {
     this.shadowRoot.append(this._log.dialog);
   }
 
-  // Wie in Loxone: ein Tipp sendet einen Impuls, gehalten fährt der Behang bis zum Loslassen.
+  // As in Loxone: a tap sends a pulse; while held, the cover moves until release.
   _holdable(button, direction) {
     const step = (action, entity) => this._call("loxone", "step_cover", { direction, action }, undefined, entity);
     button.addEventListener("pointerdown", (event) => {
@@ -128,11 +128,11 @@ export class LoxoneBeschattung extends LoxoneCard {
     button.addEventListener("pointerup", () => this._endHold(true));
     for (const type of ["pointercancel", "lostpointercapture"]) button.addEventListener(type, () => this._endHold());
     button.addEventListener("contextmenu", (event) => event.preventDefault());
-    // Über die Tastatur gibt es nur den Impuls.
+    // The keyboard only offers the pulse.
     button.addEventListener("click", (event) => event.detail === 0 && step("pulse"));
   }
 
-  // `tapped`: losgelassen (nicht abgebrochen), dann zählt ein kurzes Drücken als Tipp.
+  // `tapped`: released (not cancelled), then a short press counts as a tap.
   _endHold(tapped = false) {
     const hold = this._hold;
     if (!hold) return;
@@ -142,7 +142,7 @@ export class LoxoneBeschattung extends LoxoneCard {
     else if (tapped) hold.step("pulse", hold.entity);
   }
 
-  // Aktion von PyLoxone an diese Entity.
+  // PyLoxone action for this entity.
   _loxone(service, data = {}, expected) {
     for (const [key, next] of Object.entries(expected ?? {})) {
       this._pending[key] = { value: next, expires: Date.now() + 8000 };
@@ -150,7 +150,7 @@ export class LoxoneBeschattung extends LoxoneCard {
     this._call("loxone", service, data, expected);
   }
 
-  // Aktion von Home Assistant für Abdeckungen.
+  // Home Assistant action for covers.
   _cover(service, data = {}) {
     this._call("cover", service, data);
   }
@@ -160,7 +160,7 @@ export class LoxoneBeschattung extends LoxoneCard {
     call?.catch((error) => {
       for (const key of Object.keys(expected ?? {})) delete this._pending[key];
       this._update();
-      // Home Assistant zeigt die Meldung unten im Fenster.
+      // Home Assistant shows the message at the bottom of the window.
       this.dispatchEvent(new CustomEvent("hass-notification", {
         detail: { message: error?.message ?? String(error) }, bubbles: true, composed: true,
       }));
@@ -170,7 +170,7 @@ export class LoxoneBeschattung extends LoxoneCard {
   _renderSlider(box, value, available) {
     const slider = box.querySelector("input");
     slider.disabled = !available;
-    // Während des Ziehens bleibt der Regler beim Finger.
+    // While dragging, the slider stays with the finger.
     if (this.shadowRoot.activeElement === slider) return;
     slider.value = value;
     box.querySelector(".value").textContent = `${value} %`;
@@ -191,11 +191,11 @@ export class LoxoneBeschattung extends LoxoneCard {
     const position = isNumber(attr.current_position) ? loxonePercent(kind, attr.current_position) : null;
     const moving = ["opening", "closing"].includes(entity?.state) ? entity.state : null;
     let state = !entity ? t.unknown : !available ? t.unavailable : position === null ? t.unknown : stateText(t, kind, position, moving);
-    // Bei Lamellen nennt Loxone die waagrechte Stellung mit.
+    // For slats Loxone also mentions the horizontal position.
     const tilt = kind === "blind" && isNumber(attr.current_tilt_position) ? loxonePercent(kind, attr.current_tilt_position) : null;
     if (available && !moving && tilt === 0) state += `, ${t.coverSlatsLevel}`;
 
-    // Die Automatik gibt es nur bei Automatik-Jalousien; PyLoxone meldet sie als "on"/"off".
+    // Only automatic blinds have the automation; PyLoxone reports it as "on"/"off".
     const automatic = attr.auto_state !== undefined;
     const autoOn = attr.auto_state === "on";
     el.autoLine.textContent = automatic ? (autoOn ? t.coverAutoActive : t.coverAutoInactive) : "";
@@ -213,18 +213,18 @@ export class LoxoneBeschattung extends LoxoneCard {
     el.fullUp.textContent = t[texts.fullUp];
     el.fullDown.textContent = t[texts.fullDown];
     for (const row of [el.stepUp.parentElement, el.fullUp.parentElement]) row.style.direction = texts.closeFirst ? "rtl" : "";
-    // Einen kurzen Schritt gibt es erst mit der Aktion von PyLoxone.
+    // A short step is only possible with the PyLoxone action.
     el.steps.hidden = !this._hass.services?.loxone?.step_cover;
     for (const button of [el.stepUp, el.stepDown, el.stop, el.shade, el.auto, el.tileStop, el.tileShade]) button.disabled = !available;
-    // Eine volle Fahrt, die nichts mehr bewirkt, wird ausgegraut: ganz oben kein Hoch, ganz unten kein Runter.
-    // `position` zählt wie in Loxone, beim Fenster ist es der offene Anteil – dort also umgekehrt.
-    // Unten schließt Runter noch offene Lamellen. Die kurzen Schritte bleiben frei, sie stellen die Lamellen.
+    // A full travel that would change nothing is greyed out: no up at the very top, no down at the very bottom.
+    // `position` counts as in Loxone; for windows it is the open share, so it is reversed there.
+    // At the bottom, down still closes open slats. The short steps stay enabled, they adjust the slats.
     const slatsOpen = tilt !== null && tilt < 100;
     const canUp = position === null || (kind === "window" ? position < 100 : position > 0);
     const canDown = position === null || (kind === "window" ? position > 0 : position < 100 || slatsOpen);
     for (const button of [el.fullUp, el.tileUp]) button.disabled = !available || !canUp;
     for (const button of [el.fullDown, el.tileDown]) button.disabled = !available || !canDown;
-    // Griffe auf der Kachel: abschaltbar über `actions: false`, Beschatten gibt es nur bei Jalousien.
+    // Buttons on the tile: can be turned off with `actions: false`; only blinds have shade.
     el.tileActions.hidden = this._config.actions === false;
     el.tileShade.hidden = attr.device_type !== "Jalousie";
     el.tileUp.setAttribute("aria-label", t[texts.up]);

@@ -45,7 +45,7 @@ export class LoxoneRaumregelung extends LoxoneCard {
     this._notes.load(this._hass, this._config.entity);
   }
 
-  // Beim nächsten Öffnen beginnt die Ansicht wieder ohne aufgeklappte Listen.
+  // The next time it opens, the view starts without expanded lists again.
   _onDialogClose() {
     this._sendTemperatures();
     this._tile = null;
@@ -73,13 +73,13 @@ export class LoxoneRaumregelung extends LoxoneCard {
     };
     this._changed = {};
     this._log = new ActivityLog();
-    // Wie in Loxone steht der Hinweis direkt unter dem Raumnamen.
+    // As in Loxone, the note is directly below the room name.
     this._notes = new ControlNotes();
     $(".name").after(this._notes.element);
     this._el.historyBox.after(this._log.element);
     this.shadowRoot.append(this._log.dialog);
 
-    // Immer nur eine Liste offen.
+    // Only one list open at a time.
     this._el.mode.addEventListener("click", () => {
       this._el.presets.hidden = true;
       this._sendTemperatures();
@@ -115,7 +115,7 @@ export class LoxoneRaumregelung extends LoxoneCard {
       const { icon, label } = MODES[mode];
       const button = this._addEntry(this._el.menu, icon, label, () => [
         `setOperatingMode/${mode}`,
-        // Beim Verlassen einer manuellen Betriebsart endet auch deren Sollwert.
+        // Leaving a manual operating mode also ends its setpoint.
         isManual(Number(this._attributes().operating_mode))
           ? { operating_mode: mode, active_mode: null, override_until: null }
           : { operating_mode: mode },
@@ -124,7 +124,7 @@ export class LoxoneRaumregelung extends LoxoneCard {
       button.dataset.mode = mode;
     }
 
-    // Aus einer manuellen Betriebsart führt wie in Loxone "Auto" zurück, sonst stopOverride.
+    // As in Loxone, "Auto" leads back from a manual operating mode, otherwise stopOverride.
     const schedule = () => {
       const ended = { active_mode: null, override_until: null };
       return isManual(Number(this._attributes().operating_mode))
@@ -141,7 +141,7 @@ export class LoxoneRaumregelung extends LoxoneCard {
   _step(delta) {
     const attr = this._attributes();
     const operating = Number(attr.operating_mode);
-    // Bei Heizen und Kühlen zugleich gibt es zwei Grenzen statt eines Sollwerts.
+    // With heating and cooling at the same time there are two limits instead of one setpoint.
     let key = "temperature";
     if (!isNumber(attr.temperature)) {
       const cooling = [2, 5].includes(operating) || ([0, 3].includes(operating) && attr.hvac_action === "cooling");
@@ -149,8 +149,8 @@ export class LoxoneRaumregelung extends LoxoneCard {
     }
     const next = isNumber(attr[key]) ? attr[key] + delta : null;
     const expected = next === null ? undefined : { [key]: next };
-    // Wie Loxone immer als Schritt, auch bei "Unbegrenzt". Im Zeitplanbetrieb speichert der
-    // Miniserver damit die Komforttemperatur.
+    // Like Loxone always as a step, even for "Unlimited". In schedule mode the
+    // Miniserver stores the comfort temperature with it.
     this._act(
       "step_temperature",
       { step: delta },
@@ -160,7 +160,7 @@ export class LoxoneRaumregelung extends LoxoneCard {
     this._update();
   }
 
-  // Die Verlaufskarte von Home Assistant, erst beim ersten Öffnen erzeugt.
+  // The history card of Home Assistant, only created on first opening.
   async _loadHistory() {
     if (this._history || this._loadingHistory || !window.loadCardHelpers) return;
     this._loadingHistory = true;
@@ -188,7 +188,7 @@ export class LoxoneRaumregelung extends LoxoneCard {
 
     el.name.textContent = this._config.name ?? attr.friendly_name ?? this._config.entity;
     const language = this._hass.locale?.language;
-    // Ganze Grad groß, Trennzeichen und Nachkommastelle klein.
+    // Whole degrees large, separator and decimal place small.
     const actual = format(attr.current_temperature, language);
     const split = actual.search(/[.,]/);
     el.int.textContent = split < 0 ? actual : actual.slice(0, split);
@@ -198,7 +198,7 @@ export class LoxoneRaumregelung extends LoxoneCard {
     el.status.textContent = status;
     el.status.hidden = !status;
 
-    // Nur vorhanden, wenn ein passender Sensor an der Regelung hängt.
+    // Only present if a matching sensor is attached to the controller.
     const sensors = [];
     if (isNumber(attr.current_humidity)) sensors.push(`${t.humidity} ${Math.round(attr.current_humidity)} %`);
     if (isNumber(attr.co2)) sensors.push(`CO₂ ${Math.round(attr.co2)} ppm`);
@@ -221,8 +221,8 @@ export class LoxoneRaumregelung extends LoxoneCard {
     }
 
     const active = Number(attr.active_mode);
-    // is_overridden ist bei jedem overrideReason wahr, etwa auch bei "kein Heizen verfügbar".
-    // Selbst gewählt ist ein Modus nur mit laufendem Timer oder als (unbegrenzter) fixer Sollwert.
+    // is_overridden is true for every overrideReason, for example also for "no heating available".
+    // A mode is only chosen by the user with a running timer or as an (unlimited) fixed setpoint.
     const manual = available && isManual(operating);
     const overridden = manual || (available && (Boolean(attr.override_until) || active === 3 || active >= 256));
     el.presetIcon.setAttribute("icon", overridden ? "mdi:calendar-remove-outline" : "mdi:calendar");
@@ -235,30 +235,30 @@ export class LoxoneRaumregelung extends LoxoneCard {
       if (manual) current = preset === "fixed";
       else if (overridden) current = preset === "fixed" ? active >= 256 : Number(preset) === active;
       button.classList.toggle("current", current);
-      // Zeitlich begrenzte Modi gibt es in den manuellen Betriebsarten nicht.
+      // Time-limited modes do not exist in the manual operating modes.
       if (preset !== undefined && preset !== "schedule") button.disabled = manual && preset !== "fixed";
     }
-    // Endet die Übersteuerung, während ihr Ende geändert wird, schließt sich der Bereich.
+    // If the override ends while its end is being changed, the area closes.
     for (const panel of this._panels) if (panel.dataset.change && !attr.override_until) panel.hidden = true;
-    // Ein fixer Sollwert braucht eine Betriebsart: bei "Aus" nicht wählbar.
+    // A fixed setpoint needs an operating mode: not selectable when "Off".
     el.fixedEntry.disabled = operating === -1;
     if (operating === -1) this._closePanels();
-    // "Beenden" steht wie in Loxone direkt unter dem laufenden Modus.
+    // As in Loxone, "End" is directly below the running mode.
     const running = overridden ? el.presets.querySelector(".current") : null;
-    // Der Bereich zum Ändern des Endes bleibt direkt am Eintrag, "Beenden" folgt darunter.
+    // The area for changing the end stays directly at the entry, "End" follows below.
     const anchor = running?.nextElementSibling?.classList.contains("panel") ? running.nextElementSibling : running;
     if (anchor && anchor.nextElementSibling !== el.end) anchor.after(el.end);
-    // Unbegrenzt hat wie in Loxone kein "Beenden", zurück geht es über "Nach Zeitplan".
+    // As in Loxone, unlimited has no "End"; "By schedule" leads back.
     el.end.hidden = !overridden || manual;
-    // "Manuell" hat keinen eigenen Eintrag: Knopf ans Ende.
+    // "Manual" has no entry of its own: button at the end.
     if (overridden && !running) el.presets.append(el.end);
     const until = overridden && !manual ? formatUntil(attr.override_until, language, t.until) : "";
     el.until.textContent = until;
     el.until.hidden = !until || !el.menu.hidden || !el.presets.hidden || !el.comfort.hidden;
 
-    // Wie in Loxone: bei "Aus" keine Solltemperatur.
-    // Bei offener Liste ebenfalls ausblenden, damit nie zwei Temperaturen zugleich zu sehen sind.
-    // Zeilen ohne Attribut (ältere PyLoxone-Version) bleiben ausgeblendet.
+    // As in Loxone: no target temperature when "Off".
+    // Also hide it while a list is open, so that two temperatures are never visible at once.
+    // Rows without an attribute (older PyLoxone version) stay hidden.
     let shown = 0;
     for (const setting of this._temperatureRows) {
       const value = this._temperature(setting);
@@ -283,11 +283,11 @@ export class LoxoneRaumregelung extends LoxoneCard {
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = listOpen || !available;
     el.setpoint.hidden = !available || operating === -1 || listOpen;
-    // Bei Heizen und Kühlen zugleich liefert die Entity zwei Grenzen statt eines Sollwerts.
+    // With heating and cooling at the same time the entity provides two limits instead of one setpoint.
     const target = attr.temperature ?? (cooling ? attr.target_temp_high : attr.target_temp_low);
     el.target.textContent = `${format(target, language)}°`;
 
-    // In der Kachel ersetzt der Status (falls vorhanden) den Temperaturmodus, damit er nicht abgeschnitten wird.
+    // In the tile the status (if present) replaces the temperature mode so that it is not cut off.
     this._renderTile({
       colour,
       icon: mode.icon,

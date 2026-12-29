@@ -56,7 +56,7 @@ export class LoxoneZentrallicht extends LoxoneCard {
     this._el = {
       name: $(".name"), status: $(".status"), members: $(".members"), allOn: $(".all-on"), allOff: $(".all-off"),
     };
-    // Gesendete, noch nicht gemeldete Zustände je Mitglied.
+    // States sent but not reported yet, per member.
     this._expected = new Map();
     this._rows = new Map();
     this._el.allOn.addEventListener("click", () => this._switch(this._config.entity, this._members(), true));
@@ -73,7 +73,7 @@ export class LoxoneZentrallicht extends LoxoneCard {
     return Array.isArray(members) ? members : [];
   }
 
-  // Gemeldeter Zustand, bis zur Bestätigung der erwartete.
+  // Reported state, or the expected one until it is confirmed.
   _isOn(member) {
     const expected = this._expected.get(member.uuid);
     if (!expected) return member.on;
@@ -90,7 +90,7 @@ export class LoxoneZentrallicht extends LoxoneCard {
     call?.catch((error) => {
       for (const member of members) this._expected.delete(member.uuid);
       this._update();
-      // Home Assistant zeigt die Meldung unten im Fenster.
+      // Home Assistant shows the message at the bottom of the window.
       this.dispatchEvent(new CustomEvent("hass-notification", {
         detail: { message: error?.message ?? String(error) }, bubbles: true, composed: true,
       }));
@@ -99,19 +99,19 @@ export class LoxoneZentrallicht extends LoxoneCard {
     this._update();
   }
 
-  // Licht-Entity je Mitglied; deaktivierte Entities stehen nicht in den Zuständen.
+  // Light entity per member; disabled entities are not among the states.
   _entities() {
     const found = new Map();
     for (const [id, state] of Object.entries(this._hass.states)) {
       if (id.startsWith("light.") && id !== this._config.entity && state.attributes.uuid) {
-        // Ein Regler meldet seine Stimmungen; Lichtkreise haben eine eigene uuid.
+        // A controller reports its moods; light circuits have their own uuid.
         found.set(state.attributes.uuid, { id, state });
       }
     }
     return found;
   }
 
-  // Die Lichtregler-Karte ohne Kachel; für jedes Öffnen neu, damit nichts vom vorigen Raum bleibt.
+  // The light controller card without its tile; new for each opening so nothing of the previous room remains.
   _openMember(entity, name) {
     this._child?.remove();
     const child = document.createElement(LIGHT_CARD);
@@ -143,13 +143,13 @@ export class LoxoneZentrallicht extends LoxoneCard {
     element.append(open, toggle);
     const row = { element, open, label, detail, toggle };
     open.addEventListener("click", () => this._openMember(row.entity, row.member.name));
-    // Unbekannt zählt als aus: der erste Tipp schaltet ein.
+    // Unknown counts as off: the first tap switches on.
     toggle.addEventListener("click", () => this._switch(row.entity, [row.member], this._isOn(row.member) !== true));
     return row;
   }
 
   _renderMembers(members, available, t) {
-    // Wie in Loxone alphabetisch.
+    // Alphabetical, as in Loxone.
     members = [...members].sort((a, b) => String(a.name).localeCompare(String(b.name), this._hass.locale?.language));
     const ids = members.map((member) => member.uuid).join();
     if (ids !== this._ids) {
@@ -164,12 +164,12 @@ export class LoxoneZentrallicht extends LoxoneCard {
       const on = this._isOn(member);
       row.member = member;
       row.entity = entity?.id;
-      // Unter dem Namen wie in Loxone Raum und Stimmung.
+      // Room and mood below the name, as in Loxone.
       const room = entity?.state.attributes.room;
       row.label.textContent = member.name;
       const attr = entity?.state.attributes ?? {};
       const moods = (attr.moods ?? []).filter((mood) => attr.active_moods?.includes(mood.id)).map((mood) => mood.name);
-      // Solange der neue Zustand erwartet wird, passt die alte Stimmung nicht dazu.
+      // While the new state is expected, the old mood does not match it.
       const mood = on !== member.on ? "" : moods.join(", ") || (on && attr.moods ? t.lightManual : "");
       row.detail.textContent = [room, mood].filter(Boolean).join(" · ");
       row.detail.hidden = !row.detail.textContent;
@@ -210,7 +210,7 @@ export class LoxoneZentrallicht extends LoxoneCard {
     el.name.textContent = name;
     el.status.textContent = state;
     el.allOn.disabled = el.allOff.disabled = !available;
-    // Die Zeilen nur bei offenem Fenster: hass ändert sich laufend.
+    // Rows only while the dialog is open: hass changes constantly.
     if (this._dialog.open) this._renderMembers(members, available, t);
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = !available;

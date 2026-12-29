@@ -1,26 +1,26 @@
 export const CARD = "loxone-beschattung";
 
-// Bausteine, die die Karte bedient (Attribut device_type von PyLoxone).
+// Controls the card supports (attribute device_type of PyLoxone).
 export const DEVICE_TYPES = ["Jalousie", "Window"];
 
-// Art des Behangs nach device_class: Symbole und Beschriftungen wie in Loxone.
-// `up` fährt in Home Assistant Richtung "open", `down` Richtung "close".
+// Kind of cover by device_class: icons and labels as in Loxone.
+// In Home Assistant `up` moves towards "open", `down` towards "close".
 export const KINDS = {
   blind: { icons: ["mdi:blinds-horizontal-closed", "mdi:blinds-horizontal"], up: "coverUp", down: "coverDown", fullUp: "coverFullUp", fullDown: "coverFullDown" },
   shutter: { icons: ["mdi:window-shutter", "mdi:window-shutter-open"], up: "coverUp", down: "coverDown", fullUp: "coverFullUp", fullDown: "coverFullDown" },
   curtain: { icons: ["mdi:curtains-closed", "mdi:curtains"], up: "coverUp", down: "coverShut", fullUp: "coverFullUp", fullDown: "coverFullShut" },
   awning: { icons: ["mdi:awning-outline", "mdi:awning"], up: "coverIn", down: "coverOut", fullUp: "coverFullIn", fullDown: "coverFullOut" },
-  // Beim Fenster steht wie in Loxone "Schließen" links und "Öffnen" rechts.
+  // As in Loxone, windows have "Close" on the left and "Open" on the right.
   window: { icons: ["mdi:window-closed-variant", "mdi:window-open-variant"], up: "coverOpen", down: "coverClose", fullUp: "coverFullOpen", fullDown: "coverFullClose", closeFirst: true },
 };
 
 export const kindOf = (attr) => (attr.device_type === "Window" ? "window" : KINDS[attr.device_class] ? attr.device_class : "shutter");
 
-// Loxone zählt anders als Home Assistant: beim Behang den geschlossenen bzw. ausgefahrenen Anteil,
-// Home Assistant den offenen. Beim Fenster zählen beide den offenen. Gilt in beide Richtungen.
+// Loxone counts differently from Home Assistant: for covers the closed or extended share,
+// Home Assistant the open one. For windows both count the open share. Applies in both directions.
 export const loxonePercent = (kind, position) => Math.round(kind === "window" ? position : 100 - position);
 
-// Text zum Stand, wie ihn Loxone schreibt. `value` ist der Anteil in Loxone-Zählweise.
+// Text for the state as Loxone writes it. `value` is the share as Loxone counts it.
 export const stateText = (t, kind, value, moving) => {
   const percent = (key) => t[key].replace("{}", value);
   if (kind === "window") {

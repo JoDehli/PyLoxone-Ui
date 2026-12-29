@@ -11,7 +11,7 @@ const node = (tag, className, text) => {
   return element;
 };
 
-// Sekunden zwischen zwei Farben, ganzzahlig und im erlaubten Bereich.
+// Seconds between two colours, as an integer within the allowed range.
 const clampInterval = (value) => Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, Math.round(Number(value)) || MIN_INTERVAL));
 
 export class LoxoneLichtsteuerung extends LoxoneCard {
@@ -42,7 +42,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
 
   _reported(key, actual, expected) {
     if (key === "active_moods") return sameIds(actual, expected);
-    // presence ist eine Bitmaske; nur Bit 2 sagt, ob die Erkennung eingeschaltet ist.
+    // presence is a bit mask; only bit 2 tells whether the detection is switched on.
     if (key === "presence") return actual != null && (actual & 2) === (expected & 2);
     return actual === expected;
   }
@@ -61,7 +61,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this._saveDialog.close();
     this._dirty = false;
     this._moodSignature = null;
-    // Beim nächsten Öffnen sind die Farbbereiche wieder eingeklappt.
+    // The colour areas are collapsed again the next time the dialog opens.
     for (const panel of this.shadowRoot.querySelectorAll(".colour-panel")) panel.hidden = true;
     for (const row of [...this._rows.values(), this._masterRow]) row?.showSection?.("color");
     this._log.reset();
@@ -77,9 +77,9 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     };
     const slider = this._el.masterSlider;
     slider.addEventListener("input", () => (this._el.masterValue.textContent = `${slider.value} %`));
-    // Gesendet wird erst beim Loslassen.
+    // Only sent on release.
     slider.addEventListener("change", () => this._action("set_master_brightness", { brightness: Number(slider.value) }));
-    // Die Stimmungen werden in einem eigenen Fenster bearbeitet.
+    // The moods are edited in a separate dialog.
     const dialog = node("dialog", "mood-dialog");
     const close = node("button", "close", "✕");
     close.dataset.aria = "close";
@@ -97,7 +97,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     dialog.addEventListener("close", () => (this._moodSignature = null));
     this._moodDialog = dialog;
     this.shadowRoot.append(dialog);
-    // "Als Stimmung speichern": das aktuelle Licht in eine Stimmung schreiben.
+    // "Save as mood": write the current light to a mood.
     const saveDialog = node("dialog", "save-dialog");
     const saveClose = node("button", "close", "✕");
     saveClose.dataset.aria = "close";
@@ -126,7 +126,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       dialog.showModal();
       this._update();
     });
-    // Die Liste der Lichtkreise kann lang sein: bei mehr als drei ist sie zugeklappt.
+    // The list of light circuits can be long: with more than three it is collapsed.
     this._el.circuitsToggle.addEventListener("click", () => {
       this._circuitsOpen = !this._circuitsAreOpen();
       this._update();
@@ -134,7 +134,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this._moodButtons = new Map();
     this._rows = new Map();
     this._log = new ActivityLog();
-    // Wie in Loxone steht der Hinweis direkt unter dem Zustand.
+    // As in Loxone, the note is directly below the state.
     this._notes = new ControlNotes();
     $(".status").after(this._notes.element);
     this._el.presence.addEventListener("click", () => {
@@ -146,9 +146,9 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this.shadowRoot.append(this._log.dialog);
   }
 
-  // Eine Aktion von PyLoxone an diese Lichtsteuerung.
+  // A PyLoxone action for this light controller.
   _action(service, data, expected) {
-    // Was am Licht geändert wurde, lässt sich als Stimmung speichern.
+    // What was changed on the light can be saved as a mood.
     if (["set_circuit", "set_color", "set_master_brightness", "start_daylight"].includes(service)) this._dirty = true;
     else if (["select_mood", "add_mood", "remove_mood", "save_mood", "create_mood"].includes(service)) this._dirty = false;
     for (const [key, next] of Object.entries(expected ?? {})) {
@@ -158,7 +158,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     call?.catch((error) => {
       for (const key of Object.keys(expected ?? {})) delete this._pending[key];
       this._update();
-      // Home Assistant zeigt die Meldung unten im Fenster.
+      // Home Assistant shows the message at the bottom of the window.
       this.dispatchEvent(new CustomEvent("hass-notification", {
         detail: { message: error?.message ?? String(error) }, bubbles: true, composed: true,
       }));
@@ -186,9 +186,9 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     const el = this._el;
     el.name.textContent = name;
     el.status.textContent = state;
-    // Ohne die neuen Attribute von PyLoxone gibt es nur Kachel und Zustand.
+    // Without the new PyLoxone attributes there is only the tile and the state.
     el.notice.hidden = !available || moods !== null;
-    // Wie in Loxone gibt es den Master erst bei mehreren Lichtkreisen.
+    // As in Loxone, the master only exists with several light circuits.
     const master = attr.master_brightness;
     const masterColour = attr.master_color;
     const several = (attr.circuits?.length ?? 0) >= 2;
@@ -210,7 +210,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this._log.element.hidden = !available;
   }
 
-  // Der Schalter steht auch ohne Melder da; ohne die Aktion von PyLoxone fehlt er.
+  // The switch is there even without a detector; without the PyLoxone action it is missing.
   _renderPresence(value, available, t) {
     const button = this._el.presence;
     button.hidden = !this._hass.services?.loxone?.set_presence_detection;
@@ -221,7 +221,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     button.querySelector(".knob").textContent = known ? (on ? t.lightOn : t.off) : t.unknown;
   }
 
-  // Die Master-Farbe ist ein Farbkreis wie die anderen, nur für alle Kreise zusammen.
+  // The master colour is a colour circuit like the others, only for all circuits together.
   _renderMasterColour(master, available, t) {
     const circuit = { ...master, key: "masterColor", name: t.masterColour, type: "ColorPickerV2" };
     if (!this._masterRow) {
@@ -236,7 +236,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     slider.min = master.min ?? 0;
     slider.max = master.max ?? 100;
     slider.disabled = !available;
-    // Während des Ziehens bleibt der Regler beim Finger.
+    // While dragging, the slider stays with the finger.
     if (this.shadowRoot.activeElement !== slider && typeof master.position === "number") {
       slider.value = master.position;
       this._el.masterValue.textContent = `${Math.round(master.position)} %`;
@@ -244,7 +244,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
   }
 
   _renderMoods(moods, active, t) {
-    // Bearbeiten braucht die Aktionen von PyLoxone.
+    // Editing needs the PyLoxone actions.
     const canEdit = !!this._hass.services?.loxone?.create_mood;
     this._lastMoods = moods;
     if (!canEdit && this._moodDialog.open) this._moodDialog.close();
@@ -301,11 +301,11 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this._el.saveList.replaceChildren(...list, create);
   }
 
-  // Stimmungen bearbeiten: umbenennen, Zustand speichern, verschieben, löschen, neu anlegen.
+  // Edit moods: rename, save the state, move, delete, create.
   _renderMoodEdit(moods, active, t) {
     const signature = JSON.stringify([moods, [...active]]);
-    // Ein Textfeld, in dem gerade getippt wird, bleibt unberührt (ein Knopf, auf den man eben
-    // getippt hat, darf neu gezeichnet werden).
+    // A text field that is being typed in stays untouched (a button that was just
+    // tapped may be redrawn).
     const typing = this.shadowRoot.activeElement;
     if (signature === this._moodSignature || (typing?.tagName === "INPUT" && this._el.moodEdit.contains(typing))) return;
     this._moodSignature = signature;
@@ -324,7 +324,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     };
     const rows = moods.map((mood, index) => {
       const row = node("div", `mood-row${active.has(mood.id) ? " current" : ""}`);
-      // Nur was der Miniserver als statisch meldet ("Aus"), ist nicht änderbar.
+      // Only what the Miniserver reports as static ("Off") cannot be changed.
       const fixed = mood.static;
       if (fixed) {
         row.append(node("div", "name-static", mood.name), node("div", "hint", t.lightFixedMood));
@@ -346,7 +346,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
         tool("mdi:arrow-up", t.lightMoveUp, () => this._action("move_mood", { mood_id: mood.id, position: index - 1 })),
         tool("mdi:arrow-down", t.lightMoveDown, () => this._action("move_mood", { mood_id: mood.id, position: index + 1 })),
       );
-      // Speichern überschreibt die Stimmung und verlangt wie Löschen einen zweiten Tipp.
+      // Saving overwrites the mood and, like deleting, requires a second tap.
       const saveButton = tool("mdi:content-save-outline", t.lightSaveMood, () => {
         if (!saveButton.classList.contains("confirm")) {
           saveButton.classList.add("confirm");
@@ -359,7 +359,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       tools.append(saveButton);
       tools.children[0].disabled = index === 0;
       tools.children[1].disabled = index === moods.length - 1;
-      // Löschen verlangt einen zweiten Tipp.
+      // Deleting requires a second tap.
       const del = tool("mdi:delete-outline", t.lightDeleteMood, () => {
         if (!del.classList.contains("confirm")) {
           del.classList.add("confirm");
@@ -411,7 +411,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       });
       row.box.append(row.button);
     } else if (circuit.type === "ColorPickerV2" && circuit.key !== "masterColor") {
-      // Aus heißt Helligkeit 0 bei gleicher Farbe; Ein bringt die letzte Helligkeit zurück.
+      // Off means brightness 0 with the same colour; on restores the last brightness.
       row.button = node("button", "switch");
       row.button.addEventListener("click", () => this._toggleColour(row, circuit));
       row.box.append(row.button);
@@ -424,7 +424,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       row.slider.min = circuit.min ?? 0;
       row.slider.max = circuit.max ?? 100;
       row.slider.addEventListener("input", () => (row.value.textContent = `${row.slider.value} %`));
-      // Gesendet wird erst beim Loslassen.
+      // Only sent on release.
       row.slider.addEventListener("change", () =>
         this._action("set_circuit", { circuit: circuit.key, brightness: Number(row.slider.value) })
       );
@@ -447,7 +447,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this._action("set_color", data);
   }
 
-  // Tippen auf den Namen klappt Farbe, Weißton und Helligkeit auf.
+  // A tap on the name expands colour, white tone and brightness.
   _buildColourPanel(row, circuit) {
     const t = this._translate();
     const panel = node("div", "colour-panel");
@@ -471,7 +471,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     const whiteTab = node("button", "", t.lightWhite);
     tabs.append(colourTab, whiteTab);
     tabs.hidden = !(canColour(circuit.picker) && canWhite(circuit.picker));
-    // Farbe, Tageslicht und Farbwechsler sind getrennte Reiter wie in Loxone.
+    // Colour, daylight and colour changer are separate tabs as in Loxone.
     const colourSection = node("div", "section");
     colourSection.append(tabs, hue.wrap, saturation.wrap, kelvin.wrap, brightness.wrap);
     const sectionTabs = node("div", "section-tabs");
@@ -530,7 +530,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     row.label.parentElement.addEventListener("click", () => (panel.hidden = !panel.hidden));
   }
 
-  // Gesendet wird die Farbe, die ein Eintrag der Favoriten oder des Farbwechslers beschreibt.
+  // Sends the colour described by an entry of the favourites or the colour changer.
   _sendColour(key, value, brightness) {
     const colour = parseColour(value);
     if (!colour) return;
@@ -540,14 +540,14 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     this._action("set_color", data);
   }
 
-  // Favoritenfarben und Farbwechsler der Master-Farbe.
+  // Favourite colours and colour changer of the master colour.
   _buildMasterExtras(row, panel, circuit) {
     const t = this._translate();
     const favKey = `loxone-light-favourites:${this._config.entity}`;
     const load = () => { try { return JSON.parse(localStorage.getItem(favKey)) ?? []; } catch { return []; } };
-    const store = (list) => { try { localStorage.setItem(favKey, JSON.stringify(list)); } catch { /* privat */ } };
+    const store = (list) => { try { localStorage.setItem(favKey, JSON.stringify(list)); } catch { /* private mode */ } };
 
-    // Favoriten: Der Miniserver lässt sie nicht auslesen, sie liegen deshalb in diesem Browser.
+    // Favourites: the Miniserver does not let them be read, so they are stored in this browser.
     const favBox = node("div", "favourites");
     favBox.append(node("h4", "", t.lightFavourites));
     const favList = node("div", "fav-list");
@@ -586,7 +586,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     });
     drawFavourites();
 
-    // Farbwechsler: alle paar Sekunden die nächste Farbe.
+    // Colour changer: the next colour every few seconds.
     const seqBox = node("div", "sequence");
     const colours = node("div", "seq-colours");
     const interval = document.createElement("input");
@@ -643,7 +643,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     row.colourSection.append(favBox);
     row.addSection("sequence", t.lightColourChanger, seqBox);
     row.sequenceFill = (sequence) => {
-      // Der laufende Farbwechsler wird einmal übernommen, danach gilt die Eingabe des Nutzers.
+      // The running colour changer is taken over once, after that the user's input applies.
       if (row.sequenceLoaded || !sequence || !Array.isArray(sequence.colors)) return;
       const list = sequence.colors.filter((value) => parseColour(value));
       if (list.length < 2) return;
@@ -658,7 +658,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     };
   }
 
-  // Tageslicht: der Weißton folgt der Sonne; die Zeiten gelten für die ganze Lichtsteuerung.
+  // Daylight: the white tone follows the sun; the times apply to the whole light controller.
   _buildDaylight(row, panel, circuit) {
     const t = this._translate();
     const box = node("div", "daylight");
@@ -710,7 +710,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
       mode.value = config.mode === 1 ? "custom" : "sun";
       if (Number.isFinite(config.from)) from.value = clock(config.from);
       if (Number.isFinite(config.until)) until.value = clock(config.until);
-      // Bei Sonnenauf- und -untergang berechnet der Miniserver die Zeiten.
+      // For sunrise and sunset the Miniserver calculates the times.
       from.disabled = until.disabled = !available || mode.value === "sun";
     };
   }
@@ -751,7 +751,7 @@ export class LoxoneLichtsteuerung extends LoxoneCard {
     }
     if (row.slider) {
       row.slider.disabled = !available;
-      // Während des Ziehens bleibt der Regler beim Finger.
+      // While dragging, the slider stays with the finger.
       if (this.shadowRoot.activeElement !== row.slider && typeof circuit.position === "number") {
         row.slider.value = circuit.position;
         row.value.textContent = `${Math.round(circuit.position)} %`;

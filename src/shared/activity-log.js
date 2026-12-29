@@ -1,5 +1,5 @@
-// Das Aktivitätsprotokoll eines Bausteins wie in Loxone, für jede Karte verwendbar.
-// Braucht die Aktion loxone.get_control_history; ohne sie bleibt der Knopf ausgeblendet.
+// The activity log of a control as in Loxone, usable by every card.
+// Needs the action loxone.get_control_history; without it the button stays hidden.
 import { textSpan } from "./format.js";
 
 const node = (tag, className, text) => {
@@ -9,7 +9,7 @@ const node = (tag, className, text) => {
   return element;
 };
 
-// `element` ist der Knopf für die Karte, `dialog` das Fenster mit der Liste (beide in den Shadow-Root).
+// `element` is the button for the card, `dialog` the window with the list (both go into the shadow root).
 export class ActivityLog {
   constructor() {
     this.element = node("div", "log");
@@ -27,7 +27,7 @@ export class ActivityLog {
     this._title.append(textSpan("activityLog"));
     this._list = node("div", "log-list");
     this.dialog.append(close, this._title, this._list);
-    // Ein Klick auf den abgedunkelten Hintergrund trifft den Dialog selbst.
+    // A click on the dimmed backdrop hits the dialog itself.
     this.dialog.addEventListener("click", (event) => {
       const box = this.dialog.getBoundingClientRect();
       const outside = event.clientX < box.left || event.clientX > box.right ||
@@ -46,14 +46,14 @@ export class ActivityLog {
     this.element.toggleAttribute("data-unsupported", !hass.services?.loxone?.get_control_history);
   }
 
-  // Geschlossen; eine noch laufende Abfrage wird verworfen.
+  // Closed; a request still running is discarded.
   reset() {
     this._request += 1;
     this._list.replaceChildren();
     if (this.dialog.open) this.dialog.close();
   }
 
-  // Bei jedem Öffnen neu geholt.
+  // Fetched again on every opening.
   async _open() {
     const request = ++this._request;
     if (!this.dialog.open) this.dialog.showModal();
@@ -72,14 +72,14 @@ export class ActivityLog {
     this._list.replaceChildren(node("div", "log-message", this._texts[key]));
   }
 
-  // Neueste zuerst, nach Tagen gruppiert. Die Texte kommen in der Sprache des Miniservers.
+  // Newest first, grouped by day. The texts come in the language of the Miniserver.
   _render(entries) {
     if (!entries?.length) return this._message("activityLogEmpty");
     const language = this._hass.locale?.language;
     let day;
     const nodes = [];
     for (const entry of [...entries].reverse()) {
-      const date = new Date(entry.ts * 1000); // Unixzeit
+      const date = new Date(entry.ts * 1000); // Unix time
       const heading = date.toLocaleDateString(language, { day: "numeric", month: "long", year: "numeric" });
       if (heading !== day) nodes.push(node("div", "log-day", (day = heading)));
       const body = node("div", "log-body");

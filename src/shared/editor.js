@@ -1,8 +1,8 @@
-// Grafischer Editor: Home Assistant baut das Formular aus dem Schema.
+// Visual editor: Home Assistant builds the form from the schema.
 import { texts } from "./i18n.js";
 
 export const defineEditor = (tag, schema, labels, defaults = {}) => {
-  // Wird die Datei zweimal geladen (z. B. von Hand und über HACS), gilt die erste Kopie.
+  // If the file is loaded twice (e.g. manually and via HACS), the first copy applies.
   if (customElements.get(tag)) return;
   customElements.define(
     tag,
@@ -30,7 +30,7 @@ export const defineEditor = (tag, schema, labels, defaults = {}) => {
         }
         this._form.hass = this._hass;
         this._form.schema = schema;
-        // Ohne Vorgabe stünde ein nicht gesetzter Schalter auf "aus".
+        // Without a default, a switch that is not set would show as "off".
         this._form.data = { ...defaults, ...this._config };
       }
     }

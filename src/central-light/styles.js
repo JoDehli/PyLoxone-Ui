@@ -12,7 +12,7 @@ export const STYLE = `
   .member-text span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .member-mood { font-size: 12px; color: var(--secondary-text-color); }
   .member-name ha-icon { flex: none; color: var(--secondary-text-color); }
-  /* Ohne Licht-Entität bleibt die Zeile lesbar, nur ohne Pfeil. */
+  /* Without a light entity the row stays readable, only without the arrow. */
   .member-name:disabled { opacity: 1; }
   .member-name:disabled ha-icon { visibility: hidden; }
   .member-switch { flex: none; min-width: 84px; font-size: 13px; }
