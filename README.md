@@ -15,6 +15,7 @@ Home Assistant theme.
 | [Loxone Room Controller](#room-controller-card)<br>`custom:loxone-room-controller` | Intelligent Room Controller (`IRoomControllerV2`) | `climate` | operating and temperature mode, fixed setpoint, temperatures, history |
 | [Loxone Light Controller](#light-controller-card)<br>`custom:loxone-light-controller` | Light Controller (`LightControllerV2`) | `light` | moods, master brightness and colour, light circuits, daylight |
 | [Loxone Central Light](#central-light-card)<br>`custom:loxone-central-light` | Central lighting (`CentralLightController`) | `light` | all on and off, each light controller on or off, open it |
+| [Loxone HVAC Controller](#hvac-controller-card)<br>`custom:loxone-hvac-controller` | HVAC Controller, Heating and Cooling Controller (`ClimateControllerUS`) | `sensor` | mode, outdoor temperature limits, demand, open the rooms |
 | [Loxone Blind, Window and Gate](#blind-window-and-gate-card)<br>`custom:loxone-cover` | blind, shutter, curtain, awning (`Jalousie`), window (`Window`) and gate (`Gate`) | `cover` | move, stop, position, slats, shade, sun position automation |
 
 All cards show the **note** entered for the control in Loxone and its **activity log**. Their user
@@ -41,6 +42,7 @@ If you want to support my work on PyLoxone you can buy me a coffee:
 | Note of a control, up and down of the blind card, presence detection, central light card | 0.16.0 or newer |
 | Blocked directions and partial opening of a gate | newer than 0.16.0 |
 | Weekly schedule of the room controller card | newer than 0.16.0 |
+| HVAC controller card | newer than 0.16.0 |
 
 Where PyLoxone lacks an action, the card hides the part that needs it.
 
@@ -166,6 +168,32 @@ The tile shows how many light controllers have their light on. Tap it to open:
   be operated here.
 - **Note** of the control and the **activity log**.
 
+## HVAC controller card
+
+```yaml
+type: custom:loxone-hvac-controller
+entity: sensor.hvac_controller
+name: Heating and cooling   # optional
+```
+
+<p>
+  <img src="images/hvac-controller.png" alt="HVAC controller card: current state, outdoor temperature with its limits, heating and cooling demand, mode and activity log" width="260">
+  <img src="images/hvac-controller-limits.png" alt="Outdoor temperature zones with the limits for heating and cooling" width="260">
+</p>
+
+For the Loxone blocks **HVAC Controller** and **Heating and Cooling Controller**. Choose the main sensor of
+the controller, not one of its percentage sensors.
+
+- What the controller does at the moment, and why it does not heat or cool.
+- **Outdoor**: the outdoor temperature and the zone it is in. **Edit limits** sets the outdoor temperature
+  above which there is no heating and below which there is no cooling.
+- **Rooms**: heating and cooling demand in percent with the switch-on threshold. **See all rooms** lists the
+  rooms by demand; a tap opens the room controller.
+- **Mode**: Auto, Heating, Cooling or Off, as far as the controller supports it. A running mode timer is
+  shown, but can only be started and stopped in the Loxone app.
+
+What logic in Loxone Config controls is shown but cannot be changed here.
+
 ## Blind, window and gate card
 
 ```yaml
@@ -212,6 +240,7 @@ The sources are ES modules in `src/`:
 | `src/light-controller/` | the light controller card |
 | `src/cover/` | the blind, window and gate card |
 | `src/central-light/` | the central light card |
+| `src/hvac-controller/` | the HVAC controller card |
 | `src/translations/` | one JSON file per language |
 
 `pyloxone-ui.js` in the root is generated from them with [esbuild](https://esbuild.github.io/), so
