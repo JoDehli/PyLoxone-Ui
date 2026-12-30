@@ -1,6 +1,6 @@
 // Entries of the temperature modes with end time, fixed setpoint and "End".
 import { PRESET_NAMES, fixedSetpoint } from "./constants.js";
-import { QUICK, endOfToday, toInput, toIso, toLoxoneTime } from "./time.js";
+import { QUICK, endOfToday, toInput, toIso, toLoxoneTime } from "../shared/time.js";
 import { format, textSpan } from "../shared/format.js";
 
 export const endTimeMethods = {

@@ -197,5 +197,19 @@
   "hvacNoDemand": "No demand",
   "hvacDemandTitle": "What affects room demand",
   "hvacDemandText": "The demand depends on the size of a room and on how far its temperature is from the target.\n\nOccupied rooms have priority: the system only switches to cooling if they need more cooling than heating.",
-  "hvacTarget": "Target {}"
+  "hvacTarget": "Target {}",
+  "editorDaytimerEntity": "Schedule (sensor entity)",
+  "daytimerOn": "Active",
+  "daytimerOff": "Inactive",
+  "daytimerUntil": "{value} until {to}",
+  "daytimerSince": "{value} since {from} until {to}",
+  "daytimerFromTo": "{value} from {from} to {to}",
+  "daytimerNeedsActivation": "Activation required",
+  "daytimerOnActivation": "{value} on activation",
+  "daytimerActivate": "Activate entry",
+  "daytimerStart": "Start timer",
+  "daytimerStop": "End timer",
+  "daytimerRunning": "Timer active",
+  "daytimerValue": "Value",
+  "daytimerDefault": "Default value"
 }

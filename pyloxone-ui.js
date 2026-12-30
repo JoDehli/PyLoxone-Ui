@@ -200,7 +200,21 @@ var cs_default = {
   hvacNoDemand: "Žádný požadavek",
   hvacDemandTitle: "Co ovlivňuje požadavek místnosti",
   hvacDemandText: "Požadavek závisí na velikosti místnosti a na tom, jak daleko je její teplota od cílové hodnoty.\n\nObsazené místnosti mají přednost: systém přepne na chlazení, jen pokud potřebují více chlazení než vytápění.",
-  hvacTarget: "Cíl {}"
+  hvacTarget: "Cíl {}",
+  editorDaytimerEntity: "Časovač (entita senzoru)",
+  daytimerOn: "Aktivní",
+  daytimerOff: "Neaktivní",
+  daytimerUntil: "{value} do {to}",
+  daytimerSince: "{value} od {from} do {to}",
+  daytimerFromTo: "{value} od {from} do {to}",
+  daytimerNeedsActivation: "Vyžaduje aktivaci",
+  daytimerOnActivation: "{value} po aktivaci",
+  daytimerActivate: "Aktivovat záznam",
+  daytimerStart: "Spustit časovač",
+  daytimerStop: "Ukončit časovač",
+  daytimerRunning: "Časovač aktivní",
+  daytimerValue: "Hodnota",
+  daytimerDefault: "Výchozí hodnota"
 };
 
 // src/translations/de.json
@@ -403,7 +417,21 @@ var de_default = {
   hvacNoDemand: "Keine Anforderung",
   hvacDemandTitle: "Was beeinflusst den Raumbedarf",
   hvacDemandText: "Der Bedarf richtet sich nach der Größe eines Raums und der Abweichung seiner Temperatur vom Zielwert.\n\nBelegte Räume haben Vorrang: Nur wenn sie mehr Kühlung als Wärme benötigen, schaltet das System auf Kühlen um.",
-  hvacTarget: "Soll {}"
+  hvacTarget: "Soll {}",
+  editorDaytimerEntity: "Schaltuhr (Sensor-Entität)",
+  daytimerOn: "Aktiv",
+  daytimerOff: "Inaktiv",
+  daytimerUntil: "{value} bis {to}",
+  daytimerSince: "{value} seit {from} bis {to}",
+  daytimerFromTo: "{value} von {from} bis {to}",
+  daytimerNeedsActivation: "Aktivierung notwendig",
+  daytimerOnActivation: "{value} bei Aktivierung",
+  daytimerActivate: "Eintrag aktivieren",
+  daytimerStart: "Timer starten",
+  daytimerStop: "Timer beenden",
+  daytimerRunning: "Timer aktiv",
+  daytimerValue: "Wert",
+  daytimerDefault: "Standardwert"
 };
 
 // src/translations/en.json
@@ -606,7 +634,21 @@ var en_default = {
   hvacNoDemand: "No demand",
   hvacDemandTitle: "What affects room demand",
   hvacDemandText: "The demand depends on the size of a room and on how far its temperature is from the target.\n\nOccupied rooms have priority: the system only switches to cooling if they need more cooling than heating.",
-  hvacTarget: "Target {}"
+  hvacTarget: "Target {}",
+  editorDaytimerEntity: "Schedule (sensor entity)",
+  daytimerOn: "Active",
+  daytimerOff: "Inactive",
+  daytimerUntil: "{value} until {to}",
+  daytimerSince: "{value} since {from} until {to}",
+  daytimerFromTo: "{value} from {from} to {to}",
+  daytimerNeedsActivation: "Activation required",
+  daytimerOnActivation: "{value} on activation",
+  daytimerActivate: "Activate entry",
+  daytimerStart: "Start timer",
+  daytimerStop: "End timer",
+  daytimerRunning: "Timer active",
+  daytimerValue: "Value",
+  daytimerDefault: "Default value"
 };
 
 // src/translations/index.js
@@ -1026,7 +1068,7 @@ var fixedSetpoint = (temperature, operating) => {
 var ACTIONS = { heating: "heats", cooling: "cools", preheating: "preheats" };
 var statusKey = (attr) => attr.preset_mode === "paused_door_window" ? "paused" : ACTIONS[attr.hvac_action];
 
-// src/room-controller/time.js
+// src/shared/time.js
 var LOXONE_EPOCH = Date.UTC(2009, 0, 1);
 var toInput = (date) => {
   const pad = (number) => String(number).padStart(2, "0");
@@ -1255,90 +1297,6 @@ var endTimeMethods = {
   }
 };
 
-// src/room-controller/schedule-data.js
-var DAY = 1440;
-var WEEKDAYS = [3, 4, 5, 6, 7, 8, 9];
-var KINDS = { comfort: "comfort", eco: "eco", building_protection: "protection", fixed: "fixed" };
-var isSchedule = (value) => Array.isArray(value?.entries) && Array.isArray(value.modes);
-var formatMinutes = (minutes, language) => {
-  const { hour12 } = new Intl.DateTimeFormat(language, { hour: "numeric" }).resolvedOptions();
-  if (minutes >= DAY && !hour12) return "24:00";
-  return new Date(Date.UTC(2024, 0, 1, 0, minutes)).toLocaleTimeString(language, {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC"
-  });
-};
-var formatRange = ({ from, to }, language, t) => from === 0 && to === DAY ? t.scheduleAllDay : `${formatMinutes(from, language)} – ${formatMinutes(to, language)}`;
-var nowIn = (timeZone, date = /* @__PURE__ */ new Date()) => {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date).map(({ type, value }) => [type, value])
-  );
-  const day = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(parts.weekday);
-  return { mode: WEEKDAYS[day], minute: Number(parts.hour) * 60 + Number(parts.minute) };
-};
-var describe = (segment, language, t) => {
-  const parts = [t[KINDS[segment.temperature_mode] ?? "unknown"]];
-  if (segment.temperature_mode === "fixed") {
-    if (isNumber(segment.temperature)) parts[0] += ` ${format(segment.temperature, language)}°`;
-    const kinds = [segment.heating && t.heating, segment.cooling && t.cooling].filter(Boolean);
-    if (kinds.length) parts.push(kinds.join(" / "));
-  }
-  if (segment.need_activate) parts.push(t.schedulePresence);
-  return parts.join(" · ");
-};
-var entriesOf = (schedule, mode) => schedule.entries.filter((entry) => entry.mode === mode).sort((a, b) => a.from - b.from);
-var segmentsOf = (schedule, mode) => {
-  const segments = [];
-  let end = 0;
-  const gap = (to) => to > end && segments.push({ ...schedule.default, from: end, to, isDefault: true });
-  for (const entry of entriesOf(schedule, mode)) {
-    gap(entry.from);
-    segments.push(entry);
-    end = Math.max(end, entry.to);
-  }
-  gap(DAY);
-  return segments;
-};
-var sameValue = (a, b) => a.temperature_mode === b.temperature_mode && !a.need_activate === !b.need_activate && (a.temperature_mode !== "fixed" || a.temperature === b.temperature && !a.heating === !b.heating && !a.cooling === !b.cooling);
-var sameEntry = (a, b) => a.from === b.from && a.to === b.to && sameValue(a, b);
-var modesWith = (schedule, entry) => [...new Set(schedule.entries.filter((other) => sameEntry(other, entry)).map(({ mode }) => mode))];
-var insertEntry = (entries, entry) => {
-  const result = [];
-  const cuts = [];
-  const merged = { ...entry };
-  for (const other of entries) {
-    if (other.to < entry.from || other.from > entry.to) result.push(other);
-    else if (sameValue(other, entry)) {
-      merged.from = Math.min(merged.from, other.from);
-      merged.to = Math.max(merged.to, other.to);
-    } else {
-      const parts = [
-        { ...other, to: Math.min(other.to, entry.from) },
-        { ...other, from: Math.max(other.from, entry.to) }
-      ].filter(({ from, to }) => to > from);
-      if (other.to > entry.from && other.from < entry.to) cuts.push({ entry: other, parts });
-      result.push(...parts);
-    }
-  }
-  return { entries: [...result, merged].sort((a, b) => a.from - b.from), cuts };
-};
-var changeEntry = (schedule, original, entry, modes) => {
-  const affected = /* @__PURE__ */ new Set([...original ? modesWith(schedule, original) : [], ...entry ? modes : []]);
-  return [...affected].map((mode) => {
-    const others = entriesOf(schedule, mode).filter((other) => !original || !sameEntry(other, original));
-    const changed = entry && modes.includes(mode) ? insertEntry(others, entry) : { entries: others, cuts: [] };
-    return { mode, ...changed };
-  });
-};
-var toAction = ({ from, to, temperature_mode, temperature, heating, cooling, need_activate }) => ({
-  from,
-  to,
-  temperature_mode,
-  ...temperature_mode === "fixed" ? { temperature, heating: Boolean(heating), cooling: Boolean(cooling) } : {},
-  need_activate: Boolean(need_activate)
-});
-
 // src/shared/node.js
 var node = (tag, className, text) => {
   const element = document.createElement(tag);
@@ -1347,7 +1305,8 @@ var node = (tag, className, text) => {
   return element;
 };
 
-// src/room-controller/schedule-editor.js
+// src/room-controller/schedule-plan.js
+var KINDS = { comfort: "comfort", eco: "eco", building_protection: "protection", fixed: "fixed" };
 var FIXED = { temperature_mode: "fixed" };
 var CHOICES = [
   { label: "eco", kind: "eco", value: { temperature_mode: "eco" } },
@@ -1357,413 +1316,162 @@ var CHOICES = [
   { label: "scheduleFixedCooling", kind: "fixed", value: { ...FIXED, heating: false, cooling: true } },
   { label: "scheduleFixedHeating", kind: "fixed", value: { ...FIXED, heating: true, cooling: false } }
 ];
-var toInput2 = (minutes) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-var fromInput = (value) => {
-  const [hours, minutes] = value.split(":").map(Number);
-  return value ? hours * 60 + minutes : NaN;
+var describe = (segment, { language, t }) => {
+  const parts = [t[KINDS[segment.temperature_mode] ?? "unknown"]];
+  if (segment.temperature_mode === "fixed") {
+    if (isNumber(segment.temperature)) parts[0] += ` ${format(segment.temperature, language)}°`;
+    const kinds = [segment.heating && t.heating, segment.cooling && t.cooling].filter(Boolean);
+    if (kinds.length) parts.push(kinds.join(" / "));
+  }
+  if (segment.need_activate) parts.push(t.schedulePresence);
+  return parts.join(" · ");
 };
-var EntryEditor = class {
-  // onDone is called when the form is finished.
-  constructor(onDone) {
-    this.element = node("div", "schedule-editor");
-    this._onDone = onDone;
-  }
-  // context: { hass, entity, schedule, t, limits, modes: [{ id, short, long }] }
-  open(context, entry, mode, isNew) {
-    this._context = context;
-    this._original = isNew ? null : entry;
-    this._modes = new Set(isNew ? [mode] : modesWith(context.schedule, entry));
-    this._originalModes = [...this._modes];
-    this._draft = { ...entry };
-    if (!isNumber(this._draft.temperature)) this._draft.temperature = 22;
-    this._allDay = entry.from === 0 && entry.to === DAY;
-    if (this._allDay) Object.assign(this._draft, { from: 360, to: 1320 });
-    this._saving = false;
-    this._error = "";
-    this._session = {};
-    this._build();
-    this._refresh();
-  }
-  update(context) {
-    this._context = context;
-    this._refresh();
-  }
-  _build() {
-    const { t, modes } = this._context;
-    const change = (action) => () => {
-      action();
-      this._error = "";
-      this._refresh();
-    };
-    const button = (className, text, action) => {
-      const element = node("button", className, text);
-      element.addEventListener("click", action);
-      return element;
-    };
-    const row = (label, input) => {
-      const element = node("label", "row");
-      element.append(node("span", "", label), input);
-      return element;
-    };
-    const checkbox = (checked, action) => {
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.checked = checked;
-      input.addEventListener("change", change(() => action(input.checked)));
-      return input;
-    };
-    const time = (key) => {
-      const input = document.createElement("input");
-      input.type = "time";
-      input.required = true;
-      input.value = toInput2(this._draft[key]);
-      input.addEventListener("input", change(() => {
-        const minutes = fromInput(input.value);
-        this._draft[key] = key === "to" && minutes === 0 ? DAY : minutes;
-      }));
-      return input;
-    };
-    const step = (delta) => change(() => {
-      const { min, max } = this._context.limits;
-      this._draft.temperature = Math.min(max, Math.max(min, this._draft.temperature + delta));
-    });
-    this._kinds = CHOICES.map(({ label, kind, value }) => {
-      const element = button("choice", "", change(() => Object.assign(this._draft, value)));
-      element.append(node("span", `colour kind-${kind}`), node("span", "", t[label]));
-      return { element, value };
-    });
-    const kinds = node("div", "choices");
-    kinds.append(...this._kinds.map(({ element }) => element));
-    this._setpoint = node("div", "setpoint");
-    const colder = button("minus", "−", step(-0.5));
-    const warmer = button("plus", "+", step(0.5));
-    colder.setAttribute("aria-label", t.colder);
-    warmer.setAttribute("aria-label", t.warmer);
-    this._target = node("div", "target");
-    this._setpoint.append(colder, this._target, warmer);
-    this._days = modes.map(({ id, short, long }) => {
-      const element = button(id >= 3 && id <= 9 ? "chip" : "chip special", short, change(() => {
-        if (!this._modes.delete(id)) this._modes.add(id);
-      }));
-      element.setAttribute("aria-label", long);
-      return { element, id };
-    });
-    const days = node("div", "chips");
-    days.append(...this._days.map(({ element }) => element));
-    this._times = [row(t.scheduleBegin, time("from")), row(t.end, time("to"))];
-    this._notice = node("div", "schedule-notice");
-    this._notice.setAttribute("role", "status");
-    this._remove = button("delete", t.scheduleDelete, () => this._send(null));
-    this._remove.hidden = !this._original;
-    this._save = button("save", t.scheduleSave, () => this._send(this._entry()));
-    const actions = node("div", "schedule-actions");
-    actions.append(this._remove, this._save);
-    this._fields = node("fieldset", "");
-    this._fields.append(
-      kinds,
-      this._setpoint,
-      node("div", "schedule-hint", t.scheduleDays),
-      days,
-      row(t.scheduleAllDay, checkbox(this._allDay, (checked) => this._allDay = checked)),
-      ...this._times,
-      row(t.scheduleActivate, checkbox(Boolean(this._draft.need_activate), (checked) => this._draft.need_activate = checked))
-    );
-    this.element.replaceChildren(this._fields, this._notice, actions);
-  }
-  _entry() {
-    return { ...this._draft, ...this._allDay ? { from: 0, to: DAY } : {} };
-  }
-  _refresh() {
-    const { t, hass, schedule } = this._context;
-    const language = hass.locale?.language;
-    const draft = this._draft;
-    for (const { element, value } of this._kinds) {
-      const chosen = Object.entries(value).every(([key, expected]) => draft[key] === expected);
-      element.setAttribute("aria-pressed", String(chosen));
-    }
-    const known = CHOICES.some(({ value }) => value.temperature_mode === draft.temperature_mode);
-    this._setpoint.hidden = draft.temperature_mode !== "fixed";
-    this._target.textContent = `${format(draft.temperature, language)}°`;
-    for (const { element, id } of this._days) element.setAttribute("aria-pressed", String(this._modes.has(id)));
-    for (const row of this._times) row.hidden = this._allDay;
-    const entry = this._entry();
-    const current = this._original ? modesWith(schedule, this._original) : [];
-    const gone = this._originalModes.some((mode) => this._original && !current.includes(mode));
-    let problem = "";
-    if (gone) problem = t.scheduleChanged;
-    else if (!this._modes.size) problem = t.scheduleNoDay;
-    else if (!(entry.to > entry.from)) problem = t.scheduleOrder;
-    if (!this._saving) {
-      this._notice.classList.toggle("error", Boolean(this._error || problem));
-      const cuts = problem ? [] : this._cuts(entry, language);
-      const lines = this._error ? [this._error] : problem ? [problem] : cuts.length ? [t.scheduleOverlap, ...cuts] : [];
-      this._notice.replaceChildren(...lines.map((line) => node("div", "", line)));
-      this._notice.hidden = !lines.length;
-    }
-    this._fields.disabled = this._saving;
-    this._save.textContent = this._saving ? t.scheduleSaving : t.scheduleSave;
-    this._save.disabled = this._saving || Boolean(problem) || !known;
-    this._remove.disabled = this._saving || gone;
-  }
-  // "Mo, Di: Comfort 06:00 – 22:00 → 06:00 – 19:00", the same change of several days in one line.
-  _cuts(entry, language) {
-    const { t, schedule, modes } = this._context;
-    const days = /* @__PURE__ */ new Map();
-    for (const { mode, cuts } of changeEntry(schedule, this._original, entry, [...this._modes])) {
-      for (const { entry: other, parts } of cuts) {
-        const rest = parts.length ? parts.map((part) => formatRange(part, language, t)).join(", ") : t.scheduleRemoved;
-        const text = `${describe(other, language, t)} ${formatRange(other, language, t)} → ${rest}`;
-        days.set(text, [...days.get(text) ?? [], mode]);
+var fields = (draft, change, context) => {
+  const { t } = context;
+  let limits;
+  const button = (className, text, action) => {
+    const element = node("button", className, text);
+    element.addEventListener("click", change(action));
+    return element;
+  };
+  const step = (delta) => () => {
+    draft.temperature = Math.min(limits.max, Math.max(limits.min, draft.temperature + delta));
+  };
+  if (!isNumber(draft.temperature)) draft.temperature = 22;
+  const choices = CHOICES.map(({ label, kind, value }) => {
+    const element = button("choice", "", () => Object.assign(draft, value));
+    element.append(node("span", `colour kind-${kind}`), node("span", "", t[label]));
+    return { element, value };
+  });
+  const kinds = node("div", "choices");
+  kinds.append(...choices.map(({ element }) => element));
+  const setpoint = node("div", "setpoint");
+  const colder = button("minus", "−", step(-0.5));
+  const warmer = button("plus", "+", step(0.5));
+  colder.setAttribute("aria-label", t.colder);
+  warmer.setAttribute("aria-label", t.warmer);
+  const target = node("div", "target");
+  setpoint.append(colder, target, warmer);
+  return {
+    elements: [kinds, setpoint],
+    refresh: ({ attributes, language }) => {
+      limits = { min: attributes.min_temp ?? 5, max: attributes.max_temp ?? 40 };
+      for (const { element, value } of choices) {
+        const chosen = Object.entries(value).every(([key, expected]) => draft[key] === expected);
+        element.setAttribute("aria-pressed", String(chosen));
       }
-    }
-    return [...days].map(([text, ids]) => `${modes.filter(({ id }) => ids.includes(id)).map(({ short }) => short).join(", ")}: ${text}`);
-  }
-  // Sends all changed days in one action; entry is null to delete.
-  async _send(entry) {
-    const { hass, entity, schedule } = this._context;
-    const session = this._session;
-    const days = changeEntry(schedule, this._original, entry, [...this._modes]).map(({ mode, entries }) => ({ mode, entries: entries.map(toAction) }));
-    this._saving = true;
-    this._error = "";
-    this._refresh();
-    try {
-      await hass.callService("loxone", "set_schedule", { days }, { entity_id: entity });
-      if (session === this._session) this._onDone();
-    } catch (error) {
-      if (session !== this._session) return;
-      this._saving = false;
-      this._error = `${this._context.t.scheduleNotSaved}: ${error?.message ?? error}`;
-      this._refresh();
-    }
-  }
-  // The form is no longer shown; a late answer must not touch the next one.
-  close() {
-    this._session = null;
-  }
+      setpoint.hidden = draft.temperature_mode !== "fixed";
+      target.textContent = `${format(draft.temperature, language)}°`;
+    },
+    // A temperature mode this card does not know can be replaced, but not sent.
+    valid: () => CHOICES.some(({ value }) => value.temperature_mode === draft.temperature_mode)
+  };
+};
+var SCHEDULE_PLAN = {
+  action: "set_schedule",
+  activate: "scheduleActivate",
+  sameValue: (a, b) => a.temperature_mode === b.temperature_mode && (a.temperature_mode !== "fixed" || a.temperature === b.temperature && !a.heating === !b.heating && !a.cooling === !b.cooling),
+  describe,
+  kind: (entry) => `${KINDS[entry.temperature_mode] ?? "unknown"}${entry.need_activate ? " presence" : ""}`,
+  label: () => "",
+  // Only the kinds that occur; eco and comfort always.
+  legend: (schedule, { t }) => {
+    const all = [schedule.default, ...schedule.entries];
+    const present = /* @__PURE__ */ new Set(["comfort", "eco", ...all.map((entry) => entry?.temperature_mode)]);
+    return Object.keys(KINDS).filter((name) => present.has(name)).map((name) => ({ entry: { temperature_mode: name }, label: t[KINDS[name]] }));
+  },
+  suggest: (schedule) => ({ temperature_mode: schedule.default?.temperature_mode === "comfort" ? "eco" : "comfort" }),
+  // A temperature only with "fixed", need_activate always.
+  toAction: ({ from, to, temperature_mode, temperature, heating, cooling, need_activate }) => ({
+    from,
+    to,
+    temperature_mode,
+    ...temperature_mode === "fixed" ? { temperature, heating: Boolean(heating), cooling: Boolean(cooling) } : {},
+    need_activate: Boolean(need_activate)
+  }),
+  fields
 };
 
-// src/room-controller/schedule.js
-var weekdayName = (mode, language, weekday) => new Date(Date.UTC(2024, 0, mode - 2)).toLocaleDateString(language, { weekday, timeZone: "UTC" });
-var ScheduleView = class {
-  constructor() {
-    this.element = node("button", "schedule-toggle");
-    this.element.append(textSpan("scheduleTitle"));
-    this.element.setAttribute("aria-haspopup", "dialog");
-    this.element.addEventListener("click", () => this.open());
-    this.dialog = node("dialog", "schedule-dialog");
-    const close = node("button", "close", "✕");
-    close.dataset.aria = "close";
-    close.addEventListener("click", () => this.dialog.close());
-    this._back = node("button", "close back", "‹");
-    this._back.dataset.aria = "back";
-    this._back.addEventListener("click", () => this._editing ? this._finish() : this._show(null));
-    this._name = node("div", "name");
-    this._content = node("div", "schedule");
-    this.dialog.append(close, this._back, this._name, this._content);
-    this.dialog.addEventListener("click", (event) => {
-      const box = this.dialog.getBoundingClientRect();
-      const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-      if (event.target === this.dialog && outside && !this._editing) this.dialog.close();
-    });
-    this.dialog.addEventListener("cancel", (event) => {
-      if (!this._editing) return;
-      event.preventDefault();
-      this._finish();
-    });
-    this.dialog.addEventListener("close", () => {
-      clearInterval(this._timer);
-      this._editing = false;
-      this._editor.close();
-    });
-    this._editor = new EntryEditor(() => this._finish());
-    this._editing = false;
-    this._mode = null;
+// src/shared/schedule-styles.js
+var SCHEDULE_STYLE = `
+  .schedule-toggle { width: 100%; margin-top: 8px; padding: 10px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 6px; }
+  .row input[type="datetime-local"], .row input[type="time"] {
+    font: inherit; color: inherit; background: var(--lox-tile); color-scheme: light dark;
+    border: 0; border-radius: 8px; padding: 8px;
   }
-  update(hass, entity, attributes, t) {
-    const { schedule, min_temp: min, max_temp: max } = attributes ?? {};
-    this._hass = hass;
-    this._entity = entity;
-    this._limits = { min: min ?? 5, max: max ?? 40 };
-    this._texts = t;
-    this._schedule = isSchedule(schedule) ? schedule : null;
-    if (!this._schedule) this.reset();
-    else if (this.dialog.open) this._render();
+  .row input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--primary-color, #03a9f4); }
+  .invalid input[type="datetime-local"] { outline: 2px solid var(--error-color, #db4437); }
+  .setpoint { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 8px; }
+  .setpoint button { height: 64px; font-size: 30px; }
+  .target { font-size: 32px; min-width: 80px; text-align: center; }
+  .end-time { display: grid; gap: 6px; }
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .schedule-dialog .back { right: auto; left: 12px; }
+  .schedule-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 8px; text-align: left; background: none; }
+  .schedule-row.active { background: color-mix(in srgb, var(--primary-color, #03a9f4) 15%, transparent); }
+  .axis-row { padding: 0 8px; }
+  .schedule-name {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: none; width: 68px;
+    overflow: hidden; overflow-wrap: anywhere; font-size: 13px; line-height: 1.25;
   }
-  reset() {
-    if (this.dialog.open) this.dialog.close();
+  .chevron { flex: none; width: 10px; font-size: 18px; line-height: 1; color: var(--secondary-text-color); }
+  .schedule-track { position: relative; display: block; flex: 1; }
+  .schedule-bar { position: relative; display: block; height: 20px; border-radius: 5px; overflow: hidden; }
+  .schedule > .schedule-track .schedule-bar { height: 28px; }
+  .schedule-bar .colour { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: solid var(--primary-background-color, #fff); border-width: 0 1px 0 0; }
+  .schedule-bar .colour:last-child { border-width: 0; }
+  .now-line { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color, #141414); }
+  .schedule-axis { display: flex; flex: 1; justify-content: space-between; margin: 2px 0; font-size: 11px; color: var(--secondary-text-color); }
+  .colour.kind-comfort { background: var(--success-color, #43a047); }
+  .colour.kind-eco { background: color-mix(in srgb, var(--secondary-text-color, #727272) 45%, transparent); }
+  .colour.kind-protection { background: #7e57c2; }
+  .colour.kind-fixed { background: var(--warning-color, #fb8c00); }
+  .colour.kind-unknown { background: var(--divider-color, #ccc); }
+  .colour.kind-on { background: var(--success-color, #43a047); }
+  .colour.kind-locked { background: var(--warning-color, #fb8c00); }
+  .colour.kind-off { background: var(--lox-tile); }
+  .schedule-bar .colour { overflow: hidden; font-size: 11px; line-height: 20px; text-align: center; white-space: nowrap; color: #fff; }
+  .schedule-bar .kind-off { color: var(--secondary-text-color); }
+  .schedule > .schedule-track .schedule-bar .colour { line-height: 28px; }
+  /* Only applies once presence is detected. */
+  .colour.presence { background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgba(255, 255, 255, .45) 4px 7px); }
+  .schedule-hint { margin: 12px 8px 4px; font-size: 12px; color: var(--secondary-text-color); }
+  .schedule-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 12px; font-size: 12px; color: var(--secondary-text-color); }
+  .schedule-legend:empty { display: none; }
+  .schedule-legend .colour { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; }
+  .schedule-entry { display: flex; align-items: center; gap: 12px; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }
+  .schedule-entry.default { padding: 4px 12px; background: none; }
+  .schedule-entry .colour { flex: none; align-self: stretch; width: 6px; border-radius: 3px; }
+  .schedule-text { display: grid; min-width: 0; line-height: 1.45; }
+  .schedule-kind { font-size: 14px; }
+  .schedule-time, .default .schedule-kind { color: var(--secondary-text-color); }
+  .schedule-time { font-size: 12.5px; }
+  button.schedule-entry { width: 100%; text-align: left; }
+  .schedule-entry .chevron { margin-left: auto; }
+  .schedule-add { width: 100%; margin-top: 10px; padding: 12px; }
+  .schedule-editor fieldset { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .choice { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 10px 4px; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+  .choice .colour { width: 12px; height: 12px; border-radius: 50%; }
+  .chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .chip { min-width: 0; padding: 10px 2px; font-size: 13px; }
+  .chip.special { grid-column: 1 / -1; }
+  .choice[aria-pressed="true"], .chip[aria-pressed="true"] {
+    outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px;
+    background: color-mix(in srgb, var(--primary-color, #03a9f4) 18%, transparent);
   }
-  open() {
-    if (!this._schedule || this.dialog.open) return;
-    this._mode = null;
-    this._key = void 0;
-    this.dialog.showModal();
-    this._render();
-    clearInterval(this._timer);
-    this._timer = setInterval(() => this._render(), 3e4);
-  }
-  // `mode`: the operating mode to show in detail, or null for the week.
-  _show(mode) {
-    const previous = this._mode;
-    this._mode = mode;
-    this._render();
-    this.dialog.scrollTop = 0;
-    if (mode !== null) this._back.focus();
-    else this._content.querySelector(`[data-mode="${previous}"]`)?.focus();
-  }
-  // Drawn again only if something changed, so that the focus and the scroll position stay.
-  _render() {
-    const schedule = this._schedule;
-    const language = this._hass.locale?.language;
-    const now = nowIn(this._hass.config?.time_zone);
-    const active = schedule.active_mode ?? now.mode;
-    if (this._editing) {
-      this._editor.update(this._context());
-      return;
-    }
-    const special = this._special();
-    if (this._mode !== null && ![...WEEKDAYS, ...special].includes(this._mode)) this._mode = null;
-    const key = JSON.stringify([schedule, language, this._mode, active, this._texts.scheduleTitle, this._editable()]);
-    if (key !== this._key) {
-      this._key = key;
-      this._back.hidden = this._mode === null;
-      this._name.textContent = this._mode === null ? this._texts.scheduleTitle : this._nameOf(this._mode, "long");
-      this._content.replaceChildren(
-        ...this._mode === null ? this._week(special, active) : this._day(this._mode, active, language)
-      );
-    }
-    for (const line of this._content.querySelectorAll(".now-line")) line.style.left = `${now.minute / DAY * 100}%`;
-  }
-  // Operating modes in use beside the weekdays, by priority.
-  _special() {
-    const { modes, entries } = this._schedule;
-    const used = [...modes.map(({ id }) => id), ...entries.map(({ mode }) => mode)];
-    return [...new Set(used)].filter((mode) => !WEEKDAYS.includes(mode));
-  }
-  _nameOf(mode, style) {
-    if (WEEKDAYS.includes(mode)) return weekdayName(mode, this._hass.locale?.language, style);
-    const known = [...this._schedule.modes, ...this._schedule.other_modes ?? []].find(({ id }) => id === mode);
-    return known?.name ?? `${this._texts.operatingMode} ${mode}`;
-  }
-  _editable() {
-    return Boolean(this._hass.services?.loxone?.set_schedule);
-  }
-  _context() {
-    const modes = [...WEEKDAYS, ...this._special()].map((id) => ({ id, short: this._nameOf(id, "short"), long: this._nameOf(id, "long") }));
-    return { hass: this._hass, entity: this._entity, schedule: this._schedule, t: this._texts, limits: this._limits, modes };
-  }
-  _edit(entry, isNew) {
-    this._editing = true;
-    this._from = entry.from;
-    this._editor.open(this._context(), entry, this._mode, isNew);
-    this._back.hidden = false;
-    this._name.textContent = this._texts[isNew ? "scheduleNew" : "scheduleEdit"];
-    this._content.replaceChildren(this._editor.element);
-    this.dialog.scrollTop = 0;
-    this._back.focus();
-  }
-  // From the form back to the day.
-  _finish() {
-    this._editing = false;
-    this._editor.close();
-    this._key = void 0;
-    this._render();
-    (this._content.querySelector(`[data-from="${this._from}"]`) ?? this._back).focus();
-  }
-  // Suggestion for a new entry: an hour from now on, rounded to 5 minutes.
-  _add() {
-    const { minute } = nowIn(this._hass.config?.time_zone);
-    const from = Math.min(DAY - 60, Math.ceil(minute / 5) * 5);
-    this._edit(this._suggest({ from, to: from + 60 }), true);
-  }
-  _suggest({ from, to }) {
-    const comfort = this._schedule.default?.temperature_mode === "comfort";
-    return { from, to, temperature_mode: comfort ? "eco" : "comfort" };
-  }
-  _week(special, active) {
-    const row = (mode) => {
-      const button = node("button", "schedule-row");
-      button.dataset.mode = mode;
-      button.classList.toggle("active", mode === active);
-      if (mode === active) button.setAttribute("aria-current", "true");
-      const name = node("span", "schedule-name", this._nameOf(mode, "short"));
-      name.title = this._nameOf(mode, "long");
-      button.append(name, this._bar(mode, active), node("span", "chevron", "›"));
-      button.setAttribute("aria-label", this._nameOf(mode, "long"));
-      button.addEventListener("click", () => this._show(mode));
-      return button;
-    };
-    const axis = node("div", "schedule-row axis-row");
-    axis.append(node("span", "schedule-name"), this._axis(), node("span", "chevron"));
-    const nodes = [axis, ...WEEKDAYS.map(row)];
-    if (special.length) nodes.push(node("div", "schedule-hint", this._texts.scheduleSpecial), ...special.map(row));
-    nodes.push(this._legend());
-    return nodes;
-  }
-  _day(mode, active, language) {
-    const nodes = [this._bar(mode, active), this._axis()];
-    const editable = this._editable();
-    for (const segment of segmentsOf(this._schedule, mode)) {
-      const row = node(editable ? "button" : "div", "schedule-entry");
-      row.classList.toggle("default", Boolean(segment.isDefault));
-      const text = node("span", "schedule-text");
-      text.append(
-        node("span", "schedule-kind", describe(segment, language, this._texts)),
-        node("span", "schedule-time", formatRange(segment, language, this._texts))
-      );
-      row.append(this._colour("span", segment), text);
-      if (editable) {
-        row.dataset.from = segment.from;
-        row.append(node("span", "chevron", "›"));
-        row.addEventListener("click", () => segment.isDefault ? this._edit(this._suggest(segment), true) : this._edit(segment, false));
-      }
-      nodes.push(row);
-    }
-    if (editable) {
-      const add = node("button", "schedule-add", `+ ${this._texts.scheduleNew}`);
-      add.addEventListener("click", () => this._add());
-      nodes.push(add);
-    }
-    return nodes;
-  }
-  _colour(tag, segment) {
-    const element = node(tag, `colour kind-${KINDS[segment.temperature_mode] ?? "unknown"}`);
-    element.classList.toggle("presence", Boolean(segment.need_activate));
-    return element;
-  }
-  _bar(mode, active) {
-    const track = node("span", "schedule-track");
-    const bar = node("span", "schedule-bar");
-    for (const segment of segmentsOf(this._schedule, mode)) {
-      const part = this._colour("span", segment);
-      part.style.left = `${segment.from / DAY * 100}%`;
-      part.style.width = `${(segment.to - segment.from) / DAY * 100}%`;
-      bar.append(part);
-    }
-    track.append(bar);
-    if (mode === active) track.append(node("span", "now-line"));
-    return track;
-  }
-  _axis() {
-    const axis = node("span", "schedule-axis");
-    axis.append(...[0, 6, 12, 18, 24].map((hour) => node("span", "", hour)));
-    return axis;
-  }
-  // Only the kinds that occur; eco and comfort always.
-  _legend() {
-    const legend = node("div", "schedule-legend");
-    const all = [this._schedule.default, ...this._schedule.entries];
-    const present = /* @__PURE__ */ new Set(["comfort", "eco", ...all.map((entry) => entry?.temperature_mode)]);
-    for (const kind of Object.keys(KINDS).filter((name) => present.has(name))) {
-      const item = node("span", "");
-      item.append(this._colour("span", { temperature_mode: kind }), this._texts[KINDS[kind]]);
-      legend.append(item);
-    }
-    return legend;
-  }
-};
+  .choice:focus-visible, .chip:focus-visible { outline: 2px solid var(--primary-text-color, #141414); outline-offset: 2px; }
+  .schedule-notice { display: grid; gap: 4px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; background: color-mix(in srgb, var(--warning-color, #fb8c00) 18%, transparent); }
+  .schedule-notice.error { background: color-mix(in srgb, var(--error-color, #db4437) 18%, transparent); }
+  .schedule-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .schedule-actions button { flex: 1; padding: 12px; font-weight: 500; }
+  .schedule-actions .delete { color: var(--error-color, #db4437); background: color-mix(in srgb, var(--error-color, #db4437) 15%, transparent); }
+  .schedule-actions .save { color: var(--text-primary-color, #fff); background: var(--primary-color, #03a9f4); }
+`;
 
 // src/room-controller/styles.js
-var STYLE = `
+var STYLE = `${SCHEDULE_STYLE}
   .status { text-align: center; font-size: 13px; margin-top: 4px; }
   .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
   .control-notes { margin: 2px 0 0; padding: 0; background: none; text-align: center; font-size: 13px; color: var(--secondary-text-color); }
@@ -1791,76 +1499,10 @@ var STYLE = `
   .panel { display: grid; gap: 6px; }
   .panel .setpoint { margin-top: 0; }
   .menu .panel button { justify-content: center; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 6px; }
-  .row input[type="datetime-local"], .row input[type="time"] {
-    font: inherit; color: inherit; background: var(--lox-tile); color-scheme: light dark;
-    border: 0; border-radius: 8px; padding: 8px;
-  }
-  .row input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--primary-color, #03a9f4); }
-  .invalid input[type="datetime-local"] { outline: 2px solid var(--error-color, #db4437); }
-  .setpoint { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 8px; }
-  .setpoint button { height: 64px; font-size: 30px; }
-  .target { font-size: 32px; min-width: 80px; text-align: center; }
-  .end-time { display: grid; gap: 6px; }
-  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .menu .quick button { padding: 8px; font-size: 13px; }
   .sensors { text-align: center; font-size: 13px; margin-top: 4px; color: var(--secondary-text-color); }
-  .comfort-toggle, .schedule-toggle { width: 100%; margin-top: 8px; padding: 10px; }
-  .schedule-dialog .back { right: auto; left: 12px; }
-  .schedule-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 8px; text-align: left; background: none; }
-  .schedule-row.active { background: color-mix(in srgb, var(--primary-color, #03a9f4) 15%, transparent); }
-  .axis-row { padding: 0 8px; }
-  .schedule-name {
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: none; width: 68px;
-    overflow: hidden; overflow-wrap: anywhere; font-size: 13px; line-height: 1.25;
-  }
-  .chevron { flex: none; width: 10px; font-size: 18px; line-height: 1; color: var(--secondary-text-color); }
-  .schedule-track { position: relative; display: block; flex: 1; }
-  .schedule-bar { position: relative; display: block; height: 20px; border-radius: 5px; overflow: hidden; }
-  .schedule > .schedule-track .schedule-bar { height: 28px; }
-  .schedule-bar .colour { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: solid var(--primary-background-color, #fff); border-width: 0 1px 0 0; }
-  .schedule-bar .colour:last-child { border-width: 0; }
-  .now-line { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color, #141414); }
-  .schedule-axis { display: flex; flex: 1; justify-content: space-between; margin: 2px 0; font-size: 11px; color: var(--secondary-text-color); }
-  .colour.kind-comfort { background: var(--success-color, #43a047); }
-  .colour.kind-eco { background: color-mix(in srgb, var(--secondary-text-color, #727272) 45%, transparent); }
-  .colour.kind-protection { background: #7e57c2; }
-  .colour.kind-fixed { background: var(--warning-color, #fb8c00); }
-  .colour.kind-unknown { background: var(--divider-color, #ccc); }
-  /* Only applies once presence is detected. */
-  .colour.presence { background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgba(255, 255, 255, .45) 4px 7px); }
-  .schedule-hint { margin: 12px 8px 4px; font-size: 12px; color: var(--secondary-text-color); }
-  .schedule-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 12px; font-size: 12px; color: var(--secondary-text-color); }
-  .schedule-legend .colour { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; }
-  .schedule-entry { display: flex; align-items: center; gap: 12px; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }
-  .schedule-entry.default { padding: 4px 12px; background: none; }
-  .schedule-entry .colour { flex: none; align-self: stretch; width: 6px; border-radius: 3px; }
-  .schedule-text { display: grid; min-width: 0; line-height: 1.45; }
-  .schedule-kind { font-size: 14px; }
-  .schedule-time, .default .schedule-kind { color: var(--secondary-text-color); }
-  .schedule-time { font-size: 12.5px; }
-  button.schedule-entry { width: 100%; text-align: left; }
-  .schedule-entry .chevron { margin-left: auto; }
-  .schedule-add { width: 100%; margin-top: 10px; padding: 12px; }
+  .comfort-toggle { width: 100%; margin-top: 8px; padding: 10px; }
   .menu .view-schedule { justify-content: space-between; margin-left: 18px; padding: 10px 14px; background: none; color: var(--primary-color, #03a9f4); }
-  .schedule-editor fieldset { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
-  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .choice { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 10px 4px; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
-  .choice .colour { width: 12px; height: 12px; border-radius: 50%; }
-  .chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-  .chip { min-width: 0; padding: 10px 2px; font-size: 13px; }
-  .chip.special { grid-column: 1 / -1; }
-  .choice[aria-pressed="true"], .chip[aria-pressed="true"] {
-    outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px;
-    background: color-mix(in srgb, var(--primary-color, #03a9f4) 18%, transparent);
-  }
-  .choice:focus-visible, .chip:focus-visible { outline: 2px solid var(--primary-text-color, #141414); outline-offset: 2px; }
-  .schedule-notice { display: grid; gap: 4px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; background: color-mix(in srgb, var(--warning-color, #fb8c00) 18%, transparent); }
-  .schedule-notice.error { background: color-mix(in srgb, var(--error-color, #db4437) 18%, transparent); }
-  .schedule-actions { display: flex; gap: 8px; margin-top: 10px; }
-  .schedule-actions button { flex: 1; padding: 12px; font-weight: 500; }
-  .schedule-actions .delete { color: var(--error-color, #db4437); background: color-mix(in srgb, var(--error-color, #db4437) 15%, transparent); }
-  .schedule-actions .save { color: var(--text-primary-color, #fff); background: var(--primary-color, #03a9f4); }
   .comfort { display: grid; grid-template-columns: 1fr 10px 1fr; gap: 6px 10px; margin-top: 12px; }
   .scale {
     grid-column: 2; grid-row: 1 / 7; border-radius: 5px;
@@ -2132,6 +1774,473 @@ var ControlNotes = class {
   }
 };
 
+// src/shared/schedule-data.js
+var DAY = 1440;
+var WEEKDAYS = [3, 4, 5, 6, 7, 8, 9];
+var isSchedule = (value) => Array.isArray(value?.entries) && Array.isArray(value.modes);
+var formatMinutes = (minutes, language) => {
+  const { hour12 } = new Intl.DateTimeFormat(language, { hour: "numeric" }).resolvedOptions();
+  if (minutes >= DAY && !hour12) return "24:00";
+  return new Date(Date.UTC(2024, 0, 1, 0, minutes)).toLocaleTimeString(language, {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC"
+  });
+};
+var formatRange = ({ from, to }, language, t) => from === 0 && to === DAY ? t.scheduleAllDay : `${formatMinutes(from, language)} – ${formatMinutes(to, language)}`;
+var nowIn = (timeZone, date = /* @__PURE__ */ new Date()) => {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date).map(({ type, value }) => [type, value])
+  );
+  const day = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(parts.weekday);
+  return { mode: WEEKDAYS[day], minute: Number(parts.hour) * 60 + Number(parts.minute) };
+};
+var entriesOf = (schedule, mode) => schedule.entries.filter((entry) => entry.mode === mode).sort((a, b) => a.from - b.from);
+var segmentsOf = (schedule, mode) => {
+  const segments = [];
+  let end = 0;
+  const gap = (to) => to > end && segments.push({ ...schedule.default, from: end, to, isDefault: true });
+  for (const entry of entriesOf(schedule, mode)) {
+    gap(entry.from);
+    segments.push(entry);
+    end = Math.max(end, entry.to);
+  }
+  gap(DAY);
+  return segments;
+};
+var segmentAt = (schedule, mode, minute) => segmentsOf(schedule, mode).find(({ from, to }) => from <= minute && minute < to);
+var sameValue = (plan, a, b) => !a.need_activate === !b.need_activate && plan.sameValue(a, b);
+var sameEntry = (plan, a, b) => a.from === b.from && a.to === b.to && sameValue(plan, a, b);
+var modesWith = (plan, schedule, entry) => [...new Set(schedule.entries.filter((other) => sameEntry(plan, other, entry)).map(({ mode }) => mode))];
+var insertEntry = (plan, entries, entry) => {
+  const result = [];
+  const cuts = [];
+  const merged = { ...entry };
+  for (const other of entries) {
+    if (other.to < entry.from || other.from > entry.to) result.push(other);
+    else if (sameValue(plan, other, entry)) {
+      merged.from = Math.min(merged.from, other.from);
+      merged.to = Math.max(merged.to, other.to);
+    } else {
+      const parts = [
+        { ...other, to: Math.min(other.to, entry.from) },
+        { ...other, from: Math.max(other.from, entry.to) }
+      ].filter(({ from, to }) => to > from);
+      if (other.to > entry.from && other.from < entry.to) cuts.push({ entry: other, parts });
+      result.push(...parts);
+    }
+  }
+  return { entries: [...result, merged].sort((a, b) => a.from - b.from), cuts };
+};
+var changeEntry = (plan, schedule, original, entry, modes) => {
+  const affected = /* @__PURE__ */ new Set([...original ? modesWith(plan, schedule, original) : [], ...entry ? modes : []]);
+  return [...affected].map((mode) => {
+    const others = entriesOf(schedule, mode).filter((other) => !original || !sameEntry(plan, other, original));
+    const changed = entry && modes.includes(mode) ? insertEntry(plan, others, entry) : { entries: others, cuts: [] };
+    return { mode, ...changed };
+  });
+};
+
+// src/shared/schedule-editor.js
+var toInput2 = (minutes) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+var fromInput = (value) => {
+  const [hours, minutes] = value.split(":").map(Number);
+  return value ? hours * 60 + minutes : NaN;
+};
+var EntryEditor = class {
+  // plan: see shared/schedule.js; onDone is called when the form is finished.
+  constructor(plan, onDone) {
+    this._plan = plan;
+    this.element = node("div", "schedule-editor");
+    this._onDone = onDone;
+  }
+  // context: { hass, entity, attributes, schedule, t, language, modes: [{ id, short, long }] }
+  open(context, entry, mode, isNew) {
+    this._context = context;
+    this._original = isNew ? null : entry;
+    this._modes = new Set(isNew ? [mode] : modesWith(this._plan, context.schedule, entry));
+    this._originalModes = [...this._modes];
+    this._draft = { ...entry };
+    this._allDay = entry.from === 0 && entry.to === DAY;
+    if (this._allDay) Object.assign(this._draft, { from: 360, to: 1320 });
+    this._saving = false;
+    this._error = "";
+    this._session = {};
+    this._build();
+    this._refresh();
+  }
+  update(context) {
+    this._context = context;
+    this._refresh();
+  }
+  _build() {
+    const { t, modes } = this._context;
+    const change = (action) => () => {
+      action();
+      this._error = "";
+      this._refresh();
+    };
+    const button = (className, text, action) => {
+      const element = node("button", className, text);
+      element.addEventListener("click", action);
+      return element;
+    };
+    const row = (label, input) => {
+      const element = node("label", "row");
+      element.append(node("span", "", label), input);
+      return element;
+    };
+    const checkbox = (checked, action) => {
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = checked;
+      input.addEventListener("change", change(() => action(input.checked)));
+      return input;
+    };
+    const time = (key) => {
+      const input = document.createElement("input");
+      input.type = "time";
+      input.required = true;
+      input.value = toInput2(this._draft[key]);
+      input.addEventListener("input", change(() => {
+        const minutes = fromInput(input.value);
+        this._draft[key] = key === "to" && minutes === 0 ? DAY : minutes;
+      }));
+      return input;
+    };
+    this._values = this._plan.fields(this._draft, change, this._context);
+    this._days = modes.map(({ id, short, long }) => {
+      const element = button(id >= 3 && id <= 9 ? "chip" : "chip special", short, change(() => {
+        if (!this._modes.delete(id)) this._modes.add(id);
+      }));
+      element.setAttribute("aria-label", long);
+      return { element, id };
+    });
+    const days = node("div", "chips");
+    days.append(...this._days.map(({ element }) => element));
+    this._times = [row(t.scheduleBegin, time("from")), row(t.end, time("to"))];
+    this._notice = node("div", "schedule-notice");
+    this._notice.setAttribute("role", "status");
+    this._remove = button("delete", t.scheduleDelete, () => this._send(null));
+    this._remove.hidden = !this._original;
+    this._save = button("save", t.scheduleSave, () => this._send(this._entry()));
+    const actions = node("div", "schedule-actions");
+    actions.append(this._remove, this._save);
+    this._fields = node("fieldset", "");
+    this._fields.append(
+      ...this._values.elements,
+      node("div", "schedule-hint", t.scheduleDays),
+      days,
+      row(t.scheduleAllDay, checkbox(this._allDay, (checked) => this._allDay = checked)),
+      ...this._times,
+      row(t[this._plan.activate], checkbox(Boolean(this._draft.need_activate), (checked) => this._draft.need_activate = checked))
+    );
+    this.element.replaceChildren(this._fields, this._notice, actions);
+  }
+  _entry() {
+    return { ...this._draft, ...this._allDay ? { from: 0, to: DAY } : {} };
+  }
+  _refresh() {
+    const { t, hass, schedule } = this._context;
+    const language = hass.locale?.language;
+    this._values.refresh(this._context);
+    for (const { element, id } of this._days) element.setAttribute("aria-pressed", String(this._modes.has(id)));
+    for (const row of this._times) row.hidden = this._allDay;
+    const entry = this._entry();
+    const current = this._original ? modesWith(this._plan, schedule, this._original) : [];
+    const gone = this._originalModes.some((mode) => this._original && !current.includes(mode));
+    let problem = "";
+    if (gone) problem = t.scheduleChanged;
+    else if (!this._modes.size) problem = t.scheduleNoDay;
+    else if (!(entry.to > entry.from)) problem = t.scheduleOrder;
+    if (!this._saving) {
+      this._notice.classList.toggle("error", Boolean(this._error || problem));
+      const cuts = problem ? [] : this._cuts(entry, language);
+      const lines = this._error ? [this._error] : problem ? [problem] : cuts.length ? [t.scheduleOverlap, ...cuts] : [];
+      this._notice.replaceChildren(...lines.map((line) => node("div", "", line)));
+      this._notice.hidden = !lines.length;
+    }
+    this._fields.disabled = this._saving;
+    this._save.textContent = this._saving ? t.scheduleSaving : t.scheduleSave;
+    this._save.disabled = this._saving || Boolean(problem) || !this._values.valid();
+    this._remove.disabled = this._saving || gone;
+  }
+  // "Mo, Di: Comfort 06:00 – 22:00 → 06:00 – 19:00", the same change of several days in one line.
+  _cuts(entry, language) {
+    const { t, schedule, modes } = this._context;
+    const days = /* @__PURE__ */ new Map();
+    for (const { mode, cuts } of changeEntry(this._plan, schedule, this._original, entry, [...this._modes])) {
+      for (const { entry: other, parts } of cuts) {
+        const rest = parts.length ? parts.map((part) => formatRange(part, language, t)).join(", ") : t.scheduleRemoved;
+        const text = `${this._plan.describe(other, this._context)} ${formatRange(other, language, t)} → ${rest}`;
+        days.set(text, [...days.get(text) ?? [], mode]);
+      }
+    }
+    return [...days].map(([text, ids]) => `${modes.filter(({ id }) => ids.includes(id)).map(({ short }) => short).join(", ")}: ${text}`);
+  }
+  // Sends all changed days in one action; entry is null to delete.
+  async _send(entry) {
+    const { hass, entity, schedule } = this._context;
+    const session = this._session;
+    const days = changeEntry(this._plan, schedule, this._original, entry, [...this._modes]).map(({ mode, entries }) => ({ mode, entries: entries.map(this._plan.toAction) }));
+    this._saving = true;
+    this._error = "";
+    this._refresh();
+    try {
+      await hass.callService("loxone", this._plan.action, { days }, { entity_id: entity });
+      if (session === this._session) this._onDone();
+    } catch (error) {
+      if (session !== this._session) return;
+      this._saving = false;
+      this._error = `${this._context.t.scheduleNotSaved}: ${error?.message ?? error}`;
+      this._refresh();
+    }
+  }
+  // The form is no longer shown; a late answer must not touch the next one.
+  close() {
+    this._session = null;
+  }
+};
+
+// src/shared/schedule.js
+var weekdayName = (mode, language, weekday) => new Date(Date.UTC(2024, 0, mode - 2)).toLocaleDateString(language, { weekday, timeZone: "UTC" });
+var modeName = (schedule, mode, language, style, t) => {
+  if (WEEKDAYS.includes(mode)) return weekdayName(mode, language, style);
+  const known = [...schedule.modes, ...schedule.other_modes ?? []].find(({ id }) => id === mode);
+  return known?.name ?? `${t.operatingMode} ${mode}`;
+};
+var ScheduleView = class {
+  constructor(plan) {
+    this._plan = plan;
+    this.element = node("button", "schedule-toggle");
+    this.element.append(textSpan("scheduleTitle"));
+    this.element.setAttribute("aria-haspopup", "dialog");
+    this.element.addEventListener("click", () => this.open());
+    this.dialog = node("dialog", "schedule-dialog");
+    const close = node("button", "close", "✕");
+    close.dataset.aria = "close";
+    close.addEventListener("click", () => this.dialog.close());
+    this._back = node("button", "close back", "‹");
+    this._back.dataset.aria = "back";
+    this._back.addEventListener("click", () => this._editing ? this._finish() : this._show(null));
+    this._name = node("div", "name");
+    this._content = node("div", "schedule");
+    this.dialog.append(close, this._back, this._name, this._content);
+    this.dialog.addEventListener("click", (event) => {
+      const box = this.dialog.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+      if (event.target === this.dialog && outside && !this._editing) this.dialog.close();
+    });
+    this.dialog.addEventListener("cancel", (event) => {
+      if (!this._editing) return;
+      event.preventDefault();
+      this._finish();
+    });
+    this.dialog.addEventListener("close", () => {
+      clearInterval(this._timer);
+      this._editing = false;
+      this._editor.close();
+    });
+    this._editor = new EntryEditor(plan, () => this._finish());
+    this._editing = false;
+    this._mode = null;
+  }
+  update(hass, entity, attributes, t) {
+    const schedule = attributes?.schedule;
+    this._hass = hass;
+    this._entity = entity;
+    this._attributes = attributes ?? {};
+    this._texts = t;
+    this._schedule = isSchedule(schedule) ? schedule : null;
+    if (!this._schedule) this.reset();
+    else if (this.dialog.open) this._render();
+  }
+  reset() {
+    if (this.dialog.open) this.dialog.close();
+  }
+  open() {
+    if (!this._schedule || this.dialog.open) return;
+    this._mode = null;
+    this._key = void 0;
+    this.dialog.showModal();
+    this._render();
+    clearInterval(this._timer);
+    this._timer = setInterval(() => this._render(), 3e4);
+  }
+  // `mode`: the operating mode to show in detail, or null for the week.
+  _show(mode) {
+    const previous = this._mode;
+    this._mode = mode;
+    this._render();
+    this.dialog.scrollTop = 0;
+    if (mode !== null) this._back.focus();
+    else this._content.querySelector(`[data-mode="${previous}"]`)?.focus();
+  }
+  // Drawn again only if something changed, so that the focus and the scroll position stay.
+  _render() {
+    const schedule = this._schedule;
+    const language = this._hass.locale?.language;
+    const now = nowIn(this._hass.config?.time_zone);
+    const active = schedule.active_mode ?? now.mode;
+    if (this._editing) {
+      this._editor.update(this._context());
+      return;
+    }
+    const special = this._special();
+    if (this._mode !== null && ![...WEEKDAYS, ...special].includes(this._mode)) this._mode = null;
+    const key = JSON.stringify([
+      schedule,
+      language,
+      this._mode,
+      active,
+      this._texts.scheduleTitle,
+      this._editable(),
+      this._attributes.text_on,
+      this._attributes.text_off,
+      this._attributes.precision
+    ]);
+    if (key !== this._key) {
+      this._key = key;
+      this._back.hidden = this._mode === null;
+      this._name.textContent = this._mode === null ? this._texts.scheduleTitle : this._nameOf(this._mode, "long");
+      this._content.replaceChildren(
+        ...this._mode === null ? this._week(special, active) : this._day(this._mode, active, language)
+      );
+    }
+    for (const line of this._content.querySelectorAll(".now-line")) line.style.left = `${now.minute / DAY * 100}%`;
+  }
+  // Operating modes in use beside the weekdays, by priority.
+  _special() {
+    const { modes, entries } = this._schedule;
+    const used = [...modes.map(({ id }) => id), ...entries.map(({ mode }) => mode)];
+    return [...new Set(used)].filter((mode) => !WEEKDAYS.includes(mode));
+  }
+  _nameOf(mode, style) {
+    return modeName(this._schedule, mode, this._hass.locale?.language, style, this._texts);
+  }
+  _editable() {
+    return Boolean(this._hass.services?.loxone?.[this._plan.action]);
+  }
+  _context() {
+    const modes = [...WEEKDAYS, ...this._special()].map((id) => ({ id, short: this._nameOf(id, "short"), long: this._nameOf(id, "long") }));
+    return {
+      hass: this._hass,
+      entity: this._entity,
+      attributes: this._attributes,
+      schedule: this._schedule,
+      t: this._texts,
+      language: this._hass.locale?.language,
+      modes
+    };
+  }
+  _edit(entry, isNew) {
+    this._editing = true;
+    this._from = entry.from;
+    this._editor.open(this._context(), entry, this._mode, isNew);
+    this._back.hidden = false;
+    this._name.textContent = this._texts[isNew ? "scheduleNew" : "scheduleEdit"];
+    this._content.replaceChildren(this._editor.element);
+    this.dialog.scrollTop = 0;
+    this._back.focus();
+  }
+  // From the form back to the day.
+  _finish() {
+    this._editing = false;
+    this._editor.close();
+    this._key = void 0;
+    this._render();
+    (this._content.querySelector(`[data-from="${this._from}"]`) ?? this._back).focus();
+  }
+  // Suggestion for a new entry: an hour from now on, rounded to 5 minutes.
+  _add() {
+    const { minute } = nowIn(this._hass.config?.time_zone);
+    const from = Math.min(DAY - 60, Math.ceil(minute / 5) * 5);
+    this._edit(this._suggest({ from, to: from + 60 }), true);
+  }
+  _suggest({ from, to }) {
+    return { from, to, ...this._plan.suggest(this._schedule) };
+  }
+  _week(special, active) {
+    const row = (mode) => {
+      const button = node("button", "schedule-row");
+      button.dataset.mode = mode;
+      button.classList.toggle("active", mode === active);
+      if (mode === active) button.setAttribute("aria-current", "true");
+      const name = node("span", "schedule-name", this._nameOf(mode, "short"));
+      name.title = this._nameOf(mode, "long");
+      button.append(name, this._bar(mode, active), node("span", "chevron", "›"));
+      button.setAttribute("aria-label", this._nameOf(mode, "long"));
+      button.addEventListener("click", () => this._show(mode));
+      return button;
+    };
+    const axis = node("div", "schedule-row axis-row");
+    axis.append(node("span", "schedule-name"), this._axis(), node("span", "chevron"));
+    const nodes = [axis, ...WEEKDAYS.map(row)];
+    if (special.length) nodes.push(node("div", "schedule-hint", this._texts.scheduleSpecial), ...special.map(row));
+    nodes.push(this._legend());
+    return nodes;
+  }
+  _day(mode, active, language) {
+    const nodes = [this._bar(mode, active), this._axis()];
+    const editable = this._editable();
+    const context = this._context();
+    for (const segment of segmentsOf(this._schedule, mode)) {
+      const row = node(editable ? "button" : "div", "schedule-entry");
+      row.classList.toggle("default", Boolean(segment.isDefault));
+      const text = node("span", "schedule-text");
+      text.append(
+        node("span", "schedule-kind", this._plan.describe(segment, context)),
+        node("span", "schedule-time", formatRange(segment, language, this._texts))
+      );
+      row.append(this._colour("span", segment), text);
+      if (editable) {
+        row.dataset.from = segment.from;
+        row.append(node("span", "chevron", "›"));
+        row.addEventListener("click", () => segment.isDefault ? this._edit(this._suggest(segment), true) : this._edit(segment, false));
+      }
+      nodes.push(row);
+    }
+    if (editable) {
+      const add = node("button", "schedule-add", `+ ${this._texts.scheduleNew}`);
+      add.addEventListener("click", () => this._add());
+      nodes.push(add);
+    }
+    return nodes;
+  }
+  _colour(tag, segment) {
+    return node(tag, `colour kind-${this._plan.kind(segment)}`);
+  }
+  _bar(mode, active) {
+    const track = node("span", "schedule-track");
+    const bar = node("span", "schedule-bar");
+    const context = this._context();
+    for (const segment of segmentsOf(this._schedule, mode)) {
+      const part = this._colour("span", segment);
+      part.style.left = `${segment.from / DAY * 100}%`;
+      part.style.width = `${(segment.to - segment.from) / DAY * 100}%`;
+      if (segment.to - segment.from >= 180) part.textContent = this._plan.label(segment, context);
+      bar.append(part);
+    }
+    track.append(bar);
+    if (mode === active) track.append(node("span", "now-line"));
+    return track;
+  }
+  _axis() {
+    const axis = node("span", "schedule-axis");
+    axis.append(...[0, 6, 12, 18, 24].map((hour) => node("span", "", hour)));
+    return axis;
+  }
+  _legend() {
+    const legend = node("div", "schedule-legend");
+    for (const { entry, label } of this._plan.legend(this._schedule, this._context())) {
+      const item = node("span", "");
+      item.append(this._colour("span", entry), label);
+      legend.append(item);
+    }
+    return legend;
+  }
+};
+
 // src/room-controller/card.js
 var LoxoneRoomController = class extends LoxoneCard {
   static getConfigElement() {
@@ -2207,7 +2316,7 @@ var LoxoneRoomController = class extends LoxoneCard {
       historyBox: $(".history")
     };
     this._changed = {};
-    this._schedule = new ScheduleView();
+    this._schedule = new ScheduleView(SCHEDULE_PLAN);
     this._el.comfortToggle.after(this._schedule.element);
     this.shadowRoot.append(this._schedule.dialog);
     this._log = new ActivityLog();
@@ -4536,4 +4645,392 @@ registerCard({
   card: LoxoneHvacController,
   name: "Loxone HVAC Controller",
   description: "Heating and cooling controller of PyLoxone in Loxone style"
+});
+
+// src/daytimer/constants.js
+var CARD6 = "loxone-daytimer";
+var DEVICE_TYPE3 = "Daytimer";
+var outputTexts = ({ text_off: off, text_on: on }, t) => [off || t.daytimerOff, on || t.daytimerOn];
+var formatValue = (value, { language, attributes, precision }, withUnit = true) => {
+  if (!isNumber(value)) return "–";
+  const digits = isNumber(precision) ? { minimumFractionDigits: precision, maximumFractionDigits: precision } : { minimumFractionDigits: 1, maximumFractionDigits: 3 };
+  const unit = withUnit && attributes.unit_of_measurement;
+  return `${value.toLocaleString(language, digits)}${unit ? ` ${unit}` : ""}`;
+};
+
+// src/daytimer/schedule-plan.js
+var isAnalog = ({ attributes }) => attributes.analog === true;
+var withPrecision = (context) => ({ ...context, precision: context.attributes.precision });
+var valueText = (segment, context) => {
+  if (isAnalog(context)) return formatValue(segment.value, withPrecision(context));
+  return outputTexts(context.attributes, context.t)[segment.isDefault ? 0 : 1];
+};
+var fields2 = (draft, change, context) => {
+  if (!isAnalog(context)) return { elements: [], refresh: () => {
+  }, valid: () => true };
+  const row = node("label", "row");
+  const input = document.createElement("input");
+  input.type = "number";
+  input.step = "any";
+  input.value = isNumber(draft.value) ? String(draft.value) : "";
+  input.addEventListener("input", change(() => draft.value = input.valueAsNumber));
+  row.append(node("span", "", context.t.daytimerValue), input);
+  return { elements: [row], refresh: () => {
+  }, valid: () => isNumber(draft.value) };
+};
+var SCHEDULE_PLAN2 = {
+  action: "daytimer_set_schedule",
+  activate: "daytimerNeedsActivation",
+  sameValue: (a, b) => a.value === b.value,
+  describe: (segment, context) => [valueText(segment, context), segment.need_activate && context.t.daytimerNeedsActivation].filter(Boolean).join(" · "),
+  kind: (entry) => entry.isDefault ? "off" : entry.need_activate ? "locked" : "on",
+  label: (segment, context) => isAnalog(context) ? formatValue(segment.value, withPrecision(context), false) : "",
+  // Analog entries show their value in the bar and are neither on nor off.
+  legend: (schedule, { attributes, t }) => [
+    ...attributes.analog ? [] : [{ entry: {}, label: outputTexts(attributes, t)[1] }],
+    ...schedule.entries.some((entry) => entry.need_activate) ? [{ entry: { need_activate: true }, label: t.daytimerNeedsActivation }] : []
+  ],
+  // Like Loxone, which suggests 1; a digital default has no value.
+  suggest: (schedule) => isNumber(schedule.default?.value) ? { value: 1 } : {},
+  // Only analog entries have a value.
+  toAction: ({ from, to, need_activate, value }) => ({
+    from,
+    to,
+    need_activate: Boolean(need_activate),
+    ...isNumber(value) ? { value } : {}
+  }),
+  fields: fields2
+};
+
+// src/daytimer/styles.js
+var STYLE6 = `${SCHEDULE_STYLE}
+  .tile .icon.on, .symbol.on { color: var(--success-color, #43a047); }
+  .tile .icon.attention, .symbol.attention { color: var(--warning-color, #fb8c00); }
+  .name { text-align: center; color: var(--secondary-text-color); font-size: 14px; }
+  .symbol {
+    position: relative; display: grid; place-items: center; width: 88px; height: 88px; margin: 8px auto 12px;
+    border-radius: 50%; color: var(--secondary-text-color); background: var(--lox-tile); --mdc-icon-size: 40px;
+  }
+  .badge {
+    position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 34px; height: 34px;
+    border-radius: 50%; color: var(--warning-color, #fb8c00); --mdc-icon-size: 20px;
+    background: var(--lox-tile); border: 3px solid var(--primary-background-color, #fff);
+  }
+  .status { text-align: center; font-size: 16px; }
+  .day { margin-top: 16px; padding: 12px 20px; border-radius: 10px; background: var(--lox-tile); }
+  .day-hours { display: flex; justify-content: space-between; margin: 0 -8px 10px; font-size: 11px; color: var(--secondary-text-color); }
+  .day-bar { position: relative; height: 32px; }
+  .day-bar .part { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border-radius: 5px 5px 0 0; }
+  /* As in Loxone, only what applies now is filled. */
+  .part.on { --part: var(--success-color, #43a047); }
+  .part.locked { --part: var(--warning-color, #fb8c00); }
+  .part { background: color-mix(in srgb, var(--part) 14%, transparent); border-bottom: 2px solid var(--part); }
+  .part.current { background: var(--part); }
+  .lock {
+    position: absolute; top: -8px; left: -10px; display: grid; place-items: center; width: 20px; height: 20px;
+    border-radius: 50%; color: #fff; background: var(--part); --mdc-icon-size: 13px;
+  }
+  .day-name { margin-top: 10px; text-align: center; font-size: 14px; }
+  .timer-running { margin-top: 16px; padding: 12px; border-radius: 10px; text-align: center; font-size: 14px; background: var(--lox-tile); }
+  .activate, .start-timer, .stop-timer { width: 100%; margin-top: 8px; padding: 14px; }
+  .day + .activate { margin-top: 16px; }
+  .activate { color: var(--warning-color, #fb8c00); font-weight: 500; }
+  .timer-form { display: grid; gap: 6px; margin-top: 8px; }
+  .timer-form .choices { grid-template-columns: 1fr 1fr; }
+  .timer-form .quick button { padding: 8px; font-size: 13px; }
+  .timer-form .start { padding: 12px; }
+  .row input[type="number"] {
+    box-sizing: border-box; width: 120px; padding: 8px; font: inherit; text-align: right; color: inherit;
+    background: var(--lox-tile); color-scheme: light dark; border: 0; border-radius: 8px;
+  }
+  .row input.invalid { outline: 2px solid var(--error-color, #db4437); }
+  .default-value { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--lox-tile); }
+`;
+var CONTENT6 = `
+    <div class="name"></div>
+    <div class="symbol"><ha-icon icon="mdi:calendar-clock"></ha-icon><span class="badge" hidden><ha-icon></ha-icon></span></div>
+    <div class="status" role="status"></div>
+    <div class="day" hidden>
+      <div class="day-hours" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+      <div class="day-bar"></div>
+      <div class="day-name"></div>
+    </div>
+    <div class="timer-running" data-t="daytimerRunning" hidden></div>
+    <button class="activate" data-t="daytimerActivate" hidden></button>
+    <button class="start-timer" data-t="daytimerStart" aria-expanded="false" hidden></button>
+    <div class="timer-form" hidden>
+      <div class="choices output">
+        <button class="choice" data-value="1"></button>
+        <button class="choice" data-value="0"></button>
+      </div>
+      <label class="row number"><span data-t="daytimerValue"></span><input type="number" step="any"></label>
+      <div class="end-time">
+        <label class="row"><span data-t="end"></span><input type="datetime-local" class="until-input"></label>
+        <div class="quick">
+          <button data-quick="in1h" data-t="in1h"></button><button data-quick="in3h" data-t="in3h"></button>
+          <button data-quick="tomorrow" data-t="tomorrow"></button>
+        </div>
+      </div>
+      <button class="start" data-t="start"></button>
+    </div>
+    <button class="stop-timer" data-t="daytimerStop" hidden></button>
+    <div class="row default-value" hidden><span data-t="daytimerDefault"></span><span class="default-number"></span></div>
+`;
+
+// src/daytimer/card.js
+var fill = (text, values) => text.replace(/{(\w+)}/g, (_, key) => values[key]);
+var LoxoneDaytimer = class extends LoxoneCard {
+  static getConfigElement() {
+    return document.createElement(`${CARD6}-editor`);
+  }
+  static getStubConfig(hass) {
+    const entity = Object.keys(hass.states).find(
+      (id) => id.startsWith("sensor.") && hass.states[id].attributes.device_type === DEVICE_TYPE3
+    );
+    return { entity: entity || "" };
+  }
+  setConfig(config) {
+    if (!config.entity || !config.entity.startsWith("sensor.")) {
+      throw new Error("Please set the sensor entity of a Loxone schedule");
+    }
+    const previous = this._config?.entity;
+    this._config = config;
+    if (!this.shadowRoot) this._build();
+    if (previous && previous !== config.entity) {
+      this._pending = {};
+      this._notes.reset();
+      this._schedule.reset();
+      this._el.form.hidden = true;
+    }
+    this._update();
+  }
+  _onDialogOpen() {
+    this._notes.load(this._hass, this._config.entity);
+    clearInterval(this._timer);
+    this._timer = setInterval(() => this._update(), 3e4);
+    this._update();
+  }
+  _onDialogClose() {
+    clearInterval(this._timer);
+    this._el.form.hidden = true;
+    this._log.reset();
+  }
+  disconnectedCallback() {
+    clearInterval(this._timer);
+  }
+  _build() {
+    const $ = this._buildShell(STYLE6, CONTENT6);
+    this._el = {
+      name: $(".name"),
+      symbol: $(".symbol"),
+      badge: $(".badge"),
+      badgeIcon: $(".badge ha-icon"),
+      status: $(".status"),
+      day: $(".day"),
+      bar: $(".day-bar"),
+      dayName: $(".day-name"),
+      running: $(".timer-running"),
+      activate: $(".activate"),
+      startTimer: $(".start-timer"),
+      stopTimer: $(".stop-timer"),
+      form: $(".timer-form"),
+      output: $(".output"),
+      number: $(".number"),
+      numberInput: $(".number input"),
+      endTime: $(".end-time"),
+      until: $(".until-input"),
+      defaultRow: $(".default-value"),
+      defaultNumber: $(".default-number")
+    };
+    const el = this._el;
+    el.activate.addEventListener("click", () => {
+      this._act("daytimer_activate", {}, void 0, { needs_activation: false });
+      this._update();
+    });
+    el.stopTimer.addEventListener("click", () => {
+      this._act("daytimer_stop_override", {}, void 0, { override_active: false, override_until: null });
+      this._update();
+    });
+    el.startTimer.addEventListener("click", () => this._toggleForm());
+    for (const button of el.output.children) {
+      button.addEventListener("click", () => this._chooseOutput(button.dataset.value));
+    }
+    for (const button of el.form.querySelectorAll("[data-quick]")) {
+      button.addEventListener("click", () => {
+        el.until.value = toInput(QUICK[button.dataset.quick]());
+        el.endTime.classList.remove("invalid");
+      });
+    }
+    $(".timer-form .start").addEventListener("click", () => this._startTimer());
+    this._notes = new ControlNotes();
+    el.status.after(this._notes.element);
+    this._schedule = new ScheduleView(SCHEDULE_PLAN2);
+    el.stopTimer.after(this._schedule.element);
+    this._log = new ActivityLog();
+    el.defaultRow.after(this._log.element);
+    this.shadowRoot.append(this._schedule.dialog, this._log.dialog);
+  }
+  // Suggestions as in Loxone: on or 0, for one hour.
+  _toggleForm() {
+    const el = this._el;
+    el.form.hidden = !el.form.hidden;
+    if (!el.form.hidden) {
+      this._chooseOutput("1");
+      el.numberInput.value = "0";
+      el.numberInput.classList.remove("invalid");
+      el.until.min = toInput(/* @__PURE__ */ new Date());
+      el.until.value = toInput(QUICK.in1h());
+      el.endTime.classList.remove("invalid");
+    }
+    this._update();
+  }
+  _chooseOutput(value) {
+    this._output = value;
+    for (const button of this._el.output.children) {
+      button.setAttribute("aria-pressed", String(button.dataset.value === value));
+    }
+  }
+  _startTimer() {
+    const el = this._el;
+    const analog = this._attributes().analog === true;
+    const value = analog ? el.numberInput.valueAsNumber : Number(this._output);
+    const until = new Date(el.until.value);
+    const seconds = Math.round((until - Date.now()) / 1e3);
+    el.numberInput.classList.toggle("invalid", !isNumber(value));
+    el.endTime.classList.toggle("invalid", !(seconds > 0));
+    if (!isNumber(value) || !(seconds > 0)) return;
+    el.form.hidden = true;
+    this._act("daytimer_start_override", { value, duration: { seconds } }, void 0, {
+      override_active: true,
+      override_until: until.toISOString(),
+      value
+    });
+    this._update();
+  }
+  _reported(key, actual, expected) {
+    if (key === "value") return this._value() === expected;
+    if (key === "override_until" && actual && expected) return Math.abs(new Date(actual) - new Date(expected)) < 5e3;
+    return super._reported(key, actual, expected);
+  }
+  // The reported output as a number, or null.
+  _value() {
+    const state = this._hass.states[this._config.entity]?.state;
+    if (state === "on") return 1;
+    if (state === "off") return 0;
+    const value = Number.parseFloat(state);
+    return isNumber(value) ? value : null;
+  }
+  // The day of the schedule that applies, and its current entry.
+  _today(attr) {
+    if (!isSchedule(attr.schedule)) return null;
+    const now = nowIn(this._hass.config?.time_zone);
+    const mode = attr.schedule.active_mode ?? attr.mode_id ?? now.mode;
+    return { schedule: attr.schedule, mode, minute: now.minute, current: segmentAt(attr.schedule, mode, now.minute) };
+  }
+  // The texts of the web interface of Loxone.
+  _statusText(attr, value, today, format2, t) {
+    const language = this._hass.locale?.language;
+    if (attr.override_active) {
+      const until = new Date(attr.override_until ?? "");
+      if (Number.isNaN(until.getTime())) return value;
+      const to2 = `${until.toLocaleDateString(language, { day: "numeric", month: "long" })} ` + until.toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" });
+      return fill(t.daytimerUntil, { value, to: to2 });
+    }
+    const current = today?.current;
+    if (attr.needs_activation) {
+      return attr.analog && isNumber(current?.value) ? fill(t.daytimerOnActivation, { value: format2(current.value) }) : t.daytimerNeedsActivation;
+    }
+    if (!current) return value;
+    const [from, to] = [current.from, current.to].map((minutes) => formatMinutes(minutes, language));
+    if (attr.analog) return fill(t.daytimerFromTo, { value, from, to });
+    return fill(current.need_activate ? t.daytimerUntil : t.daytimerSince, { value, from, to });
+  }
+  _renderDay({ schedule, mode, minute, current }, attr, t) {
+    const parts = segmentsOf(schedule, mode).filter((segment) => !segment.isDefault).map((segment) => {
+      const isCurrent = segment === current;
+      const waiting = segment.need_activate && !(isCurrent && !attr.needs_activation);
+      const part = node("span", `part ${waiting ? "locked" : "on"}`);
+      part.classList.toggle("current", Boolean(isCurrent && !waiting));
+      part.style.left = `${segment.from / DAY * 100}%`;
+      part.style.width = `${(segment.to - segment.from) / DAY * 100}%`;
+      if (segment.need_activate) {
+        const lock = node("span", "lock");
+        const icon = document.createElement("ha-icon");
+        icon.setAttribute("icon", waiting ? "mdi:lock-outline" : "mdi:lock-open-variant-outline");
+        lock.append(icon);
+        part.append(lock);
+      }
+      return part;
+    });
+    const line = node("span", "now-line");
+    line.style.left = `${minute / DAY * 100}%`;
+    this._el.bar.replaceChildren(...parts, line);
+    this._el.dayName.textContent = modeName(schedule, mode, this._hass.locale?.language, "long", t);
+  }
+  _update() {
+    if (!this._hass || !this._config || !this._el) return;
+    const t = this._translate();
+    const el = this._el;
+    const entity = this._hass.states[this._config.entity];
+    const available = !!entity && entity.state !== "unavailable";
+    const attr = available ? this._attributes() : {};
+    const number = isNumber(attr.value) ? attr.value : available ? this._value() : null;
+    const name = this._config.name || entity?.attributes.friendly_name || this._config.entity;
+    const labels = outputTexts(attr, t);
+    const context = {
+      language: this._hass.locale?.language,
+      attributes: attr,
+      precision: this._hass.entities?.[this._config.entity]?.display_precision
+    };
+    const format2 = (value2) => formatValue(value2, context);
+    const value = number === null ? t.unknown : attr.analog ? format2(number) : labels[number ? 1 : 0];
+    const running = available && attr.override_active === true;
+    const locked = available && !running && attr.needs_activation === true;
+    const today = this._today(attr);
+    let state = value;
+    if (!entity) state = t.unknown;
+    else if (!available) state = t.unavailable;
+    else if (running) state = `${t.daytimerRunning} · ${value}`;
+    else if (locked) state = t.daytimerNeedsActivation;
+    const active = attr.analog ? today && !running ? !today.current?.isDefault : Boolean(number) : number === 1;
+    const colour = !available ? "" : locked ? "attention" : active ? "on" : running ? "attention" : "";
+    this._renderTile({ colour, icon: running ? "mdi:timer-outline" : "mdi:calendar-clock", title: name, state });
+    el.name.textContent = name;
+    el.symbol.className = `symbol ${colour}`;
+    el.badge.hidden = !running && !locked;
+    el.badgeIcon.setAttribute("icon", running ? "mdi:timer-outline" : "mdi:lock-outline");
+    el.status.textContent = available ? this._statusText(attr, value, today, format2, t) : state;
+    const can = (service) => available && Boolean(this._hass.services?.loxone?.[service]);
+    el.day.hidden = !today || running;
+    if (!el.day.hidden) this._renderDay(today, attr, t);
+    el.running.hidden = !running;
+    el.activate.hidden = !locked || !can("daytimer_activate");
+    el.startTimer.hidden = running || !can("daytimer_start_override");
+    el.stopTimer.hidden = !running || !can("daytimer_stop_override");
+    if (el.startTimer.hidden) el.form.hidden = true;
+    el.startTimer.setAttribute("aria-expanded", String(!el.form.hidden));
+    el.output.hidden = attr.analog === true;
+    el.number.hidden = !el.output.hidden;
+    for (const button of el.output.children) button.textContent = labels[button.dataset.value];
+    this._schedule.update(this._hass, this._config.entity, available ? { ...attr, precision: context.precision } : void 0, t);
+    this._schedule.element.hidden = !today;
+    el.defaultRow.hidden = !(attr.analog && isNumber(attr.schedule?.default?.value));
+    if (!el.defaultRow.hidden) el.defaultNumber.textContent = format2(attr.schedule.default.value);
+    this._log.update(this._hass, this._config.entity, t);
+    this._log.element.hidden = !available;
+  }
+};
+
+// src/daytimer/index.js
+var SCHEMA6 = [
+  { name: "entity", required: true, selector: { entity: { domain: "sensor", integration: "loxone" } } },
+  { name: "name", selector: { text: {} } }
+];
+var LABELS6 = { entity: "editorDaytimerEntity", name: "editorName" };
+defineEditor(`${CARD6}-editor`, SCHEMA6, LABELS6);
+registerCard({
+  type: CARD6,
+  card: LoxoneDaytimer,
+  name: "Loxone Schedule",
+  description: "Schedule (daytimer) of PyLoxone in Loxone style"
 });

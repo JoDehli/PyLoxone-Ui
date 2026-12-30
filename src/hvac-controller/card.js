@@ -6,7 +6,7 @@ import { readHint, readStatus } from "./status.js";
 import { CONTENT, STYLE } from "./styles.js";
 import { CARD as ROOM_CARD } from "../room-controller/constants.js";
 import { targetTemperature } from "../room-controller/target.js";
-import { formatUntil } from "../room-controller/time.js";
+import { formatUntil } from "../shared/time.js";
 import { ActivityLog } from "../shared/activity-log.js";
 import { LoxoneCard } from "../shared/card.js";
 import { format, isNumber, textSpan } from "../shared/format.js";

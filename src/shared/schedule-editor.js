@@ -1,20 +1,8 @@
 // The form for one entry of the schedule. As in Loxone, the days are chosen in the entry and saving sends
 // it at once. Unlike Loxone, the form says beforehand which other entries get shorter: deleting the new
 // entry later does not bring them back.
-import { DAY, changeEntry, describe, formatRange, modesWith, toAction } from "./schedule-data.js";
-import { format, isNumber } from "../shared/format.js";
-import { node } from "../shared/node.js";
-
-const FIXED = { temperature_mode: "fixed" };
-// The choices of Loxone in its order.
-const CHOICES = [
-  { label: "eco", kind: "eco", value: { temperature_mode: "eco" } },
-  { label: "comfort", kind: "comfort", value: { temperature_mode: "comfort" } },
-  { label: "protection", kind: "protection", value: { temperature_mode: "building_protection" } },
-  { label: "fixed", kind: "fixed", value: { ...FIXED, heating: true, cooling: true } },
-  { label: "scheduleFixedCooling", kind: "fixed", value: { ...FIXED, heating: false, cooling: true } },
-  { label: "scheduleFixedHeating", kind: "fixed", value: { ...FIXED, heating: true, cooling: false } },
-];
+import { DAY, changeEntry, formatRange, modesWith } from "./schedule-data.js";
+import { node } from "./node.js";
 
 const toInput = (minutes) =>
   `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
@@ -24,20 +12,20 @@ const fromInput = (value) => {
 };
 
 export class EntryEditor {
-  // onDone is called when the form is finished.
-  constructor(onDone) {
+  // plan: see shared/schedule.js; onDone is called when the form is finished.
+  constructor(plan, onDone) {
+    this._plan = plan;
     this.element = node("div", "schedule-editor");
     this._onDone = onDone;
   }
 
-  // context: { hass, entity, schedule, t, limits, modes: [{ id, short, long }] }
+  // context: { hass, entity, attributes, schedule, t, language, modes: [{ id, short, long }] }
   open(context, entry, mode, isNew) {
     this._context = context;
     this._original = isNew ? null : entry;
-    this._modes = new Set(isNew ? [mode] : modesWith(context.schedule, entry));
+    this._modes = new Set(isNew ? [mode] : modesWith(this._plan, context.schedule, entry));
     this._originalModes = [...this._modes];
     this._draft = { ...entry };
-    if (!isNumber(this._draft.temperature)) this._draft.temperature = 22;
     this._allDay = entry.from === 0 && entry.to === DAY;
     if (this._allDay) Object.assign(this._draft, { from: 360, to: 1320 });
     this._saving = false;
@@ -89,26 +77,7 @@ export class EntryEditor {
       }));
       return input;
     };
-    const step = (delta) => change(() => {
-      const { min, max } = this._context.limits;
-      this._draft.temperature = Math.min(max, Math.max(min, this._draft.temperature + delta));
-    });
-
-    this._kinds = CHOICES.map(({ label, kind, value }) => {
-      const element = button("choice", "", change(() => Object.assign(this._draft, value)));
-      element.append(node("span", `colour kind-${kind}`), node("span", "", t[label]));
-      return { element, value };
-    });
-    const kinds = node("div", "choices");
-    kinds.append(...this._kinds.map(({ element }) => element));
-
-    this._setpoint = node("div", "setpoint");
-    const colder = button("minus", "−", step(-0.5));
-    const warmer = button("plus", "+", step(0.5));
-    colder.setAttribute("aria-label", t.colder);
-    warmer.setAttribute("aria-label", t.warmer);
-    this._target = node("div", "target");
-    this._setpoint.append(colder, this._target, warmer);
+    this._values = this._plan.fields(this._draft, change, this._context);
 
     this._days = modes.map(({ id, short, long }) => {
       const element = button(id >= 3 && id <= 9 ? "chip" : "chip special", short, change(() => {
@@ -131,9 +100,9 @@ export class EntryEditor {
 
     this._fields = node("fieldset", "");
     this._fields.append(
-      kinds, this._setpoint, node("div", "schedule-hint", t.scheduleDays), days,
+      ...this._values.elements, node("div", "schedule-hint", t.scheduleDays), days,
       row(t.scheduleAllDay, checkbox(this._allDay, (checked) => (this._allDay = checked))), ...this._times,
-      row(t.scheduleActivate, checkbox(Boolean(this._draft.need_activate), (checked) => (this._draft.need_activate = checked)))
+      row(t[this._plan.activate], checkbox(Boolean(this._draft.need_activate), (checked) => (this._draft.need_activate = checked)))
     );
     this.element.replaceChildren(this._fields, this._notice, actions);
   }
@@ -145,21 +114,13 @@ export class EntryEditor {
   _refresh() {
     const { t, hass, schedule } = this._context;
     const language = hass.locale?.language;
-    const draft = this._draft;
-    for (const { element, value } of this._kinds) {
-      const chosen = Object.entries(value).every(([key, expected]) => draft[key] === expected);
-      element.setAttribute("aria-pressed", String(chosen));
-    }
-    // A temperature mode this card does not know can be replaced, but not sent.
-    const known = CHOICES.some(({ value }) => value.temperature_mode === draft.temperature_mode);
-    this._setpoint.hidden = draft.temperature_mode !== "fixed";
-    this._target.textContent = `${format(draft.temperature, language)}°`;
+    this._values.refresh(this._context);
     for (const { element, id } of this._days) element.setAttribute("aria-pressed", String(this._modes.has(id)));
     for (const row of this._times) row.hidden = this._allDay;
 
     const entry = this._entry();
     // Somebody else changed this entry: saving would bring back what is gone.
-    const current = this._original ? modesWith(schedule, this._original) : [];
+    const current = this._original ? modesWith(this._plan, schedule, this._original) : [];
     const gone = this._originalModes.some((mode) => this._original && !current.includes(mode));
     let problem = "";
     if (gone) problem = t.scheduleChanged;
@@ -175,7 +136,7 @@ export class EntryEditor {
     }
     this._fields.disabled = this._saving;
     this._save.textContent = this._saving ? t.scheduleSaving : t.scheduleSave;
-    this._save.disabled = this._saving || Boolean(problem) || !known;
+    this._save.disabled = this._saving || Boolean(problem) || !this._values.valid();
     this._remove.disabled = this._saving || gone;
   }
 
@@ -183,10 +144,10 @@ export class EntryEditor {
   _cuts(entry, language) {
     const { t, schedule, modes } = this._context;
     const days = new Map();
-    for (const { mode, cuts } of changeEntry(schedule, this._original, entry, [...this._modes])) {
+    for (const { mode, cuts } of changeEntry(this._plan, schedule, this._original, entry, [...this._modes])) {
       for (const { entry: other, parts } of cuts) {
         const rest = parts.length ? parts.map((part) => formatRange(part, language, t)).join(", ") : t.scheduleRemoved;
-        const text = `${describe(other, language, t)} ${formatRange(other, language, t)} → ${rest}`;
+        const text = `${this._plan.describe(other, this._context)} ${formatRange(other, language, t)} → ${rest}`;
         days.set(text, [...(days.get(text) ?? []), mode]);
       }
     }
@@ -198,14 +159,14 @@ export class EntryEditor {
   async _send(entry) {
     const { hass, entity, schedule } = this._context;
     const session = this._session;
-    const days = changeEntry(schedule, this._original, entry, [...this._modes])
-      .map(({ mode, entries }) => ({ mode, entries: entries.map(toAction) }));
+    const days = changeEntry(this._plan, schedule, this._original, entry, [...this._modes])
+      .map(({ mode, entries }) => ({ mode, entries: entries.map(this._plan.toAction) }));
     this._saving = true;
     this._error = "";
     this._refresh();
     try {
       // Returns once the Miniserver has confirmed the new schedule.
-      await hass.callService("loxone", "set_schedule", { days }, { entity_id: entity });
+      await hass.callService("loxone", this._plan.action, { days }, { entity_id: entity });
       if (session === this._session) this._onDone();
     } catch (error) {
       if (session !== this._session) return;
