@@ -204,6 +204,11 @@ entity: sensor.heating_times
 name: Heating times # optional
 ```
 
+<p>
+  <img src="images/daytimer.png" alt="Schedule card: current entry, entries of the day, form to start a timer and activity log" width="520">
+  <img src="images/daytimer-schedule.png" alt="Weekly schedule with one bar for each weekday, and the form for an entry" width="520">
+</p>
+
 For the Loxone block **Schedule**, digital or analog. Tap the tile to open:
 
 - **Today:** what applies now and until when, and the entries of the day. An entry with a lock only applies after
