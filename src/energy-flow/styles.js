@@ -18,7 +18,7 @@ export const STYLE = `
 
   .flow {
     --node: clamp(66px, 22vw, 84px);
-    display: grid; grid-template-columns: var(--node) 1fr var(--node) 1fr var(--node); margin: 8px 0 16px;
+    display: grid; grid-template-columns: var(--node) 1fr var(--node) 1fr var(--node); margin-top: 8px;
   }
   .node { position: relative; display: block; align-self: start; width: var(--node); padding: 0; border-radius: 42px; background: none; }
   .node:disabled, .row:disabled { opacity: 1; filter: none; }
@@ -34,6 +34,8 @@ export const STYLE = `
   .node.idle { --colour: var(--secondary-text-color); }
   .node .value { font-size: 14px; font-weight: 500; white-space: nowrap; }
   .label { display: block; margin: 6px -12px 0; font-size: 13px; line-height: 1.3; text-align: center; color: var(--secondary-text-color); }
+  /* The line to the consumers starts below the circle too. */
+  .node.house .label { position: absolute; bottom: -12px; left: calc(100% - 14px); margin: 0; }
   /* The line to the house starts below the circle. */
   .node.production .label { position: absolute; top: 12px; left: 100%; margin: 0 0 0 8px; }
 
@@ -49,13 +51,41 @@ export const STYLE = `
   .wire.production::after { inset: 0 calc(50% - 5px); animation: down 1.1s linear infinite; }
   .wire.grid { grid-area: 3 / 2; }
   .wire.storage { grid-area: 3 / 4; }
+  .wire.trunk { grid-area: 3 / 3; min-height: 40px; margin-top: var(--node); --step: 10px 18px; }
+  .wire.trunk, .drop { --colour: var(--lox-house); }
+  .drop { --step: 10px 12px; }
+  .wire.trunk, .drop { --repeat: repeat-y; }
+  .wire.trunk::before, .drop::before { inset: 0 calc(50% - 1px); }
+  .wire.trunk::after { inset: 0 calc(50% - 5px); animation: down 1.1s linear infinite; }
+  .drop::after { inset: 0 calc(50% - 5px); animation: drop .75s linear infinite; }
   .wire.grid, .wire.storage { height: var(--node); --step: 18px 10px; --repeat: repeat-x; }
   .wire.grid::before, .wire.storage::before { inset: calc(50% - 1px) 0; }
   .wire.grid::after, .wire.storage::after { inset: calc(50% - 5px) 0; animation: right 1.1s linear infinite; }
   .wire.backwards::after { animation-direction: reverse; }
   @keyframes right { from { background-position: 0 50%; } to { background-position: 18px 50%; } }
   @keyframes down { from { background-position: 50% 0; } to { background-position: 50% 18px; } }
+  @keyframes drop { from { background-position: 50% 0; } to { background-position: 50% 12px; } }
   @media (prefers-reduced-motion: reduce) { .wire::after { animation: none !important; } }
+
+  /* Four in a row, so that the line from the house runs down between the second and the third to the next row.
+     The last row is centred below it. */
+  .consumers { --node: clamp(54px, 17vw, 72px); display: flex; flex-wrap: wrap; justify-content: center; margin-bottom: 4px; }
+  .cell { position: relative; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; width: 25%; padding-bottom: 12px; }
+  .cell::before, .cell.through::after { content: ""; position: absolute; background: var(--divider-color, rgba(127, 127, 127, .3)); }
+  .cell::before { top: 0; left: 0; right: 0; height: 2px; }
+  .cell:nth-child(4n + 1)::before { left: 50%; }
+  .cell:nth-child(4n)::before, .cell:last-child::before { right: 50%; }
+  .cell.through::after { top: 0; bottom: 0; right: -1px; width: 2px; }
+  .cell .drop { width: 10px; height: 24px; --dot: 6px; }
+  .cell .node { align-self: center; --colour: var(--lox-house); }
+  .cell .node.idle { --colour: var(--secondary-text-color); }
+  .cell .circle { border-width: 2px; }
+  .cell ha-icon { --mdc-icon-size: 20px; }
+  .cell .value { font-size: clamp(11px, 3vw, 12px); }
+  .cell .label {
+    display: -webkit-box; margin: 4px -4px 0; overflow: hidden; font-size: 12px; overflow-wrap: anywhere;
+    -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  }
 
   .rows { display: grid; gap: 6px; }
   .row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; text-align: left; }
@@ -63,15 +93,12 @@ export const STYLE = `
     display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
     color: var(--secondary-text-color); background: color-mix(in srgb, currentColor 18%, transparent);
   }
-  .row .icon.flowing { color: var(--lox-house); }
   .row .text { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
   .row .title, .row .detail { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .row .detail { font-size: 12px; color: var(--secondary-text-color); }
   .row .value { font-size: 15px; font-weight: 500; white-space: nowrap; }
   .row .chevron { flex: none; margin: 0 -6px 0 -4px; color: var(--secondary-text-color); --mdc-icon-size: 20px; }
   .row:disabled .chevron { visibility: hidden; }
-  .bar { height: 4px; margin-top: 5px; overflow: hidden; border-radius: 2px; background: var(--divider-color, rgba(127, 127, 127, .3)); }
-  .fill { display: block; height: 100%; border-radius: 2px; background: var(--lox-house); }
   .footer { margin-top: 12px; font-size: 13px; text-align: center; color: var(--secondary-text-color); }
 `;
 
@@ -90,7 +117,9 @@ export const CONTENT = `
       ${circle("house")}
       <div class="wire storage"></div>
       ${circle("storage")}
+      <div class="wire trunk"></div>
     </div>
+    <div class="consumers"></div>
     <div class="rows"></div>
     <div class="footer"></div>
 `;

@@ -62,7 +62,8 @@ export class LoxoneEnergyFlow extends LoxoneCard {
       label: $(`.node.${name} .label`), wire: $(`.wire.${name}`),
     });
     this._el = {
-      back: $(".back"), name: $("dialog > .name"), message: $(".message"), flow: $(".flow"), rows: $(".rows"),
+      back: $(".back"), name: $("dialog > .name"), message: $(".message"), flow: $(".flow"), trunk: $(".wire.trunk"), consumers: $(".consumers"),
+      rows: $(".rows"),
       footer: $(".footer"),
       circles: { Production: circle("production"), Grid: circle("grid"), Storage: circle("storage"), house: circle("house") },
     };
@@ -81,7 +82,7 @@ export class LoxoneEnergyFlow extends LoxoneCard {
     name.after(this._el.note);
     // The open groups from the outside in: uuids, or first the name of one of the SOURCES.
     this._path = [];
-    this._rows = new Map();
+    this._lists = new Map();
   }
 
   _show(path) {
@@ -173,6 +174,11 @@ export class LoxoneEnergyFlow extends LoxoneCard {
     };
   }
 
+  // The more power, the larger the dots.
+  _dot(value, unit) {
+    return `${Math.min(8, 5 + Math.abs(toKilowatts(value ?? 0, unit)) / 2)}px`;
+  }
+
   _renderCircles(flow, t) {
     const { circles } = this._el;
     for (const name of Object.keys(SOURCES)) {
@@ -186,7 +192,7 @@ export class LoxoneEnergyFlow extends LoxoneCard {
       wire.classList.toggle("flowing", flowing);
       // Without "backwards" the dots move down or to the right.
       wire.classList.toggle("backwards", flowing && (name === "Storage" ? value > 0 : value < 0));
-      if (flowing) wire.style.setProperty("--dot", `${Math.min(8, 5 + Math.abs(toKilowatts(value, flow.unit)) / 2)}px`);
+      if (flowing) wire.style.setProperty("--dot", this._dot(value, flow.unit));
       const action = nodes.length === 1 ? this._action(nodes[0], []) : nodes.length ? () => this._show([name]) : undefined;
       circles[name].open = action;
       button.disabled = !action;
@@ -195,22 +201,17 @@ export class LoxoneEnergyFlow extends LoxoneCard {
     circles.house.label.textContent = t.energyHouse;
   }
 
-  // The consumers, largest first; then the groups that also contain something else, without a share.
-  // Loxone draws them as circles around the house. Here they are a list, because a real system can have more than
-  // ten, which do not fit around the house on a phone.
-  _mainRows(flow, t) {
-    const share = (value) =>
-      isNumber(value) && flow.house > 0 ? Math.min(100, Math.max(0, (value / flow.house) * 100)) : undefined;
-    const rows = flow.consumers.map((item) => ({ ...this._nodeRow(item, [], t), share: share(item.value) }));
+  // In the order of Loxone, so that the circles stay where they are. Groups that also contain something else come
+  // last: what their value means is not known, so they show no direction.
+  _consumers(flow, t) {
+    const circles = flow.consumers.map((item) => ({ ...this._nodeRow(item, [], t), directed: true }));
     if (flow.rest) {
-      const { value } = flow.rest;
-      rows.push({
-        key: "rest", name: this._attributes().rest_name || t.energyRest, detail: t.energyNotTracked,
-        icon: ICONS.Load, value, share: share(value),
+      circles.push({
+        key: "rest", name: this._attributes().rest_name || t.energyRest, icon: ICONS.Load, value: flow.rest.value,
+        directed: true,
       });
     }
-    rows.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity) || 0);
-    return [...rows, ...flow.others.map((item) => this._nodeRow(item, [], t))];
+    return [...circles, ...flow.others.map((item) => this._nodeRow(item, [], t))];
   }
 
   _groupRows(group, t) {
@@ -234,48 +235,88 @@ export class LoxoneEnergyFlow extends LoxoneCard {
     };
   }
 
-  _createRow() {
-    const row = {
-      button: node("button", "row"), icon: document.createElement("ha-icon"), symbol: node("span", "icon"),
-      name: node("span", "title"), detail: node("span", "detail"), bar: node("span", "bar"), fill: node("span", "fill"),
-      value: node("span", "value"),
+  _createCircle() {
+    const circle = {
+      element: node("div", "cell"), wire: node("div", "wire drop"), button: node("button", "node"),
+      icon: document.createElement("ha-icon"), value: node("span", "value"), name: node("span", "label"),
     };
+    const ring = node("span", "circle");
+    ring.append(circle.icon, circle.value);
+    circle.button.append(ring, circle.name);
+    circle.element.append(circle.wire, circle.button);
+    return circle;
+  }
+
+  _createRow() {
+    const button = node("button", "row");
+    const row = {
+      element: button, button, icon: document.createElement("ha-icon"), name: node("span", "title"),
+      detail: node("span", "detail"), value: node("span", "value"),
+    };
+    const symbol = node("span", "icon");
     const text = node("span", "text");
     const chevron = document.createElement("ha-icon");
     chevron.className = "chevron";
     chevron.setAttribute("icon", "mdi:chevron-right");
-    row.symbol.append(row.icon);
-    row.bar.append(row.fill);
-    text.append(row.name, row.detail, row.bar);
-    row.button.append(row.symbol, text, row.value, chevron);
-    row.button.addEventListener("click", () => row.open());
+    symbol.append(row.icon);
+    text.append(row.name, row.detail);
+    button.append(symbol, text, row.value, chevron);
     return row;
   }
 
-  // Existing rows are kept, so that the focus stays and a tap is not lost.
-  _renderRows(items, unit) {
-    const rows = new Map();
+  // Existing elements are kept, so that the focus stays, a tap is not lost and the dots move on.
+  _renderList(list, items, create, unit) {
+    const previous = this._lists.get(list);
+    const entries = new Map();
     for (const item of items) {
-      const row = this._rows.get(item.key) ?? this._createRow();
-      rows.set(item.key, row);
-      row.open = item.open;
-      row.button.disabled = !item.open;
-      row.icon.setAttribute("icon", item.icon);
-      row.symbol.classList.toggle("flowing", isFlowing(item.value, unit));
-      row.name.textContent = item.name;
-      row.detail.textContent = item.detail ?? "";
-      row.detail.hidden = !item.detail;
-      row.bar.hidden = item.share === undefined;
-      row.fill.style.width = `${item.share ?? 0}%`;
-      row.value.textContent = this._power(item.value, unit);
+      let entry = previous?.get(item.key);
+      if (!entry) {
+        entry = create();
+        entry.button.addEventListener("click", () => entry.open());
+      }
+      entries.set(item.key, entry);
+      entry.open = item.open;
+      entry.button.disabled = !item.open;
+      entry.icon.setAttribute("icon", item.icon);
+      entry.name.textContent = item.name;
+      entry.value.textContent = this._power(item.value, unit);
     }
-    this._rows = rows;
-    const list = this._el.rows;
-    const buttons = [...rows.values()].map(({ button }) => button);
-    if (buttons.length === list.children.length && buttons.every((button, index) => button === list.children[index])) return;
-    const focused = this.shadowRoot.activeElement;
-    list.replaceChildren(...buttons);
-    if (buttons.includes(focused)) focused.focus({ preventScroll: true });
+    this._lists.set(list, entries);
+    const elements = [...entries.values()].map(({ element }) => element);
+    const same = elements.length === list.children.length && elements.every((element, i) => element === list.children[i]);
+    if (!same) {
+      const focused = this.shadowRoot.activeElement;
+      list.replaceChildren(...elements);
+      if (list.contains(focused)) focused.focus({ preventScroll: true });
+    }
+    return [...entries.values()];
+  }
+
+  _renderConsumers(flow, t) {
+    const items = this._consumers(flow, t);
+    const { consumers, trunk } = this._el;
+    const circles = this._renderList(consumers, items, this._createCircle, flow.unit);
+    circles.forEach(({ element, button, wire }, index) => {
+      const { value, directed } = items[index];
+      const flowing = isFlowing(value, flow.unit);
+      button.classList.toggle("idle", !flowing);
+      wire.classList.toggle("flowing", flowing && Boolean(directed));
+      wire.classList.toggle("backwards", value < 0);
+      // Another row follows: the line from the house goes on.
+      element.classList.toggle("through", index % 4 === 1 && Math.floor(index / 4) < Math.floor((items.length - 1) / 4));
+    });
+    trunk.hidden = !items.length;
+    trunk.classList.toggle("flowing", isFlowing(flow.house, flow.unit));
+    trunk.classList.toggle("backwards", flow.house < 0);
+    trunk.style.setProperty("--dot", this._dot(flow.house, flow.unit));
+  }
+
+  _renderRows(group, t, unit) {
+    const items = this._groupRows(group, t);
+    this._renderList(this._el.rows, items, this._createRow, unit).forEach(({ detail }, index) => {
+      detail.textContent = items[index].detail ?? "";
+      detail.hidden = !items[index].detail;
+    });
   }
 
   _render() {
@@ -285,7 +326,7 @@ export class LoxoneEnergyFlow extends LoxoneCard {
     const entity = this._hass.states[this._config.entity];
     const available = Boolean(entity) && entity.state !== "unavailable";
     const attr = available ? this._attributes() : {};
-    const flow = readFlow(entity?.state, attr);
+    const flow = readFlow(attr);
     const name = this._config.name || entity?.attributes.friendly_name || this._config.entity;
     const problem = !entity ? t.unknown : available ? "" : t.unavailable;
 
@@ -309,9 +350,12 @@ export class LoxoneEnergyFlow extends LoxoneCard {
     el.name.textContent = main ? name : group.title;
     el.message.hidden = !problem;
     el.message.textContent = problem;
-    el.flow.hidden = Boolean(problem) || !main;
-    if (main) this._renderCircles(flow, t);
-    this._renderRows(main ? this._mainRows(flow, t) : this._groupRows(group, t), flow.unit);
+    el.flow.hidden = el.consumers.hidden = Boolean(problem) || !main;
+    el.rows.hidden = main;
+    if (main) {
+      this._renderCircles(flow, t);
+      this._renderConsumers(flow, t);
+    } else this._renderRows(group, t, flow.unit);
 
     let footer = "";
     if (main) {

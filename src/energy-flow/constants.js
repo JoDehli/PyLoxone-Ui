@@ -3,11 +3,11 @@ export const CARD = "loxone-energy-flow";
 // Attribute device_type of the PyLoxone entity. Miniservers send "EFM"; the structure file also names the other one.
 export const DEVICE_TYPES = ["EFM", "EnergyFlowMonitor"];
 
-// The circles around the house. `attribute` holds the power; for the grid it is the state of the entity.
+// The circles around the house. `attribute` holds the power.
 // `positive` and `negative` name the direction, `none` is the text without a flow.
 export const SOURCES = {
   Production: { attribute: "production_power", positive: "energyProduction", negative: "energyProduction", none: "energyProduction" },
-  Grid: { positive: "energyGridImport", negative: "energyGridExport", none: "energyGrid" },
+  Grid: { attribute: "grid_power", positive: "energyGridImport", negative: "energyGridExport", none: "energyGrid" },
   Storage: { attribute: "storage_power", positive: "energyDischarging", negative: "energyCharging", none: "energyStorage" },
 };
 

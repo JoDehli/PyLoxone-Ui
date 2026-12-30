@@ -10,9 +10,7 @@ export const toKilowatts = (value, unit) => value * (KILOWATTS[unit] ?? 1);
 // As in Loxone, less than half a watt counts as no flow; otherwise the arrows would flicker.
 export const isFlowing = (value, unit) => isNumber(value) && Math.abs(toKilowatts(value, unit)) >= 0.0005;
 
-// A state is a text, "unknown" as long as there is no value.
 const numberOrNull = (value) => (isNumber(value) ? value : null);
-const readState = (state) => numberOrNull(Number.parseFloat(state));
 
 const childrenOf = (node) => (Array.isArray(node.nodes) ? node.nodes : []);
 
@@ -28,14 +26,15 @@ export const roleOf = (node) => {
   return types.size === 1 && (type === "Load" || SOURCES[type]) ? type : undefined;
 };
 
-export const readFlow = (state, attr) => {
+// From the attributes only: when the user picks another unit in Home Assistant, it converts the state but not them.
+export const readFlow = (attr) => {
   const nodes = Array.isArray(attr.nodes) ? attr.nodes : [];
-  const unit = attr.unit_of_measurement ?? "kW";
+  const unit = attr.power_unit ?? "kW";
   const types = new Set(nodes.flatMap(typesOf));
 
   const sources = {};
   for (const [name, { attribute }] of Object.entries(SOURCES)) {
-    const value = attribute ? numberOrNull(attr[attribute]) : readState(state);
+    const value = numberOrNull(attr[attribute]);
     // A system without production or storage has neither the nodes nor a value.
     const shown = name === "Grid" || types.has(name) || isFlowing(value, unit);
     sources[name] = { value, shown, nodes: nodes.filter((node) => roleOf(node) === name) };

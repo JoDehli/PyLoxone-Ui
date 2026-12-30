@@ -244,8 +244,8 @@ For the Loxone **Energy Flow Monitor**. The tile shows the grid import or export
 
 - **Grid, production and storage** around the **house**. The dots move in the direction of the energy; they stand
   still if the system is set to reduce motion. Production and storage are hidden if the monitor has none.
-- **Consumers**, largest first, with their share of the consumption of the house. **Other** is what no meter
-  records, if this is switched on in Loxone Config.
+- **Consumers** as circles below the house, in the order of Loxone. **Other** is what no meter records, if this is
+  switched on in Loxone Config.
 - A tap on a **group** lists what is in it, a tap on a **device** opens it in Home Assistant.
 - **Prices** for import and export.
 
