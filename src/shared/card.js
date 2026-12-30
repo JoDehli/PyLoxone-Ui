@@ -48,6 +48,7 @@ export class LoxoneCard extends HTMLElement {
       </ha-card>
       <dialog>
         <button class="close" data-aria="close">✕</button>
+        <button class="more-info" data-aria="moreInfo"><ha-icon icon="mdi:information-outline"></ha-icon></button>
         ${content}
       </dialog>`;
     const $ = (selector) => root.querySelector(selector);
@@ -60,6 +61,11 @@ export class LoxoneCard extends HTMLElement {
     const dialog = this._dialog;
     $(".tile").addEventListener("click", () => this.openDialog());
     $(".close").addEventListener("click", () => dialog.close());
+    $(".more-info").addEventListener("click", () => this._openMoreInfo());
+    // The same from a card opened by this one: this dialog would cover the one of Home Assistant too.
+    root.addEventListener("hass-more-info", (event) => {
+      if (event.target.matches("[embedded]")) dialog.close();
+    });
     // A click on the dimmed backdrop hits the dialog itself.
     dialog.addEventListener("click", (event) => {
       const box = dialog.getBoundingClientRect();
@@ -79,6 +85,15 @@ export class LoxoneCard extends HTMLElement {
       if (entity) this._historyDialog.open(entity, this._tileElements.title.textContent);
     });
     return $;
+  }
+
+  // The dialog of Home Assistant for the entity, with its attributes and settings. Sent by the card itself:
+  // inside the dialog this event opens the larger history.
+  _openMoreInfo() {
+    this._dialog.close();
+    this.dispatchEvent(new CustomEvent("hass-more-info", {
+      detail: { entityId: this._config.entity }, bubbles: true, composed: true,
+    }));
   }
 
   _renderTile({ colour, icon, title, state }) {

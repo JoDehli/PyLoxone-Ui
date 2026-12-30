@@ -19,7 +19,8 @@ Home Assistant theme.
 | [Loxone Schedule](#schedule-card)<br>`custom:loxone-daytimer` | Schedule (`Daytimer`) | `sensor` | current entry, timer, activate an entry, weekly schedule |
 | [Loxone Blind, Window and Gate](#blind-window-and-gate-card)<br>`custom:loxone-cover` | blind, shutter, curtain, awning (`Jalousie`), window (`Window`) and gate (`Gate`) | `cover` | move, stop, position, slats, shade, sun position automation |
 
-All cards show the **note** entered for the control in Loxone and its **activity log**. Their user
+All cards show the **note** entered for the control in Loxone and its **activity log**. The **ⓘ** at the top left
+opens the dialog of Home Assistant for the entity, for example to see its attributes. The user
 interface is available in English, German and Czech, following your Home Assistant language.
 
 The cards had German names up to version 0.6.2: `loxone-raumregelung`, `loxone-lichtsteuerung`,

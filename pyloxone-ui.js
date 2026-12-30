@@ -25,6 +25,7 @@ var cs_default = {
   colder: "Chladněji",
   warmer: "Tepleji",
   close: "Zavřít",
+  moreInfo: "Podrobnosti v Home Assistantu",
   until: "do",
   unknown: "Neznámý",
   unavailable: "Nedostupné",
@@ -242,6 +243,7 @@ var de_default = {
   colder: "Kälter",
   warmer: "Wärmer",
   close: "Schließen",
+  moreInfo: "Details in Home Assistant",
   until: "bis",
   unknown: "Unbekannt",
   unavailable: "Nicht verfügbar",
@@ -459,6 +461,7 @@ var en_default = {
   colder: "Colder",
   warmer: "Warmer",
   close: "Close",
+  moreInfo: "Details in Home Assistant",
   until: "until",
   unknown: "Unknown",
   unavailable: "Unavailable",
@@ -789,6 +792,12 @@ var BASE_STYLE = `
   dialog::backdrop { background: rgba(0, 0, 0, .55); }
   /* Header: the name centred, the X at the same height in the corner. */
   .close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; font-size: 20px; border-radius: 50%; }
+  .more-info {
+    position: absolute; top: 12px; left: 12px; display: grid; place-items: center; width: 36px; height: 36px;
+    border-radius: 50%; color: var(--secondary-text-color); background: none; --mdc-icon-size: 20px;
+  }
+  /* A view with a back button has it in the same corner. */
+  dialog:has(> .back:not([hidden])) > .more-info { display: none; }
   dialog > .name { display: flex; align-items: center; justify-content: center; min-height: 36px; margin: -4px 0 8px; padding: 0 44px; }
   .heat { color: var(--lox-heat); }
   .cool { color: var(--lox-cool); }
@@ -860,6 +869,7 @@ var LoxoneCard = class extends HTMLElement {
       </ha-card>
       <dialog>
         <button class="close" data-aria="close">✕</button>
+        <button class="more-info" data-aria="moreInfo"><ha-icon icon="mdi:information-outline"></ha-icon></button>
         ${content}
       </dialog>`;
     const $ = (selector) => root.querySelector(selector);
@@ -874,6 +884,10 @@ var LoxoneCard = class extends HTMLElement {
     const dialog = this._dialog;
     $(".tile").addEventListener("click", () => this.openDialog());
     $(".close").addEventListener("click", () => dialog.close());
+    $(".more-info").addEventListener("click", () => this._openMoreInfo());
+    root.addEventListener("hass-more-info", (event) => {
+      if (event.target.matches("[embedded]")) dialog.close();
+    });
     dialog.addEventListener("click", (event) => {
       const box = dialog.getBoundingClientRect();
       const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
@@ -889,6 +903,16 @@ var LoxoneCard = class extends HTMLElement {
       if (entity) this._historyDialog.open(entity, this._tileElements.title.textContent);
     });
     return $;
+  }
+  // The dialog of Home Assistant for the entity, with its attributes and settings. Sent by the card itself:
+  // inside the dialog this event opens the larger history.
+  _openMoreInfo() {
+    this._dialog.close();
+    this.dispatchEvent(new CustomEvent("hass-more-info", {
+      detail: { entityId: this._config.entity },
+      bubbles: true,
+      composed: true
+    }));
   }
   _renderTile({ colour, icon, title, state }) {
     const tile = this._tileElements;
