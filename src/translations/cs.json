@@ -196,5 +196,6 @@
   "hvacCoolDemand": "Požadavek na chlazení",
   "hvacNoDemand": "Žádný požadavek",
   "hvacDemandTitle": "Co ovlivňuje požadavek místnosti",
-  "hvacDemandText": "Požadavek závisí na velikosti místnosti a na tom, jak daleko je její teplota od cílové hodnoty.\n\nObsazené místnosti mají přednost: systém přepne na chlazení, jen pokud potřebují více chlazení než vytápění."
+  "hvacDemandText": "Požadavek závisí na velikosti místnosti a na tom, jak daleko je její teplota od cílové hodnoty.\n\nObsazené místnosti mají přednost: systém přepne na chlazení, jen pokud potřebují více chlazení než vytápění.",
+  "hvacTarget": "Cíl {}"
 }

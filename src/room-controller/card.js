@@ -3,6 +3,7 @@ import { endTimeMethods } from "./end-time.js";
 import { isSchedule } from "./schedule-data.js";
 import { ScheduleView } from "./schedule.js";
 import { CONTENT, STYLE } from "./styles.js";
+import { isCoolingTarget, targetTemperature } from "./target.js";
 import { temperatureMethods } from "./temperatures.js";
 import { formatUntil } from "./time.js";
 import { ActivityLog } from "../shared/activity-log.js";
@@ -152,12 +153,10 @@ export class LoxoneRoomController extends LoxoneCard {
 
   _step(delta) {
     const attr = this._attributes();
-    const operating = Number(attr.operating_mode);
     // With heating and cooling at the same time there are two limits instead of one setpoint.
     let key = "temperature";
     if (!isNumber(attr.temperature)) {
-      const cooling = [2, 5].includes(operating) || ([0, 3].includes(operating) && attr.hvac_action === "cooling");
-      key = cooling ? "target_temp_high" : "target_temp_low";
+      key = isCoolingTarget(attr) ? "target_temp_high" : "target_temp_low";
     }
     const next = isNumber(attr[key]) ? attr[key] + delta : null;
     const expected = next === null ? undefined : { [key]: next };
@@ -217,7 +216,7 @@ export class LoxoneRoomController extends LoxoneCard {
     el.sensors.textContent = sensors.join(" · ");
     el.sensors.hidden = !available || !sensors.length;
 
-    const cooling = [2, 5].includes(operating) || ([0, 3].includes(operating) && attr.hvac_action === "cooling");
+    const cooling = isCoolingTarget(attr);
     const colour = !available || operating === null || operating === -1 ? "" : cooling ? "cool" : "heat";
     el.actual.className = `actual ${colour}`;
     el.mode.className = `mode ${colour}`;
@@ -299,9 +298,7 @@ export class LoxoneRoomController extends LoxoneCard {
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = listOpen || !available;
     el.setpoint.hidden = !available || operating === -1 || listOpen;
-    // With heating and cooling at the same time the entity provides two limits instead of one setpoint.
-    const target = attr.temperature ?? (cooling ? attr.target_temp_high : attr.target_temp_low);
-    el.target.textContent = `${format(target, language)}°`;
+    el.target.textContent = `${format(targetTemperature(attr), language)}°`;
 
     // In the tile the status (if present) replaces the temperature mode so that it is not cut off.
     this._renderTile({

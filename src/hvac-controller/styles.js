@@ -69,6 +69,8 @@ export const STYLE = `
   .list { display: grid; gap: 6px; }
   .group { margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); }
   .room-detail { display: block; font-size: 12px; color: var(--secondary-text-color); }
+  .mode { justify-content: flex-start; }
+  .mode:disabled ha-icon { display: inline-flex; }
   .mode[aria-checked="true"] { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px; }
 `;
 

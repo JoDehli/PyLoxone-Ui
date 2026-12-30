@@ -5,10 +5,11 @@ import {
 import { readHint, readStatus } from "./status.js";
 import { CONTENT, STYLE } from "./styles.js";
 import { CARD as ROOM_CARD } from "../room-controller/constants.js";
+import { targetTemperature } from "../room-controller/target.js";
 import { formatUntil } from "../room-controller/time.js";
 import { ActivityLog } from "../shared/activity-log.js";
 import { LoxoneCard } from "../shared/card.js";
-import { format, isNumber } from "../shared/format.js";
+import { format, isNumber, textSpan } from "../shared/format.js";
 import { node } from "../shared/node.js";
 import { ControlNotes } from "../shared/notes.js";
 
@@ -101,9 +102,11 @@ export class LoxoneHvacController extends LoxoneCard {
     $(".more").addEventListener("click", () => this._setPicked(this._picked.value + LIMIT_STEP));
     $(".save").addEventListener("click", () => this._saveLimit());
 
-    this._modeButtons = MODES.map(({ mode, label, needs }) => {
+    this._modeButtons = MODES.map(({ mode, label, icon, needs }) => {
       const button = node("button", "row mode");
-      button.dataset.t = label;
+      const symbol = document.createElement("ha-icon");
+      setIcon(symbol, icon);
+      button.append(symbol, textSpan(label));
       button.setAttribute("role", "radio");
       button.addEventListener("click", () => {
         this._act("set_climate_controller_mode", { mode }, undefined, { operating_mode: mode });
@@ -305,12 +308,15 @@ export class LoxoneHvacController extends LoxoneCard {
     const rooms = (attr.room_controllers ?? []).map((room) => {
       const state = entities.get(room.uuid);
       const usable = Boolean(state) && state.state !== "unavailable";
-      const temperature = state?.attributes.current_temperature;
+      const climate = state?.attributes ?? {};
+      const temperature = climate.current_temperature;
+      // As in the room controller card: no target temperature when it is off.
+      const target = Number(climate.operating_mode) === -1 ? undefined : targetTemperature(climate);
       return {
         demand: Math.sign(room.demand ?? 0),
         name: room.name || state?.attributes.friendly_name || t.unknown,
         entity: usable ? state.entity_id : undefined,
-        detail: usable ? "" : state ? t.unavailable : "",
+        detail: usable ? (isNumber(target) ? t.hvacTarget.replace("{}", this._degrees(target)) : "") : state ? t.unavailable : "",
         temperature: usable && isNumber(temperature) ? this._degrees(temperature) : "",
       };
     }).sort((a, b) => a.name.localeCompare(b.name, language));
