@@ -35,6 +35,12 @@ export const BASE_STYLE = `
   dialog::backdrop { background: rgba(0, 0, 0, .55); }
   /* Header: the name centred, the X at the same height in the corner. */
   .close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; font-size: 20px; border-radius: 50%; }
+  .more-info {
+    position: absolute; top: 12px; left: 12px; display: grid; place-items: center; width: 36px; height: 36px;
+    border-radius: 50%; color: var(--secondary-text-color); background: none; --mdc-icon-size: 20px;
+  }
+  /* A view with a back button has it in the same corner. */
+  dialog:has(> .back:not([hidden])) > .more-info { display: none; }
   dialog > .name { display: flex; align-items: center; justify-content: center; min-height: 36px; margin: -4px 0 8px; padding: 0 44px; }
   .heat { color: var(--lox-heat); }
   .cool { color: var(--lox-cool); }
