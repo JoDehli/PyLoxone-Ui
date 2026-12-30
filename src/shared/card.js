@@ -87,12 +87,12 @@ export class LoxoneCard extends HTMLElement {
     return $;
   }
 
-  // The dialog of Home Assistant for the entity, with its attributes and settings. Sent by the card itself:
-  // inside the dialog this event opens the larger history.
-  _openMoreInfo() {
+  // The dialog of Home Assistant for the entity of the card or another one, with its attributes and settings.
+  // Sent by the card itself: inside the dialog this event opens the larger history.
+  _openMoreInfo(entityId = this._config.entity) {
     this._dialog.close();
     this.dispatchEvent(new CustomEvent("hass-more-info", {
-      detail: { entityId: this._config.entity }, bubbles: true, composed: true,
+      detail: { entityId }, bubbles: true, composed: true,
     }));
   }
 

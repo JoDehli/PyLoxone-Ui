@@ -1,0 +1,96 @@
+// The colours of the energy dashboard of Home Assistant; mixed with the text colour, the house is readable on
+// light and dark themes.
+export const STYLE = `
+  :host {
+    --lox-grid: var(--energy-grid-consumption-color, #488fc2);
+    --lox-solar: var(--energy-solar-color, #ff9800);
+    --lox-storage: var(--energy-battery-out-color, #4db6ac);
+    --lox-house: color-mix(in srgb, var(--deep-purple-color, #6e41ab) 65%, var(--primary-text-color));
+  }
+  .grid { --colour: var(--lox-grid); }
+  .production { --colour: var(--lox-solar); }
+  .storage { --colour: var(--lox-storage); }
+  .house { --colour: var(--lox-house); }
+  .tile .icon.grid { color: var(--colour); }
+  dialog > .name { color: var(--secondary-text-color); font-size: 14px; }
+  .back { position: absolute; top: 12px; left: 12px; width: 36px; height: 36px; border-radius: 50%; }
+  .message { padding: 24px 0; text-align: center; color: var(--secondary-text-color); }
+
+  .flow {
+    --node: clamp(66px, 22vw, 84px);
+    display: grid; grid-template-columns: var(--node) 1fr var(--node) 1fr var(--node); margin: 8px 0 16px;
+  }
+  .node { position: relative; display: block; align-self: start; width: var(--node); padding: 0; border-radius: 42px; background: none; }
+  .node:disabled, .row:disabled { opacity: 1; filter: none; }
+  .node.production { grid-area: 1 / 3; }
+  .node.grid { grid-area: 3 / 1; }
+  .node.house { grid-area: 3 / 3; }
+  .node.storage { grid-area: 3 / 5; }
+  .circle {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    box-sizing: border-box; height: var(--node); border: 2.5px solid var(--colour); border-radius: 50%;
+  }
+  .circle ha-icon { color: var(--colour); --mdc-icon-size: 24px; }
+  .node.idle { --colour: var(--secondary-text-color); }
+  .node .value { font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .label { display: block; margin: 6px -12px 0; font-size: 13px; line-height: 1.3; text-align: center; color: var(--secondary-text-color); }
+  /* The line to the house starts below the circle. */
+  .node.production .label { position: absolute; top: 12px; left: 100%; margin: 0 0 0 8px; }
+
+  /* Lines of two layers: the line itself and the dots moving along it. */
+  .wire { position: relative; }
+  .wire::before, .wire::after { content: ""; position: absolute; }
+  .wire::before { background: var(--divider-color, rgba(127, 127, 127, .3)); }
+  .wire.flowing::after {
+    background: radial-gradient(circle, var(--colour) calc(var(--dot) / 2), transparent calc(var(--dot) / 2 + .5px)) center / var(--step) var(--repeat);
+  }
+  .wire.production { grid-area: 2 / 3; height: 72px; --step: 10px 18px; --repeat: repeat-y; }
+  .wire.production::before { inset: 0 calc(50% - 1px); }
+  .wire.production::after { inset: 0 calc(50% - 5px); animation: down 1.1s linear infinite; }
+  .wire.grid { grid-area: 3 / 2; }
+  .wire.storage { grid-area: 3 / 4; }
+  .wire.grid, .wire.storage { height: var(--node); --step: 18px 10px; --repeat: repeat-x; }
+  .wire.grid::before, .wire.storage::before { inset: calc(50% - 1px) 0; }
+  .wire.grid::after, .wire.storage::after { inset: calc(50% - 5px) 0; animation: right 1.1s linear infinite; }
+  .wire.backwards::after { animation-direction: reverse; }
+  @keyframes right { from { background-position: 0 50%; } to { background-position: 18px 50%; } }
+  @keyframes down { from { background-position: 50% 0; } to { background-position: 50% 18px; } }
+  @media (prefers-reduced-motion: reduce) { .wire::after { animation: none !important; } }
+
+  .rows { display: grid; gap: 6px; }
+  .row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; text-align: left; }
+  .row .icon {
+    display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
+    color: var(--secondary-text-color); background: color-mix(in srgb, currentColor 18%, transparent);
+  }
+  .row .icon.flowing { color: var(--lox-house); }
+  .row .text { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
+  .row .title, .row .detail { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .row .detail { font-size: 12px; color: var(--secondary-text-color); }
+  .row .value { font-size: 15px; font-weight: 500; white-space: nowrap; }
+  .row .chevron { flex: none; margin: 0 -6px 0 -4px; color: var(--secondary-text-color); --mdc-icon-size: 20px; }
+  .row:disabled .chevron { visibility: hidden; }
+  .bar { height: 4px; margin-top: 5px; overflow: hidden; border-radius: 2px; background: var(--divider-color, rgba(127, 127, 127, .3)); }
+  .fill { display: block; height: 100%; border-radius: 2px; background: var(--lox-house); }
+  .footer { margin-top: 12px; font-size: 13px; text-align: center; color: var(--secondary-text-color); }
+`;
+
+const circle = (name) =>
+  `<button class="node ${name}"><span class="circle"><ha-icon></ha-icon><span class="value"></span></span><span class="label"></span></button>`;
+
+export const CONTENT = `
+    <button class="back" data-aria="back" hidden><ha-icon icon="mdi:arrow-left"></ha-icon></button>
+    <div class="name"></div>
+    <div class="message"></div>
+    <div class="flow">
+      ${circle("production")}
+      <div class="wire production"></div>
+      ${circle("grid")}
+      <div class="wire grid"></div>
+      ${circle("house")}
+      <div class="wire storage"></div>
+      ${circle("storage")}
+    </div>
+    <div class="rows"></div>
+    <div class="footer"></div>
+`;

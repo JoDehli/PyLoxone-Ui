@@ -198,5 +198,20 @@
   "hvacNoDemand": "Žádný požadavek",
   "hvacDemandTitle": "Co ovlivňuje požadavek místnosti",
   "hvacDemandText": "Požadavek závisí na velikosti místnosti a na tom, jak daleko je její teplota od cílové hodnoty.\n\nObsazené místnosti mají přednost: systém přepne na chlazení, jen pokud potřebují více chlazení než vytápění.",
-  "hvacTarget": "Cíl {}"
+  "hvacTarget": "Cíl {}",
+  "energyGrid": "Síť",
+  "energyGridImport": "Odběr ze sítě",
+  "energyGridExport": "Dodávka do sítě",
+  "energyProduction": "Výroba",
+  "energyStorage": "Úložiště",
+  "energyCharging": "Úložiště se nabíjí",
+  "energyDischarging": "Úložiště se vybíjí",
+  "energyHouse": "Dům",
+  "energyRest": "Ostatní",
+  "energyNotTracked": "Neměřeno",
+  "energyGroup": "Skupina ({})",
+  "energyTotal": "Celkem {}",
+  "energyPriceImport": "Odběr {}/kWh",
+  "energyPriceExport": "Dodávka {}/kWh",
+  "editorEnergyEntity": "Monitor toku energie (entita senzoru)"
 }
