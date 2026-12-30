@@ -9,12 +9,12 @@ export const CAN_HEAT = 1;
 export const CAN_COOL = 2;
 export const HAS_THRESHOLD = 16;
 
-// Order as in Loxone; `needs` is the capability required for the mode.
+// Order as in Loxone, symbols as in the room controller card; `needs` is the capability required for the mode.
 export const MODES = [
-  { mode: "auto", label: "auto" },
-  { mode: "heating", label: "heating", needs: CAN_HEAT },
-  { mode: "cooling", label: "cooling", needs: CAN_COOL },
-  { mode: "off", label: "off" },
+  { mode: "auto", label: "auto", icon: "mdi:sun-snowflake-variant" },
+  { mode: "heating", label: "heating", icon: "mdi:fire", needs: CAN_HEAT },
+  { mode: "cooling", label: "cooling", icon: "mdi:snowflake", needs: CAN_COOL },
+  { mode: "off", label: "off", icon: "mdi:home-off-outline" },
 ];
 
 // Attribute outdoor_temperature_mode -> name, and the message when there is no value.

@@ -188,7 +188,7 @@ the controller, not one of its percentage sensors.
 - **Outdoor**: the outdoor temperature and the zone it is in. **Edit limits** sets the outdoor temperature
   above which there is no heating and below which there is no cooling.
 - **Rooms**: heating and cooling demand in percent with the switch-on threshold. **See all rooms** lists the
-  rooms by demand; a tap opens the room controller.
+  rooms by demand with their actual and target temperature; a tap opens the room controller.
 - **Mode**: Auto, Heating, Cooling or Off, as far as the controller supports it. A running mode timer is
   shown, but can only be started and stopped in the Loxone app.
 

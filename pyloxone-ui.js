@@ -199,7 +199,8 @@ var cs_default = {
   hvacCoolDemand: "Požadavek na chlazení",
   hvacNoDemand: "Žádný požadavek",
   hvacDemandTitle: "Co ovlivňuje požadavek místnosti",
-  hvacDemandText: "Požadavek závisí na velikosti místnosti a na tom, jak daleko je její teplota od cílové hodnoty.\n\nObsazené místnosti mají přednost: systém přepne na chlazení, jen pokud potřebují více chlazení než vytápění."
+  hvacDemandText: "Požadavek závisí na velikosti místnosti a na tom, jak daleko je její teplota od cílové hodnoty.\n\nObsazené místnosti mají přednost: systém přepne na chlazení, jen pokud potřebují více chlazení než vytápění.",
+  hvacTarget: "Cíl {}"
 };
 
 // src/translations/de.json
@@ -401,7 +402,8 @@ var de_default = {
   hvacCoolDemand: "Kühlbedarf",
   hvacNoDemand: "Keine Anforderung",
   hvacDemandTitle: "Was beeinflusst den Raumbedarf",
-  hvacDemandText: "Der Bedarf richtet sich nach der Größe eines Raums und der Abweichung seiner Temperatur vom Zielwert.\n\nBelegte Räume haben Vorrang: Nur wenn sie mehr Kühlung als Wärme benötigen, schaltet das System auf Kühlen um."
+  hvacDemandText: "Der Bedarf richtet sich nach der Größe eines Raums und der Abweichung seiner Temperatur vom Zielwert.\n\nBelegte Räume haben Vorrang: Nur wenn sie mehr Kühlung als Wärme benötigen, schaltet das System auf Kühlen um.",
+  hvacTarget: "Soll {}"
 };
 
 // src/translations/en.json
@@ -603,7 +605,8 @@ var en_default = {
   hvacCoolDemand: "Cooling demand",
   hvacNoDemand: "No demand",
   hvacDemandTitle: "What affects room demand",
-  hvacDemandText: "The demand depends on the size of a room and on how far its temperature is from the target.\n\nOccupied rooms have priority: the system only switches to cooling if they need more cooling than heating."
+  hvacDemandText: "The demand depends on the size of a room and on how far its temperature is from the target.\n\nOccupied rooms have priority: the system only switches to cooling if they need more cooling than heating.",
+  hvacTarget: "Target {}"
 };
 
 // src/translations/index.js
@@ -1909,6 +1912,13 @@ var CONTENT = `
     <div class="history"></div>
 `;
 
+// src/room-controller/target.js
+var isCoolingTarget = (attr) => {
+  const operating = Number(attr.operating_mode);
+  return [2, 5].includes(operating) || [0, 3].includes(operating) && attr.hvac_action === "cooling";
+};
+var targetTemperature = (attr) => attr.temperature ?? (isCoolingTarget(attr) ? attr.target_temp_high : attr.target_temp_low);
+
 // src/room-controller/temperatures.js
 var temperatureMethods = {
   _addTemperatureRows() {
@@ -2260,11 +2270,9 @@ var LoxoneRoomController = class extends LoxoneCard {
   }
   _step(delta) {
     const attr = this._attributes();
-    const operating = Number(attr.operating_mode);
     let key = "temperature";
     if (!isNumber(attr.temperature)) {
-      const cooling = [2, 5].includes(operating) || [0, 3].includes(operating) && attr.hvac_action === "cooling";
-      key = cooling ? "target_temp_high" : "target_temp_low";
+      key = isCoolingTarget(attr) ? "target_temp_high" : "target_temp_low";
     }
     const next = isNumber(attr[key]) ? attr[key] + delta : null;
     const expected = next === null ? void 0 : { [key]: next };
@@ -2314,7 +2322,7 @@ var LoxoneRoomController = class extends LoxoneCard {
     if (isNumber(attr.co2)) sensors.push(`CO₂ ${Math.round(attr.co2)} ppm`);
     el.sensors.textContent = sensors.join(" · ");
     el.sensors.hidden = !available || !sensors.length;
-    const cooling = [2, 5].includes(operating) || [0, 3].includes(operating) && attr.hvac_action === "cooling";
+    const cooling = isCoolingTarget(attr);
     const colour = !available || operating === null || operating === -1 ? "" : cooling ? "cool" : "heat";
     el.actual.className = `actual ${colour}`;
     el.mode.className = `mode ${colour}`;
@@ -2381,8 +2389,7 @@ var LoxoneRoomController = class extends LoxoneCard {
     this._log.update(this._hass, this._config.entity, t);
     this._log.element.hidden = listOpen || !available;
     el.setpoint.hidden = !available || operating === -1 || listOpen;
-    const target = attr.temperature ?? (cooling ? attr.target_temp_high : attr.target_temp_low);
-    el.target.textContent = `${format(target, language)}°`;
+    el.target.textContent = `${format(targetTemperature(attr), language)}°`;
     this._renderTile({
       colour,
       icon: mode.icon,
@@ -3918,10 +3925,10 @@ var CAN_HEAT = 1;
 var CAN_COOL = 2;
 var HAS_THRESHOLD = 16;
 var MODES2 = [
-  { mode: "auto", label: "auto" },
-  { mode: "heating", label: "heating", needs: CAN_HEAT },
-  { mode: "cooling", label: "cooling", needs: CAN_COOL },
-  { mode: "off", label: "off" }
+  { mode: "auto", label: "auto", icon: "mdi:sun-snowflake-variant" },
+  { mode: "heating", label: "heating", icon: "mdi:fire", needs: CAN_HEAT },
+  { mode: "cooling", label: "cooling", icon: "mdi:snowflake", needs: CAN_COOL },
+  { mode: "off", label: "off", icon: "mdi:home-off-outline" }
 ];
 var OUTDOOR_MODES = {
   average_past_48h: { label: "hvacPast48", missing: "hvacNoPast48" },
@@ -4071,6 +4078,8 @@ var STYLE5 = `
   .list { display: grid; gap: 6px; }
   .group { margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); }
   .room-detail { display: block; font-size: 12px; color: var(--secondary-text-color); }
+  .mode { justify-content: flex-start; }
+  .mode:disabled ha-icon { display: inline-flex; }
   .mode[aria-checked="true"] { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px; }
 `;
 var CONTENT5 = `
@@ -4236,9 +4245,11 @@ var LoxoneHvacController = class extends LoxoneCard {
     $(".less").addEventListener("click", () => this._setPicked(this._picked.value - LIMIT_STEP));
     $(".more").addEventListener("click", () => this._setPicked(this._picked.value + LIMIT_STEP));
     $(".save").addEventListener("click", () => this._saveLimit());
-    this._modeButtons = MODES2.map(({ mode, label, needs }) => {
+    this._modeButtons = MODES2.map(({ mode, label, icon, needs }) => {
       const button = node("button", "row mode");
-      button.dataset.t = label;
+      const symbol = document.createElement("ha-icon");
+      setIcon(symbol, icon);
+      button.append(symbol, textSpan(label));
       button.setAttribute("role", "radio");
       button.addEventListener("click", () => {
         this._act("set_climate_controller_mode", { mode }, void 0, { operating_mode: mode });
@@ -4427,12 +4438,14 @@ var LoxoneHvacController = class extends LoxoneCard {
     const rooms = (attr.room_controllers ?? []).map((room) => {
       const state = entities.get(room.uuid);
       const usable = Boolean(state) && state.state !== "unavailable";
-      const temperature = state?.attributes.current_temperature;
+      const climate = state?.attributes ?? {};
+      const temperature = climate.current_temperature;
+      const target = Number(climate.operating_mode) === -1 ? void 0 : targetTemperature(climate);
       return {
         demand: Math.sign(room.demand ?? 0),
         name: room.name || state?.attributes.friendly_name || t.unknown,
         entity: usable ? state.entity_id : void 0,
-        detail: usable ? "" : state ? t.unavailable : "",
+        detail: usable ? isNumber(target) ? t.hvacTarget.replace("{}", this._degrees(target)) : "" : state ? t.unavailable : "",
         temperature: usable && isNumber(temperature) ? this._degrees(temperature) : ""
       };
     }).sort((a, b) => a.name.localeCompare(b.name, language));
