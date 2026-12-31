@@ -6,3 +6,4 @@ import "./cover/index.js";
 import "./central-light/index.js";
 import "./hvac-controller/index.js";
 import "./daytimer/index.js";
+import "./energy-flow/index.js";
