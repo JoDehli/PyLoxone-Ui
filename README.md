@@ -47,8 +47,8 @@ If you want to support my work on PyLoxone you can buy me a coffee:
 | Blocked directions and partial opening of a gate | 0.17.0 or newer |
 | Weekly schedule of the room controller card | 0.17.0 or newer |
 | HVAC controller card | 0.17.0 or newer |
-| Schedule card | newer than 0.17.0 |
-| Energy flow card | newer than 0.17.0 |
+| Schedule card | 0.18.0 or newer |
+| Energy flow card | 0.18.0 or newer |
 
 Where PyLoxone lacks an action, the card hides the part that needs it.
 
