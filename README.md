@@ -8,6 +8,9 @@ Home Assistant dashboard cards with a Loxone-like user experience, built for the
 [PyLoxone](https://github.com/JoDehli/PyLoxone) integration. The cards follow your active
 Home Assistant theme.
 
+> [!IMPORTANT]
+> [Loxone Cards](https://kristoffer-tungland.github.io/loxone-cards/) by [@kristoffer-tungland](https://github.com/kristoffer-tungland) will replace PyLoxone UI over time. The features of these cards will move there step by step. Your dashboards keep working, and you don't have to change anything now. See the [discussion](https://github.com/JoDehli/PyLoxone/discussions/645).
+
 ## Elements
 
 | Card | For the Loxone control | Entity | What you can do |
