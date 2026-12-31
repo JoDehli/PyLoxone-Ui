@@ -213,5 +213,14 @@
   "energyTotal": "Total {}",
   "energyPriceImport": "Import {}/kWh",
   "energyPriceExport": "Export {}/kWh",
+  "energyCharged": "Charged",
+  "energyDischarged": "Discharged",
+  "energyPeriod": "Period",
+  "energyLive": "Live",
+  "energyDay": "Day",
+  "energyWeek": "Week",
+  "energyMonth": "Month",
+  "energyYear": "Year",
+  "energyNoValues": "The values could not be loaded.",
   "editorEnergyEntity": "Energy flow monitor (sensor entity)"
 }

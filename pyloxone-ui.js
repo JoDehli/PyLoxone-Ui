@@ -216,6 +216,15 @@ var cs_default = {
   energyTotal: "Celkem {}",
   energyPriceImport: "Odběr {}/kWh",
   energyPriceExport: "Dodávka {}/kWh",
+  energyCharged: "Nabito",
+  energyDischarged: "Vybito",
+  energyPeriod: "Období",
+  energyLive: "Živě",
+  energyDay: "Den",
+  energyWeek: "Týden",
+  energyMonth: "Měsíc",
+  energyYear: "Rok",
+  energyNoValues: "Hodnoty se nepodařilo načíst.",
   editorEnergyEntity: "Monitor toku energie (entita senzoru)"
 };
 
@@ -435,6 +444,15 @@ var de_default = {
   energyTotal: "Summe {}",
   energyPriceImport: "Bezug {}/kWh",
   energyPriceExport: "Einspeisung {}/kWh",
+  energyCharged: "Geladen",
+  energyDischarged: "Entladen",
+  energyPeriod: "Zeitraum",
+  energyLive: "Live",
+  energyDay: "Tag",
+  energyWeek: "Woche",
+  energyMonth: "Monat",
+  energyYear: "Jahr",
+  energyNoValues: "Die Werte konnten nicht geladen werden.",
   editorEnergyEntity: "Energieflussmonitor (Sensor-Entität)"
 };
 
@@ -654,6 +672,15 @@ var en_default = {
   energyTotal: "Total {}",
   energyPriceImport: "Import {}/kWh",
   energyPriceExport: "Export {}/kWh",
+  energyCharged: "Charged",
+  energyDischarged: "Discharged",
+  energyPeriod: "Period",
+  energyLive: "Live",
+  energyDay: "Day",
+  energyWeek: "Week",
+  energyMonth: "Month",
+  energyYear: "Year",
+  energyNoValues: "The values could not be loaded.",
   editorEnergyEntity: "Energy flow monitor (sensor entity)"
 };
 
@@ -4610,10 +4637,31 @@ registerCard({
 // src/energy-flow/constants.js
 var CARD6 = "loxone-energy-flow";
 var DEVICE_TYPES2 = ["EFM", "EnergyFlowMonitor"];
+var LIVE = "actual";
+var PERIODS = { [LIVE]: "energyLive", day: "energyDay", week: "energyWeek", month: "energyMonth", year: "energyYear" };
+var REFRESH_MS = { [LIVE]: 15e3, day: 6e4, week: 6e4, month: 6e5, year: 6e5 };
 var SOURCES = {
-  Production: { attribute: "production_power", positive: "energyProduction", negative: "energyProduction", none: "energyProduction" },
-  Grid: { attribute: "grid_power", positive: "energyGridImport", negative: "energyGridExport", none: "energyGrid" },
-  Storage: { attribute: "storage_power", positive: "energyDischarging", negative: "energyCharging", none: "energyStorage" }
+  Production: {
+    attribute: "production_power",
+    positive: "energyProduction",
+    negative: "energyProduction",
+    none: "energyProduction",
+    totals: [{ key: "Production", label: "energyProduction" }]
+  },
+  Grid: {
+    attribute: "grid_power",
+    positive: "energyGridImport",
+    negative: "energyGridExport",
+    none: "energyGrid",
+    totals: [{ key: "Import", label: "energyGridImport", arrow: "→" }, { key: "Export", label: "energyGridExport", arrow: "←" }]
+  },
+  Storage: {
+    attribute: "storage_power",
+    positive: "energyDischarging",
+    negative: "energyCharging",
+    none: "energyStorage",
+    totals: [{ key: "Discharge", label: "energyDischarged", arrow: "←" }, { key: "Charge", label: "energyCharged", arrow: "→" }]
+  }
 };
 var ICONS = {
   Production: "mdi:solar-power-variant",
@@ -4675,7 +4723,33 @@ var readFlow = (attr) => {
     const known = house !== null && !others.length && consumers.every(({ value }) => isNumber(value));
     rest = { value: known ? consumers.reduce((sum, { value }) => sum - value, house) : null };
   }
-  return { unit, nodes, sources, house, consumers, others, rest };
+  return { unit, nodes, types, sources, house, consumers, others, rest };
+};
+var total = (value) => {
+  const number = typeof value === "string" && value.trim() ? Number(value) : value;
+  return isNumber(number) ? Math.abs(number) < 1e-6 ? 0 : number : null;
+};
+var nodeTotal = (uuid, reply) => {
+  const { total: value, totalNeg: back } = reply?.nodes?.[uuid] ?? {};
+  return { value: total(value), back: total(back) };
+};
+var remainder = (sum, parts) => [sum, ...parts].every(isNumber) ? parts.reduce((rest, value) => rest - value, sum) : null;
+var readTotals = (attr, reply) => {
+  const flow = readFlow(attr);
+  const values = reply?.values ?? {};
+  const sources = {};
+  for (const [name, { totals }] of Object.entries(SOURCES)) {
+    const amounts = totals.map(({ key }) => total(values[key]));
+    const shown = name === "Grid" || flow.types.has(name) || name === "Production" && amounts[0] > 0;
+    sources[name] = { ...flow.sources[name], amounts, shown };
+  }
+  const house = total(values.Consumption);
+  const used = flow.consumers.map(({ uuid }) => {
+    const { value, back } = nodeTotal(uuid, reply);
+    return value === null ? null : value - (back ?? 0);
+  });
+  const rest = flow.rest && { value: flow.others.length ? null : remainder(house, used) };
+  return { ...flow, unit: reply?.unit ?? "kWh", sources, house, rest };
 };
 
 // src/energy-flow/styles.js
@@ -4695,6 +4769,11 @@ var STYLE6 = `
   .back { position: absolute; top: 12px; left: 12px; width: 36px; height: 36px; border-radius: 50%; }
   .message { padding: 24px 0; text-align: center; color: var(--secondary-text-color); }
 
+  .periods { display: flex; gap: 6px; margin-bottom: 12px; }
+  .periods[hidden] { display: none; }
+  .periods button { flex: 1; min-width: 0; padding: 8px 2px; font-size: 13px; }
+  .periods button.current { outline: 2px solid var(--primary-color, #6fd34f); }
+
   .flow {
     --node: clamp(66px, 22vw, 84px);
     display: grid; grid-template-columns: var(--node) 1fr var(--node) 1fr var(--node); margin-top: 8px;
@@ -4711,7 +4790,9 @@ var STYLE6 = `
   }
   .circle ha-icon { color: var(--colour); --mdc-icon-size: 24px; }
   .node.idle { --colour: var(--secondary-text-color); }
-  .node .value { font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .node .value { font-size: clamp(12px, 3.6vw, 14px); font-weight: 500; white-space: pre; }
+  .node.both .value { font-size: clamp(10px, 2.9vw, 12px); line-height: 1.25; }
+  .node.both ha-icon { --mdc-icon-size: 20px; }
   .label { display: block; margin: 6px -12px 0; font-size: 13px; line-height: 1.3; text-align: center; color: var(--secondary-text-color); }
   /* The line to the consumers starts below the circle too. */
   .node.house .label { position: absolute; bottom: -12px; left: calc(100% - 14px); margin: 0; }
@@ -4775,7 +4856,7 @@ var STYLE6 = `
   .row .text { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
   .row .title, .row .detail { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .row .detail { font-size: 12px; color: var(--secondary-text-color); }
-  .row .value { font-size: 15px; font-weight: 500; white-space: nowrap; }
+  .row .value { font-size: 15px; font-weight: 500; white-space: pre; text-align: right; }
   .row .chevron { flex: none; margin: 0 -6px 0 -4px; color: var(--secondary-text-color); --mdc-icon-size: 20px; }
   .row:disabled .chevron { visibility: hidden; }
   .footer { margin-top: 12px; font-size: 13px; text-align: center; color: var(--secondary-text-color); }
@@ -4784,7 +4865,10 @@ var circle = (name) => `<button class="node ${name}"><span class="circle"><ha-ic
 var CONTENT6 = `
     <button class="back" data-aria="back" hidden><ha-icon icon="mdi:arrow-left"></ha-icon></button>
     <div class="name"></div>
-    <div class="message"></div>
+    <div class="periods" role="group" data-aria="energyPeriod">
+      ${Object.entries(PERIODS).map(([period, text]) => `<button data-period="${period}" data-t="${text}"></button>`).join("")}
+    </div>
+    <div class="message" role="status"></div>
     <div class="flow">
       ${circle("production")}
       <div class="wire production"></div>
@@ -4799,6 +4883,61 @@ var CONTENT6 = `
     <div class="rows"></div>
     <div class="footer"></div>
 `;
+
+// src/energy-flow/values.js
+var canRequest = (hass) => Boolean(hass?.services?.loxone?.get_energy_flow);
+var EnergyValues = class {
+  // onChange is called when an answer or an error has arrived.
+  constructor(onChange) {
+    this._onChange = onChange;
+    this._request = 0;
+    this.stop();
+  }
+  // Ends the refresh; an answer still on its way is discarded.
+  stop() {
+    this._request += 1;
+    clearTimeout(this._timer);
+    this.period = LIVE;
+    this.reply = void 0;
+    this.failed = false;
+  }
+  // Asks for `nodes` in `period` and again from time to time until the next call. `source` returns the current hass
+  // and the entity, or undefined while there is nothing to ask.
+  // After an error only the user starts the next request: a refused sign-in must not be repeated, because the
+  // Miniserver locks out clients that fail too often.
+  start(period, nodes, source) {
+    const previous = this.period === period ? this.reply : void 0;
+    this.stop();
+    this.period = period;
+    this.reply = previous;
+    if (period === LIVE && !nodes.length) return;
+    const request = this._request;
+    const ask = async () => {
+      const { hass, entity } = !document.hidden && source() || {};
+      if (hass) {
+        try {
+          const { response } = await hass.callService(
+            "loxone",
+            "get_energy_flow",
+            { device: entity, period, nodes },
+            void 0,
+            false,
+            true
+          );
+          if (request !== this._request) return;
+          this.reply = { ...response, nodes: { ...this.reply?.nodes, ...response.nodes } };
+        } catch {
+          if (request !== this._request) return;
+          this.failed = true;
+        }
+        this._onChange();
+        if (this.failed) return;
+      }
+      this._timer = setTimeout(ask, REFRESH_MS[period]);
+    };
+    ask();
+  }
+};
 
 // src/energy-flow/card.js
 var UPDATE_MS = 1e3;
@@ -4828,11 +4967,21 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
     if (!this.shadowRoot) this._build();
     if (previous && previous !== config.entity) {
       this._path = [];
+      this._period = LIVE;
+      this._values.stop();
       this._notes.reset();
+      if (this._dialog.open) this._request();
     }
     this._render();
   }
+  disconnectedCallback() {
+    this._values?.stop();
+  }
+  _onDialogClose() {
+    this._values.stop();
+  }
   _onDialogOpen() {
+    this._period = LIVE;
     this._show([]);
     this._notes.load(this._hass, this._config.entity);
   }
@@ -4848,6 +4997,7 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
     this._el = {
       back: $(".back"),
       name: $("dialog > .name"),
+      periods: $(".periods"),
       message: $(".message"),
       flow: $(".flow"),
       trunk: $(".wire.trunk"),
@@ -4864,6 +5014,15 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
       circles[source].button.addEventListener("click", () => circles[source].open());
     }
     back.addEventListener("click", () => this._show(this._path.slice(0, -1)));
+    this._period = LIVE;
+    this._values = new EnergyValues(() => this._render());
+    for (const button of this._el.periods.children) {
+      button.addEventListener("click", () => {
+        this._period = button.dataset.period;
+        this._request();
+        this._render();
+      });
+    }
     this._notes = new ControlNotes();
     this._el.note = node("div", "note");
     this._el.note.append(this._notes.element);
@@ -4874,7 +5033,40 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
   _show(path) {
     this._path = path;
     this._dialog.scrollTop = 0;
+    this._request();
     this._render();
+  }
+  get _live() {
+    return this._period === LIVE;
+  }
+  // Asks for what the open view shows and the sensor does not report.
+  _request() {
+    if (!canRequest(this._hass)) {
+      this._values.stop();
+      return;
+    }
+    const flow = readFlow(this._attributes());
+    let nodes = flow.nodes;
+    if (this._path.length) {
+      const group = this._group(flow, {});
+      nodes = [group, ...group?.nodes ?? []];
+    } else if (this._live) nodes = this._storageNode(flow) ?? [];
+    const uuids = [nodes].flat().map((item) => item?.uuid).filter(Boolean);
+    this._values.start(this._period, uuids, () => {
+      const entity = this._config.entity;
+      const state = this._hass.states[entity]?.state;
+      return state && state !== "unavailable" ? { hass: this._hass, entity } : void 0;
+    });
+  }
+  // The storage whose level is shown. The level of several ones cannot be combined without their capacity.
+  _storageNode(flow) {
+    const { nodes } = flow.sources.Storage;
+    return nodes.length === 1 && nodes[0].type === "Storage" ? nodes[0] : void 0;
+  }
+  // "56 %", or an empty text if the level is not known.
+  _level(uuid) {
+    const level = this._live && uuid ? this._values.reply?.nodes?.[uuid]?.storage : void 0;
+    return isNumber(level) ? `${Math.round(level).toLocaleString(this._hass.locale?.language)} %` : "";
   }
   // Called for every change in Home Assistant. What the user does calls _render directly.
   _update() {
@@ -4901,6 +5093,30 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
       maximumFractionDigits: digits
     });
     return `${number} ${unit}`;
+  }
+  // One decimal place as in Loxone; large totals in the next unit.
+  _energy(value, unit) {
+    if (!isNumber(value)) return "–";
+    const larger = { Wh: "kWh", kWh: "MWh", MWh: "GWh" }[unit];
+    if (larger && Math.abs(value) >= 1e3) return this._energy(value / 1e3, larger);
+    const digits = unit === "Wh" ? 0 : 1;
+    const size = 10 ** digits;
+    const number = (Math.round(value * size) / size || 0).toLocaleString(this._hass.locale?.language, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+    return `${number} ${unit}`;
+  }
+  // The value of a node as { value, back, text }; a total in the other direction gets a line of its own, with a minus.
+  _amount(item, unit) {
+    if (this._live) {
+      const value2 = nodeValue({ ...item, value: item.value ?? this._values.reply?.nodes?.[item.uuid]?.actual });
+      return { value: value2, text: this._power(value2, unit) };
+    }
+    const { value, back } = nodeTotal(item.uuid, this._values.reply);
+    const lines = [this._energy(value, unit)];
+    if (back) lines.push(this._energy(-back, unit));
+    return { value, back, text: lines.join("\n") };
   }
   _price(value) {
     const { currency } = this._hass.config ?? {};
@@ -4935,8 +5151,8 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
     let group = { nodes: flow.nodes };
     for (const step of this._path) {
       if (SOURCES[step]) {
-        const { nodes, value } = flow.sources[step];
-        group = { title: t[SOURCES[step].none], nodes, value };
+        const { nodes, value, amounts } = flow.sources[step];
+        group = { title: t[SOURCES[step].none], nodes, value, amounts };
       } else group = group.nodes?.find(({ uuid }) => uuid === step);
       if (!group) return void 0;
     }
@@ -4944,15 +5160,31 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
   }
   // Label and value of one of the SOURCES.
   _sourceTexts(name, flow, t) {
-    const { value } = flow.sources[name];
+    const { value, amounts } = flow.sources[name];
+    if (amounts) {
+      const { totals, none } = SOURCES[name];
+      const texts3 = amounts.map((amount) => this._energy(amount, flow.unit));
+      const described = totals.map(({ label }, index) => `${t[label]} ${texts3[index]}`).join(", ");
+      return {
+        flowing: false,
+        used: amounts.some((amount) => amount > 0),
+        label: t[none],
+        power: totals.map(({ arrow }, index) => arrow ? `${arrow} ${texts3[index]}` : texts3[index]).join("\n"),
+        described
+      };
+    }
     const flowing = isFlowing(value, flow.unit);
     const texts2 = SOURCES[name];
     return {
       flowing,
+      used: flowing,
       label: t[flowing ? texts2[value > 0 ? "positive" : "negative"] : texts2.none],
       // The label names the direction; production has none, so a system that consumes keeps its minus.
       power: this._power(name === "Production" || !flowing ? value : Math.abs(value), flow.unit)
     };
+  }
+  _value(value, unit) {
+    return this._live ? this._power(value, unit) : this._energy(value, unit);
   }
   // The more power, the larger the dots.
   _dot(value, unit) {
@@ -4963,10 +5195,14 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
     for (const name of Object.keys(SOURCES)) {
       const { value, shown, nodes } = flow.sources[name];
       const { button, label, value: text, wire } = circles[name];
-      const { flowing, ...texts2 } = this._sourceTexts(name, flow, t);
+      const { flowing, used, ...texts2 } = this._sourceTexts(name, flow, t);
+      const level = name === "Storage" && this._level(this._storageNode(flow)?.uuid);
       button.hidden = wire.hidden = !shown;
-      button.classList.toggle("idle", !flowing);
-      label.textContent = texts2.label;
+      button.classList.toggle("idle", !used);
+      button.classList.toggle("both", texts2.power.includes("\n"));
+      if (texts2.described) button.setAttribute("aria-label", texts2.described);
+      else button.removeAttribute("aria-label");
+      label.textContent = level ? `${texts2.label} · ${level}` : texts2.label;
       text.textContent = texts2.power;
       wire.classList.toggle("flowing", flowing);
       wire.classList.toggle("backwards", flowing && (name === "Storage" ? value > 0 : value < 0));
@@ -4975,44 +5211,51 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
       circles[name].open = action;
       button.disabled = !action;
     }
-    circles.house.value.textContent = this._power(flow.house, flow.unit);
+    circles.house.value.textContent = this._value(flow.house, flow.unit);
     circles.house.label.textContent = t.energyHouse;
   }
   // In the order of Loxone, so that the circles stay where they are. Groups that also contain something else come
   // last: what their value means is not known, so they show no direction.
   _consumers(flow, t) {
-    const circles = flow.consumers.map((item) => ({ ...this._nodeRow(item, [], t), directed: true }));
+    const circles = flow.consumers.map((item) => ({ ...this._nodeRow(item, [], t, flow.unit), directed: true }));
     if (flow.rest) {
       circles.push({
         key: "rest",
         name: this._attributes().rest_name || t.energyRest,
         icon: ICONS.Load,
         value: flow.rest.value,
+        text: this._value(flow.rest.value, flow.unit),
         directed: true
       });
     }
-    return [...circles, ...flow.others.map((item) => this._nodeRow(item, [], t))];
+    return [...circles, ...flow.others.map((item) => this._nodeRow(item, [], t, flow.unit))];
   }
-  _groupRows(group, t) {
-    const rows = (group.nodes ?? []).map((item) => this._nodeRow(item, this._path, t));
+  _groupRows(group, t, unit) {
+    const rows = (group.nodes ?? []).map((item) => this._nodeRow(item, this._path, t, unit));
     if (group.show_rest) {
+      const net = ({ value: value2, back }) => isNumber(value2) ? value2 - (back ?? 0) : null;
+      const sum = this._live ? this._values.reply?.nodes?.[group.uuid]?.actual : net(this._amount(group, unit));
+      const value = roleOf(group) === "Load" ? remainder(sum, rows.map(net)) : null;
       rows.push({
         key: "rest",
         name: group.rest_name || t.energyRest,
         detail: t.energyNotTracked,
         icon: ICONS.Load,
-        value: null
+        value,
+        text: this._value(value, unit)
       });
     }
     return rows;
   }
-  _nodeRow(item, path, t) {
+  _nodeRow(item, path, t, unit) {
+    const texts2 = [item.nodes?.length ? t.energyGroup.replace("{}", item.nodes.length) : this._linked(item).room];
+    if (item.type === "Storage") texts2.push(this._level(item.uuid));
     return {
+      ...this._amount(item, unit),
       key: item.uuid,
       name: item.title,
-      detail: item.nodes?.length ? t.energyGroup.replace("{}", item.nodes.length) : this._linked(item).room,
+      detail: texts2.filter(Boolean).join(" · "),
       icon: iconOf(item),
-      value: nodeValue(item),
       open: this._action(item, path)
     };
   }
@@ -5052,7 +5295,7 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
     return row;
   }
   // Existing elements are kept, so that the focus stays, a tap is not lost and the dots move on.
-  _renderList(list, items, create, unit) {
+  _renderList(list, items, create) {
     const previous = this._lists.get(list);
     const entries = /* @__PURE__ */ new Map();
     for (const item of items) {
@@ -5066,7 +5309,7 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
       entry.button.disabled = !item.open;
       entry.icon.setAttribute("icon", item.icon);
       entry.name.textContent = item.name;
-      entry.value.textContent = this._power(item.value, unit);
+      entry.value.textContent = item.text;
     }
     this._lists.set(list, entries);
     const elements = [...entries.values()].map(({ element }) => element);
@@ -5081,23 +5324,24 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
   _renderConsumers(flow, t) {
     const items = this._consumers(flow, t);
     const { consumers, trunk } = this._el;
-    const circles = this._renderList(consumers, items, this._createCircle, flow.unit);
+    const circles = this._renderList(consumers, items, this._createCircle);
     circles.forEach(({ element, button, wire }, index) => {
-      const { value, directed } = items[index];
-      const flowing = isFlowing(value, flow.unit);
-      button.classList.toggle("idle", !flowing);
+      const { value, back, directed } = items[index];
+      const flowing = this._live && isFlowing(value, flow.unit);
+      button.classList.toggle("idle", this._live ? !flowing : !value && !back);
+      button.classList.toggle("both", Boolean(back));
       wire.classList.toggle("flowing", flowing && Boolean(directed));
       wire.classList.toggle("backwards", value < 0);
       element.classList.toggle("through", index % 4 === 1 && Math.floor(index / 4) < Math.floor((items.length - 1) / 4));
     });
     trunk.hidden = !items.length;
-    trunk.classList.toggle("flowing", isFlowing(flow.house, flow.unit));
+    trunk.classList.toggle("flowing", this._live && isFlowing(flow.house, flow.unit));
     trunk.classList.toggle("backwards", flow.house < 0);
     trunk.style.setProperty("--dot", this._dot(flow.house, flow.unit));
   }
   _renderRows(group, t, unit) {
-    const items = this._groupRows(group, t);
-    this._renderList(this._el.rows, items, this._createRow, unit).forEach(({ detail }, index) => {
+    const items = this._groupRows(group, t, unit);
+    this._renderList(this._el.rows, items, this._createRow).forEach(({ detail }, index) => {
       detail.textContent = items[index].detail ?? "";
       detail.hidden = !items[index].detail;
     });
@@ -5109,17 +5353,21 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
     const entity = this._hass.states[this._config.entity];
     const available = Boolean(entity) && entity.state !== "unavailable";
     const attr = available ? this._attributes() : {};
-    const flow = readFlow(attr);
+    const live = readFlow(attr);
     const name = this._config.name || entity?.attributes.friendly_name || this._config.entity;
     const problem = !entity ? t.unknown : available ? "" : t.unavailable;
-    const grid = this._sourceTexts("Grid", flow, t);
+    const grid = this._sourceTexts("Grid", live, t);
     this._renderTile({
       colour: grid.flowing ? "grid" : "",
       icon: ICONS.Grid,
       title: name,
-      state: problem || (flow.sources.Grid.value === null ? t.unknown : `${grid.label} ${grid.power}`)
+      state: problem || (live.sources.Grid.value === null ? t.unknown : `${grid.label} ${grid.power}`)
     });
     if (!this._dialog.open) return;
+    const returned = available && this._available === false;
+    this._available = available;
+    if (returned && !this._values.failed) this._request();
+    const flow = this._live ? live : readTotals(attr, this._values.reply);
     let group = this._group(flow, t);
     if (!group) {
       this._path = [];
@@ -5129,8 +5377,15 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
     el.back.hidden = main;
     el.note.hidden = !main;
     el.name.textContent = main ? name : group.title;
-    el.message.hidden = !problem;
-    el.message.textContent = problem;
+    el.periods.hidden = Boolean(problem) || !canRequest(this._hass);
+    for (const button of el.periods.children) {
+      const current = button.dataset.period === this._period;
+      button.classList.toggle("current", current);
+      button.setAttribute("aria-pressed", current);
+    }
+    const failed = this._values.failed && (!this._live || !main) ? t.energyNoValues : "";
+    el.message.hidden = !problem && !failed;
+    el.message.textContent = problem || failed;
     el.flow.hidden = el.consumers.hidden = Boolean(problem) || !main;
     el.rows.hidden = main;
     if (main) {
@@ -5141,8 +5396,11 @@ var LoxoneEnergyFlow = class extends LoxoneCard {
     if (main) {
       const prices = [["energyPriceImport", attr.price_import], ["energyPriceExport", attr.price_export]];
       footer = prices.filter(([, price]) => isNumber(price)).map(([key, price]) => t[key].replace("{}", this._price(price))).join(" · ");
-    } else if (isNumber(group.value)) {
-      footer = t.energyTotal.replace("{}", this._power(nodeValue(group), flow.unit));
+    } else if (group.amounts) {
+      footer = SOURCES[this._path[0]].totals.map(({ label }, index) => `${t[label]} ${this._energy(group.amounts[index], flow.unit)}`).join(" · ");
+    } else {
+      const { value, text } = this._amount(group, flow.unit);
+      if (isNumber(value)) footer = t.energyTotal.replace("{}", text.replace("\n", " / "));
     }
     el.footer.textContent = footer;
     el.footer.hidden = !footer;

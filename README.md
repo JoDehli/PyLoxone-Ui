@@ -17,7 +17,7 @@ Home Assistant theme.
 | [Loxone Central Light](#central-light-card)<br>`custom:loxone-central-light` | Central lighting (`CentralLightController`) | `light` | all on and off, each light controller on or off, open it |
 | [Loxone HVAC Controller](#hvac-controller-card)<br>`custom:loxone-hvac-controller` | HVAC Controller, Heating and Cooling Controller (`ClimateControllerUS`) | `sensor` | mode, outdoor temperature limits, demand, open the rooms |
 | [Loxone Blind, Window and Gate](#blind-window-and-gate-card)<br>`custom:loxone-cover` | blind, shutter, curtain, awning (`Jalousie`), window (`Window`) and gate (`Gate`) | `cover` | move, stop, position, slats, shade, sun position automation |
-| [Loxone Energy Flow](#energy-flow-card)<br>`custom:loxone-energy-flow` | Energy Flow Monitor (`EFM`) | `sensor` | live power of grid, production, storage and house, consumers, prices |
+| [Loxone Energy Flow](#energy-flow-card)<br>`custom:loxone-energy-flow` | Energy Flow Monitor (`EFM`) | `sensor` | power now and energy per day, week, month and year of grid, production, storage, house and consumers, prices |
 
 All cards show the **note** entered for the control in Loxone and, except for the energy flow card, its
 **activity log**. The **ⓘ** at the top left
@@ -247,9 +247,12 @@ For the Loxone **Energy Flow Monitor**. The tile shows the grid import or export
 - **Consumers** as circles below the house, in the order of Loxone. **Other** is what no meter records, if this is
   switched on in Loxone Config.
 - A tap on a **group** lists what is in it, a tap on a **device** opens it in Home Assistant.
+- **Live, day, week, month, year**: the power now or the energy of the current day, week, month or year. Grid and
+  storage then show both directions.
 - **Prices** for import and export.
 
-Not available yet: the values inside a group, the storage level, and the totals per day, week, month and year.
+The energy per period, the values inside a group and the storage level are requested from the Miniserver while the
+dialog is open. After an error the card asks again when you choose a period or view, or open the dialog again.
 
 ## Development
 

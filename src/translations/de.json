@@ -213,5 +213,14 @@
   "energyTotal": "Summe {}",
   "energyPriceImport": "Bezug {}/kWh",
   "energyPriceExport": "Einspeisung {}/kWh",
+  "energyCharged": "Geladen",
+  "energyDischarged": "Entladen",
+  "energyPeriod": "Zeitraum",
+  "energyLive": "Live",
+  "energyDay": "Tag",
+  "energyWeek": "Woche",
+  "energyMonth": "Monat",
+  "energyYear": "Jahr",
+  "energyNoValues": "Die Werte konnten nicht geladen werden.",
   "editorEnergyEntity": "Energieflussmonitor (Sensor-Entität)"
 }

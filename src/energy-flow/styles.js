@@ -1,3 +1,5 @@
+import { PERIODS } from "./constants.js";
+
 // The colours of the energy dashboard of Home Assistant; mixed with the text colour, the house is readable on
 // light and dark themes.
 export const STYLE = `
@@ -16,6 +18,11 @@ export const STYLE = `
   .back { position: absolute; top: 12px; left: 12px; width: 36px; height: 36px; border-radius: 50%; }
   .message { padding: 24px 0; text-align: center; color: var(--secondary-text-color); }
 
+  .periods { display: flex; gap: 6px; margin-bottom: 12px; }
+  .periods[hidden] { display: none; }
+  .periods button { flex: 1; min-width: 0; padding: 8px 2px; font-size: 13px; }
+  .periods button.current { outline: 2px solid var(--primary-color, #6fd34f); }
+
   .flow {
     --node: clamp(66px, 22vw, 84px);
     display: grid; grid-template-columns: var(--node) 1fr var(--node) 1fr var(--node); margin-top: 8px;
@@ -32,7 +39,9 @@ export const STYLE = `
   }
   .circle ha-icon { color: var(--colour); --mdc-icon-size: 24px; }
   .node.idle { --colour: var(--secondary-text-color); }
-  .node .value { font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .node .value { font-size: clamp(12px, 3.6vw, 14px); font-weight: 500; white-space: pre; }
+  .node.both .value { font-size: clamp(10px, 2.9vw, 12px); line-height: 1.25; }
+  .node.both ha-icon { --mdc-icon-size: 20px; }
   .label { display: block; margin: 6px -12px 0; font-size: 13px; line-height: 1.3; text-align: center; color: var(--secondary-text-color); }
   /* The line to the consumers starts below the circle too. */
   .node.house .label { position: absolute; bottom: -12px; left: calc(100% - 14px); margin: 0; }
@@ -96,7 +105,7 @@ export const STYLE = `
   .row .text { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
   .row .title, .row .detail { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .row .detail { font-size: 12px; color: var(--secondary-text-color); }
-  .row .value { font-size: 15px; font-weight: 500; white-space: nowrap; }
+  .row .value { font-size: 15px; font-weight: 500; white-space: pre; text-align: right; }
   .row .chevron { flex: none; margin: 0 -6px 0 -4px; color: var(--secondary-text-color); --mdc-icon-size: 20px; }
   .row:disabled .chevron { visibility: hidden; }
   .footer { margin-top: 12px; font-size: 13px; text-align: center; color: var(--secondary-text-color); }
@@ -108,7 +117,10 @@ const circle = (name) =>
 export const CONTENT = `
     <button class="back" data-aria="back" hidden><ha-icon icon="mdi:arrow-left"></ha-icon></button>
     <div class="name"></div>
-    <div class="message"></div>
+    <div class="periods" role="group" data-aria="energyPeriod">
+      ${Object.entries(PERIODS).map(([period, text]) => `<button data-period="${period}" data-t="${text}"></button>`).join("")}
+    </div>
+    <div class="message" role="status"></div>
     <div class="flow">
       ${circle("production")}
       <div class="wire production"></div>

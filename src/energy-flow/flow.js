@@ -52,5 +52,42 @@ export const readFlow = (attr) => {
     const known = house !== null && !others.length && consumers.every(({ value }) => isNumber(value));
     rest = { value: known ? consumers.reduce((sum, { value }) => sum - value, house) : null };
   }
-  return { unit, nodes, sources, house, consumers, others, rest };
+  return { unit, nodes, types, sources, house, consumers, others, rest };
+};
+
+// The structure file shows numbers as texts in one of its examples. As in Loxone, tiny totals count as 0.
+const total = (value) => {
+  const number = typeof value === "string" && value.trim() ? Number(value) : value;
+  return isNumber(number) ? (Math.abs(number) < 1e-6 ? 0 : number) : null;
+};
+
+// The energy of a node in a period: `value` in its usual direction, `back` in the other one.
+export const nodeTotal = (uuid, reply) => {
+  const { total: value, totalNeg: back } = reply?.nodes?.[uuid] ?? {};
+  return { value: total(value), back: total(back) };
+};
+
+// What is left of `sum` without the `parts`, or null if one of them is not known.
+export const remainder = (sum, parts) =>
+  [sum, ...parts].every(isNumber) ? parts.reduce((rest, value) => rest - value, sum) : null;
+
+// Like readFlow, but for the answer to a period. `amounts` of a source are the values of its `totals`.
+export const readTotals = (attr, reply) => {
+  const flow = readFlow(attr);
+  const values = reply?.values ?? {};
+  const sources = {};
+  for (const [name, { totals }] of Object.entries(SOURCES)) {
+    const amounts = totals.map(({ key }) => total(values[key]));
+    // Without a storage the Miniserver reports the grid import as "Discharge", so only a node proves a storage.
+    const shown = name === "Grid" || flow.types.has(name) || (name === "Production" && amounts[0] > 0);
+    sources[name] = { ...flow.sources[name], amounts, shown };
+  }
+  const house = total(values.Consumption);
+  // The Miniserver leaves the rest out of its answer.
+  const used = flow.consumers.map(({ uuid }) => {
+    const { value, back } = nodeTotal(uuid, reply);
+    return value === null ? null : value - (back ?? 0);
+  });
+  const rest = flow.rest && { value: flow.others.length ? null : remainder(house, used) };
+  return { ...flow, unit: reply?.unit ?? "kWh", sources, house, rest };
 };

@@ -213,5 +213,14 @@
   "energyTotal": "Celkem {}",
   "energyPriceImport": "Odběr {}/kWh",
   "energyPriceExport": "Dodávka {}/kWh",
+  "energyCharged": "Nabito",
+  "energyDischarged": "Vybito",
+  "energyPeriod": "Období",
+  "energyLive": "Živě",
+  "energyDay": "Den",
+  "energyWeek": "Týden",
+  "energyMonth": "Měsíc",
+  "energyYear": "Rok",
+  "energyNoValues": "Hodnoty se nepodařilo načíst.",
   "editorEnergyEntity": "Monitor toku energie (entita senzoru)"
 }
