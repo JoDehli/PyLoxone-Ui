@@ -17,8 +17,10 @@ Home Assistant theme.
 | [Loxone Central Light](#central-light-card)<br>`custom:loxone-central-light` | Central lighting (`CentralLightController`) | `light` | all on and off, each light controller on or off, open it |
 | [Loxone HVAC Controller](#hvac-controller-card)<br>`custom:loxone-hvac-controller` | HVAC Controller, Heating and Cooling Controller (`ClimateControllerUS`) | `sensor` | mode, outdoor temperature limits, demand, open the rooms |
 | [Loxone Blind, Window and Gate](#blind-window-and-gate-card)<br>`custom:loxone-cover` | blind, shutter, curtain, awning (`Jalousie`), window (`Window`) and gate (`Gate`) | `cover` | move, stop, position, slats, shade, sun position automation |
+| [Loxone Energy Flow](#energy-flow-card)<br>`custom:loxone-energy-flow` | Energy Flow Monitor (`EFM`) | `sensor` | power now and energy per day, week, month and year of grid, production, storage, house and consumers, prices |
 
-All cards show the **note** entered for the control in Loxone and its **activity log**. The **ⓘ** at the top left
+All cards show the **note** entered for the control in Loxone and, except for the energy flow card, its
+**activity log**. The **ⓘ** at the top left
 opens the dialog of Home Assistant for the entity, for example to see its attributes. The user
 interface is available in English, German and Czech, following your Home Assistant language.
 
@@ -44,6 +46,7 @@ If you want to support my work on PyLoxone you can buy me a coffee:
 | Blocked directions and partial opening of a gate | 0.17.0 or newer |
 | Weekly schedule of the room controller card | 0.17.0 or newer |
 | HVAC controller card | 0.17.0 or newer |
+| Energy flow card | newer than 0.17.0 |
 
 Where PyLoxone lacks an action, the card hides the part that needs it.
 
@@ -229,6 +232,28 @@ Gates have **open**, **stop** and **close**, but no short steps and no position 
 blocks is greyed out if PyLoxone reports it (`prevent_open`, `prevent_close`). **Open partially** needs
 a PyLoxone with `loxone.gate_partially_open` and a Miniserver with version 14.2.6.12 or newer.
 
+## Energy flow card
+
+```yaml
+type: custom:loxone-energy-flow
+entity: sensor.energy_flow
+name: Energy flow # optional
+```
+
+For the Loxone **Energy Flow Monitor**. The tile shows the grid import or export. Tap it to open:
+
+- **Grid, production and storage** around the **house**. The dots move in the direction of the energy; they stand
+  still if the system is set to reduce motion. Production and storage are hidden if the monitor has none.
+- **Consumers** as circles below the house, in the order of Loxone. **Other** is what no meter records, if this is
+  switched on in Loxone Config.
+- A tap on a **group** lists what is in it, a tap on a **device** opens it in Home Assistant.
+- **Live, day, week, month, year**: the power now or the energy of the current day, week, month or year. Grid and
+  storage then show both directions.
+- **Prices** for import and export.
+
+The energy per period, the values inside a group and the storage level are requested from the Miniserver while the
+dialog is open. After an error the card asks again when you choose a period or view, or open the dialog again.
+
 ## Development
 
 The sources are ES modules in `src/`:
@@ -242,6 +267,7 @@ The sources are ES modules in `src/`:
 | `src/cover/` | the blind, window and gate card |
 | `src/central-light/` | the central light card |
 | `src/hvac-controller/` | the HVAC controller card |
+| `src/energy-flow/` | the energy flow card |
 | `src/translations/` | one JSON file per language |
 
 `pyloxone-ui.js` in the root is generated from them with [esbuild](https://esbuild.github.io/), so

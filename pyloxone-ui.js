@@ -201,7 +201,31 @@ var cs_default = {
   hvacNoDemand: "Žádný požadavek",
   hvacDemandTitle: "Co ovlivňuje požadavek místnosti",
   hvacDemandText: "Požadavek závisí na velikosti místnosti a na tom, jak daleko je její teplota od cílové hodnoty.\n\nObsazené místnosti mají přednost: systém přepne na chlazení, jen pokud potřebují více chlazení než vytápění.",
-  hvacTarget: "Cíl {}"
+  hvacTarget: "Cíl {}",
+  energyGrid: "Síť",
+  energyGridImport: "Odběr ze sítě",
+  energyGridExport: "Dodávka do sítě",
+  energyProduction: "Výroba",
+  energyStorage: "Úložiště",
+  energyCharging: "Úložiště se nabíjí",
+  energyDischarging: "Úložiště se vybíjí",
+  energyHouse: "Dům",
+  energyRest: "Ostatní",
+  energyNotTracked: "Neměřeno",
+  energyGroup: "Skupina ({})",
+  energyTotal: "Celkem {}",
+  energyPriceImport: "Odběr {}/kWh",
+  energyPriceExport: "Dodávka {}/kWh",
+  energyCharged: "Nabito",
+  energyDischarged: "Vybito",
+  energyPeriod: "Období",
+  energyLive: "Živě",
+  energyDay: "Den",
+  energyWeek: "Týden",
+  energyMonth: "Měsíc",
+  energyYear: "Rok",
+  energyNoValues: "Hodnoty se nepodařilo načíst.",
+  editorEnergyEntity: "Monitor toku energie (entita senzoru)"
 };
 
 // src/translations/de.json
@@ -405,7 +429,31 @@ var de_default = {
   hvacNoDemand: "Keine Anforderung",
   hvacDemandTitle: "Was beeinflusst den Raumbedarf",
   hvacDemandText: "Der Bedarf richtet sich nach der Größe eines Raums und der Abweichung seiner Temperatur vom Zielwert.\n\nBelegte Räume haben Vorrang: Nur wenn sie mehr Kühlung als Wärme benötigen, schaltet das System auf Kühlen um.",
-  hvacTarget: "Soll {}"
+  hvacTarget: "Soll {}",
+  energyGrid: "Netz",
+  energyGridImport: "Netzbezug",
+  energyGridExport: "Einspeisung",
+  energyProduction: "Produktion",
+  energyStorage: "Speicher",
+  energyCharging: "Speicher lädt",
+  energyDischarging: "Speicher entlädt",
+  energyHouse: "Haus",
+  energyRest: "Sonstiges",
+  energyNotTracked: "Nicht erfasst",
+  energyGroup: "Gruppe ({})",
+  energyTotal: "Summe {}",
+  energyPriceImport: "Bezug {}/kWh",
+  energyPriceExport: "Einspeisung {}/kWh",
+  energyCharged: "Geladen",
+  energyDischarged: "Entladen",
+  energyPeriod: "Zeitraum",
+  energyLive: "Live",
+  energyDay: "Tag",
+  energyWeek: "Woche",
+  energyMonth: "Monat",
+  energyYear: "Jahr",
+  energyNoValues: "Die Werte konnten nicht geladen werden.",
+  editorEnergyEntity: "Energieflussmonitor (Sensor-Entität)"
 };
 
 // src/translations/en.json
@@ -609,7 +657,31 @@ var en_default = {
   hvacNoDemand: "No demand",
   hvacDemandTitle: "What affects room demand",
   hvacDemandText: "The demand depends on the size of a room and on how far its temperature is from the target.\n\nOccupied rooms have priority: the system only switches to cooling if they need more cooling than heating.",
-  hvacTarget: "Target {}"
+  hvacTarget: "Target {}",
+  energyGrid: "Grid",
+  energyGridImport: "Grid import",
+  energyGridExport: "Grid export",
+  energyProduction: "Production",
+  energyStorage: "Storage",
+  energyCharging: "Storage charging",
+  energyDischarging: "Storage discharging",
+  energyHouse: "House",
+  energyRest: "Other",
+  energyNotTracked: "Not metered",
+  energyGroup: "Group ({})",
+  energyTotal: "Total {}",
+  energyPriceImport: "Import {}/kWh",
+  energyPriceExport: "Export {}/kWh",
+  energyCharged: "Charged",
+  energyDischarged: "Discharged",
+  energyPeriod: "Period",
+  energyLive: "Live",
+  energyDay: "Day",
+  energyWeek: "Week",
+  energyMonth: "Month",
+  energyYear: "Year",
+  energyNoValues: "The values could not be loaded.",
+  editorEnergyEntity: "Energy flow monitor (sensor entity)"
 };
 
 // src/translations/index.js
@@ -862,12 +934,12 @@ var LoxoneCard = class extends HTMLElement {
     });
     return $;
   }
-  // The dialog of Home Assistant for the entity, with its attributes and settings. Sent by the card itself:
-  // inside the dialog this event opens the larger history.
-  _openMoreInfo() {
+  // The dialog of Home Assistant for the entity of the card or another one, with its attributes and settings.
+  // Sent by the card itself: inside the dialog this event opens the larger history.
+  _openMoreInfo(entityId = this._config.entity) {
     this._dialog.close();
     this.dispatchEvent(new CustomEvent("hass-more-info", {
-      detail: { entityId: this._config.entity },
+      detail: { entityId },
       bubbles: true,
       composed: true
     }));
@@ -4560,4 +4632,791 @@ registerCard({
   card: LoxoneHvacController,
   name: "Loxone HVAC Controller",
   description: "Heating and cooling controller of PyLoxone in Loxone style"
+});
+
+// src/energy-flow/constants.js
+var CARD6 = "loxone-energy-flow";
+var DEVICE_TYPES2 = ["EFM", "EnergyFlowMonitor"];
+var LIVE = "actual";
+var PERIODS = { [LIVE]: "energyLive", day: "energyDay", week: "energyWeek", month: "energyMonth", year: "energyYear" };
+var REFRESH_MS = { [LIVE]: 15e3, day: 6e4, week: 6e4, month: 6e5, year: 6e5 };
+var SOURCES = {
+  Production: {
+    attribute: "production_power",
+    positive: "energyProduction",
+    negative: "energyProduction",
+    none: "energyProduction",
+    totals: [{ key: "Production", label: "energyProduction" }]
+  },
+  Grid: {
+    attribute: "grid_power",
+    positive: "energyGridImport",
+    negative: "energyGridExport",
+    none: "energyGrid",
+    totals: [{ key: "Import", label: "energyGridImport", arrow: "→" }, { key: "Export", label: "energyGridExport", arrow: "←" }]
+  },
+  Storage: {
+    attribute: "storage_power",
+    positive: "energyDischarging",
+    negative: "energyCharging",
+    none: "energyStorage",
+    totals: [{ key: "Discharge", label: "energyDischarged", arrow: "←" }, { key: "Charge", label: "energyCharged", arrow: "→" }]
+  }
+};
+var ICONS = {
+  Production: "mdi:solar-power-variant",
+  Grid: "mdi:transmission-tower",
+  Storage: "mdi:home-battery-outline",
+  Wallbox: "mdi:ev-station",
+  Group: "mdi:layers-outline",
+  Load: "mdi:power-plug-outline"
+};
+var ICON_HINTS = {
+  car: "mdi:car-electric",
+  wallbox: "mdi:ev-station",
+  heat: "mdi:heat-pump-outline",
+  heating: "mdi:heat-pump-outline",
+  heatpump: "mdi:heat-pump-outline",
+  boiler: "mdi:water-boiler",
+  washing: "mdi:washing-machine",
+  washer: "mdi:washing-machine",
+  dryer: "mdi:tumble-dryer",
+  dishwasher: "mdi:dishwasher",
+  fridge: "mdi:fridge",
+  oven: "mdi:stove",
+  stove: "mdi:stove",
+  light: "mdi:lightbulb",
+  bulb: "mdi:lightbulb",
+  pool: "mdi:pool",
+  server: "mdi:server-network"
+};
+
+// src/energy-flow/flow.js
+var CONSUMERS = ["Load", "Wallbox"];
+var KILOWATTS = { W: 1e-3, MW: 1e3 };
+var toKilowatts = (value, unit) => value * (KILOWATTS[unit] ?? 1);
+var isFlowing = (value, unit) => isNumber(value) && Math.abs(toKilowatts(value, unit)) >= 5e-4;
+var numberOrNull = (value) => isNumber(value) ? value : null;
+var childrenOf = (node5) => Array.isArray(node5.nodes) ? node5.nodes : [];
+var typesOf = (node5) => node5.type === "Group" ? childrenOf(node5).flatMap(typesOf) : [CONSUMERS.includes(node5.type) ? "Load" : node5.type];
+var roleOf = (node5) => {
+  const types = new Set(typesOf(node5));
+  const [type] = types;
+  return types.size === 1 && (type === "Load" || SOURCES[type]) ? type : void 0;
+};
+var readFlow = (attr) => {
+  const nodes = Array.isArray(attr.nodes) ? attr.nodes : [];
+  const unit = attr.power_unit ?? "kW";
+  const types = new Set(nodes.flatMap(typesOf));
+  const sources = {};
+  for (const [name, { attribute }] of Object.entries(SOURCES)) {
+    const value = numberOrNull(attr[attribute]);
+    const shown = name === "Grid" || types.has(name) || isFlowing(value, unit);
+    sources[name] = { value, shown, nodes: nodes.filter((node5) => roleOf(node5) === name) };
+  }
+  const parts = Object.values(sources).filter(({ shown }) => shown).map(({ value }) => value);
+  const house = parts.every(isNumber) ? parts.reduce((sum, value) => sum + value, 0) : null;
+  const consumers = nodes.filter((node5) => roleOf(node5) === "Load");
+  const others = nodes.filter((node5) => !roleOf(node5));
+  let rest;
+  if (attr.show_rest) {
+    const known = house !== null && !others.length && consumers.every(({ value }) => isNumber(value));
+    rest = { value: known ? consumers.reduce((sum, { value }) => sum - value, house) : null };
+  }
+  return { unit, nodes, types, sources, house, consumers, others, rest };
+};
+var total = (value) => {
+  const number = typeof value === "string" && value.trim() ? Number(value) : value;
+  return isNumber(number) ? Math.abs(number) < 1e-6 ? 0 : number : null;
+};
+var nodeTotal = (uuid, reply) => {
+  const { total: value, totalNeg: back } = reply?.nodes?.[uuid] ?? {};
+  return { value: total(value), back: total(back) };
+};
+var remainder = (sum, parts) => [sum, ...parts].every(isNumber) ? parts.reduce((rest, value) => rest - value, sum) : null;
+var readTotals = (attr, reply) => {
+  const flow = readFlow(attr);
+  const values = reply?.values ?? {};
+  const sources = {};
+  for (const [name, { totals }] of Object.entries(SOURCES)) {
+    const amounts = totals.map(({ key }) => total(values[key]));
+    const shown = name === "Grid" || flow.types.has(name) || name === "Production" && amounts[0] > 0;
+    sources[name] = { ...flow.sources[name], amounts, shown };
+  }
+  const house = total(values.Consumption);
+  const used = flow.consumers.map(({ uuid }) => {
+    const { value, back } = nodeTotal(uuid, reply);
+    return value === null ? null : value - (back ?? 0);
+  });
+  const rest = flow.rest && { value: flow.others.length ? null : remainder(house, used) };
+  return { ...flow, unit: reply?.unit ?? "kWh", sources, house, rest };
+};
+
+// src/energy-flow/styles.js
+var STYLE6 = `
+  :host {
+    --lox-grid: var(--energy-grid-consumption-color, #488fc2);
+    --lox-solar: var(--energy-solar-color, #ff9800);
+    --lox-storage: var(--energy-battery-out-color, #4db6ac);
+    --lox-house: color-mix(in srgb, var(--deep-purple-color, #6e41ab) 65%, var(--primary-text-color));
+  }
+  .grid { --colour: var(--lox-grid); }
+  .production { --colour: var(--lox-solar); }
+  .storage { --colour: var(--lox-storage); }
+  .house { --colour: var(--lox-house); }
+  .tile .icon.grid { color: var(--colour); }
+  dialog > .name { color: var(--secondary-text-color); font-size: 14px; }
+  .back { position: absolute; top: 12px; left: 12px; width: 36px; height: 36px; border-radius: 50%; }
+  .message { padding: 24px 0; text-align: center; color: var(--secondary-text-color); }
+
+  .periods { display: flex; gap: 6px; margin-bottom: 12px; }
+  .periods[hidden] { display: none; }
+  .periods button { flex: 1; min-width: 0; padding: 8px 2px; font-size: 13px; }
+  .periods button.current { outline: 2px solid var(--primary-color, #6fd34f); }
+
+  .flow {
+    --node: clamp(66px, 22vw, 84px);
+    display: grid; grid-template-columns: var(--node) 1fr var(--node) 1fr var(--node); margin-top: 8px;
+  }
+  .node { position: relative; display: block; align-self: start; width: var(--node); padding: 0; border-radius: 42px; background: none; }
+  .node:disabled, .row:disabled { opacity: 1; filter: none; }
+  .node.production { grid-area: 1 / 3; }
+  .node.grid { grid-area: 3 / 1; }
+  .node.house { grid-area: 3 / 3; }
+  .node.storage { grid-area: 3 / 5; }
+  .circle {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    box-sizing: border-box; height: var(--node); border: 2.5px solid var(--colour); border-radius: 50%;
+  }
+  .circle ha-icon { color: var(--colour); --mdc-icon-size: 24px; }
+  .node.idle { --colour: var(--secondary-text-color); }
+  .node .value { font-size: clamp(12px, 3.6vw, 14px); font-weight: 500; white-space: pre; }
+  .node.both .value { font-size: clamp(10px, 2.9vw, 12px); line-height: 1.25; }
+  .node.both ha-icon { --mdc-icon-size: 20px; }
+  .label { display: block; margin: 6px -12px 0; font-size: 13px; line-height: 1.3; text-align: center; color: var(--secondary-text-color); }
+  /* The line to the consumers starts below the circle too. */
+  .node.house .label { position: absolute; bottom: -12px; left: calc(100% - 14px); margin: 0; }
+  /* The line to the house starts below the circle. */
+  .node.production .label { position: absolute; top: 12px; left: 100%; margin: 0 0 0 8px; }
+
+  /* Lines of two layers: the line itself and the dots moving along it. */
+  .wire { position: relative; }
+  .wire::before, .wire::after { content: ""; position: absolute; }
+  .wire::before { background: var(--divider-color, rgba(127, 127, 127, .3)); }
+  .wire.flowing::after {
+    background: radial-gradient(circle, var(--colour) calc(var(--dot) / 2), transparent calc(var(--dot) / 2 + .5px)) center / var(--step) var(--repeat);
+  }
+  .wire.production { grid-area: 2 / 3; height: 72px; --step: 10px 18px; --repeat: repeat-y; }
+  .wire.production::before { inset: 0 calc(50% - 1px); }
+  .wire.production::after { inset: 0 calc(50% - 5px); animation: down 1.1s linear infinite; }
+  .wire.grid { grid-area: 3 / 2; }
+  .wire.storage { grid-area: 3 / 4; }
+  .wire.trunk { grid-area: 3 / 3; min-height: 40px; margin-top: var(--node); --step: 10px 18px; }
+  .wire.trunk, .drop { --colour: var(--lox-house); }
+  .drop { --step: 10px 12px; }
+  .wire.trunk, .drop { --repeat: repeat-y; }
+  .wire.trunk::before, .drop::before { inset: 0 calc(50% - 1px); }
+  .wire.trunk::after { inset: 0 calc(50% - 5px); animation: down 1.1s linear infinite; }
+  .drop::after { inset: 0 calc(50% - 5px); animation: drop .75s linear infinite; }
+  .wire.grid, .wire.storage { height: var(--node); --step: 18px 10px; --repeat: repeat-x; }
+  .wire.grid::before, .wire.storage::before { inset: calc(50% - 1px) 0; }
+  .wire.grid::after, .wire.storage::after { inset: calc(50% - 5px) 0; animation: right 1.1s linear infinite; }
+  .wire.backwards::after { animation-direction: reverse; }
+  @keyframes right { from { background-position: 0 50%; } to { background-position: 18px 50%; } }
+  @keyframes down { from { background-position: 50% 0; } to { background-position: 50% 18px; } }
+  @keyframes drop { from { background-position: 50% 0; } to { background-position: 50% 12px; } }
+  @media (prefers-reduced-motion: reduce) { .wire::after { animation: none !important; } }
+
+  /* Four in a row, so that the line from the house runs down between the second and the third to the next row.
+     The last row is centred below it. */
+  .consumers { --node: clamp(54px, 17vw, 72px); display: flex; flex-wrap: wrap; justify-content: center; margin-bottom: 4px; }
+  .cell { position: relative; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; width: 25%; padding-bottom: 12px; }
+  .cell::before, .cell.through::after { content: ""; position: absolute; background: var(--divider-color, rgba(127, 127, 127, .3)); }
+  .cell::before { top: 0; left: 0; right: 0; height: 2px; }
+  .cell:nth-child(4n + 1)::before { left: 50%; }
+  .cell:nth-child(4n)::before, .cell:last-child::before { right: 50%; }
+  .cell.through::after { top: 0; bottom: 0; right: -1px; width: 2px; }
+  .cell .drop { width: 10px; height: 24px; --dot: 6px; }
+  .cell .node { align-self: center; --colour: var(--lox-house); }
+  .cell .node.idle { --colour: var(--secondary-text-color); }
+  .cell .circle { border-width: 2px; }
+  .cell ha-icon { --mdc-icon-size: 20px; }
+  .cell .value { font-size: clamp(11px, 3vw, 12px); }
+  .cell .label {
+    display: -webkit-box; margin: 4px -4px 0; overflow: hidden; font-size: 12px; overflow-wrap: anywhere;
+    -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  }
+
+  .rows { display: grid; gap: 6px; }
+  .row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; text-align: left; }
+  .row .icon {
+    display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
+    color: var(--secondary-text-color); background: color-mix(in srgb, currentColor 18%, transparent);
+  }
+  .row .text { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
+  .row .title, .row .detail { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .row .detail { font-size: 12px; color: var(--secondary-text-color); }
+  .row .value { font-size: 15px; font-weight: 500; white-space: pre; text-align: right; }
+  .row .chevron { flex: none; margin: 0 -6px 0 -4px; color: var(--secondary-text-color); --mdc-icon-size: 20px; }
+  .row:disabled .chevron { visibility: hidden; }
+  .footer { margin-top: 12px; font-size: 13px; text-align: center; color: var(--secondary-text-color); }
+`;
+var circle = (name) => `<button class="node ${name}"><span class="circle"><ha-icon></ha-icon><span class="value"></span></span><span class="label"></span></button>`;
+var CONTENT6 = `
+    <button class="back" data-aria="back" hidden><ha-icon icon="mdi:arrow-left"></ha-icon></button>
+    <div class="name"></div>
+    <div class="periods" role="group" data-aria="energyPeriod">
+      ${Object.entries(PERIODS).map(([period, text]) => `<button data-period="${period}" data-t="${text}"></button>`).join("")}
+    </div>
+    <div class="message" role="status"></div>
+    <div class="flow">
+      ${circle("production")}
+      <div class="wire production"></div>
+      ${circle("grid")}
+      <div class="wire grid"></div>
+      ${circle("house")}
+      <div class="wire storage"></div>
+      ${circle("storage")}
+      <div class="wire trunk"></div>
+    </div>
+    <div class="consumers"></div>
+    <div class="rows"></div>
+    <div class="footer"></div>
+`;
+
+// src/energy-flow/values.js
+var canRequest = (hass) => Boolean(hass?.services?.loxone?.get_energy_flow);
+var EnergyValues = class {
+  // onChange is called when an answer or an error has arrived.
+  constructor(onChange) {
+    this._onChange = onChange;
+    this._request = 0;
+    this.stop();
+  }
+  // Ends the refresh; an answer still on its way is discarded.
+  stop() {
+    this._request += 1;
+    clearTimeout(this._timer);
+    this.period = LIVE;
+    this.reply = void 0;
+    this.failed = false;
+  }
+  // Asks for `nodes` in `period` and again from time to time until the next call. `source` returns the current hass
+  // and the entity, or undefined while there is nothing to ask.
+  // After an error only the user starts the next request: a refused sign-in must not be repeated, because the
+  // Miniserver locks out clients that fail too often.
+  start(period, nodes, source) {
+    const previous = this.period === period ? this.reply : void 0;
+    this.stop();
+    this.period = period;
+    this.reply = previous;
+    if (period === LIVE && !nodes.length) return;
+    const request = this._request;
+    const ask = async () => {
+      const { hass, entity } = !document.hidden && source() || {};
+      if (hass) {
+        try {
+          const { response } = await hass.callService(
+            "loxone",
+            "get_energy_flow",
+            { device: entity, period, nodes },
+            void 0,
+            false,
+            true
+          );
+          if (request !== this._request) return;
+          this.reply = { ...response, nodes: { ...this.reply?.nodes, ...response.nodes } };
+        } catch {
+          if (request !== this._request) return;
+          this.failed = true;
+        }
+        this._onChange();
+        if (this.failed) return;
+      }
+      this._timer = setTimeout(ask, REFRESH_MS[period]);
+    };
+    ask();
+  }
+};
+
+// src/energy-flow/card.js
+var UPDATE_MS = 1e3;
+var isPower = ({ device_class: type, unit_of_measurement: unit }) => type === "power" || ["W", "kW", "MW"].includes(unit);
+var nodeValue = (item) => isNumber(item.value) && ["Production", "Storage"].includes(roleOf(item)) ? Math.abs(item.value) : item.value;
+var iconOf = ({ type, icon }) => {
+  const file = icon?.split("/").pop().replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase() ?? "";
+  const hint = file.split(/[^a-z]+/).find((word) => Object.hasOwn(ICON_HINTS, word));
+  return ICON_HINTS[hint] ?? ICONS[type] ?? ICONS.Load;
+};
+var LoxoneEnergyFlow = class extends LoxoneCard {
+  static getConfigElement() {
+    return document.createElement(`${CARD6}-editor`);
+  }
+  static getStubConfig(hass) {
+    const entity = Object.keys(hass.states).find(
+      (id) => id.startsWith("sensor.") && DEVICE_TYPES2.includes(hass.states[id].attributes.device_type)
+    );
+    return { entity: entity || "" };
+  }
+  setConfig(config) {
+    if (!config.entity || !config.entity.startsWith("sensor.")) {
+      throw new Error("Please set the sensor entity of a Loxone energy flow monitor");
+    }
+    const previous = this._config?.entity;
+    this._config = config;
+    if (!this.shadowRoot) this._build();
+    if (previous && previous !== config.entity) {
+      this._path = [];
+      this._period = LIVE;
+      this._values.stop();
+      this._notes.reset();
+      if (this._dialog.open) this._request();
+    }
+    this._render();
+  }
+  disconnectedCallback() {
+    this._values?.stop();
+  }
+  _onDialogClose() {
+    this._values.stop();
+  }
+  _onDialogOpen() {
+    this._period = LIVE;
+    this._show([]);
+    this._notes.load(this._hass, this._config.entity);
+  }
+  _build() {
+    const $ = this._buildShell(STYLE6, CONTENT6);
+    const circle2 = (name2) => ({
+      button: $(`.node.${name2}`),
+      icon: $(`.node.${name2} ha-icon`),
+      value: $(`.node.${name2} .value`),
+      label: $(`.node.${name2} .label`),
+      wire: $(`.wire.${name2}`)
+    });
+    this._el = {
+      back: $(".back"),
+      name: $("dialog > .name"),
+      periods: $(".periods"),
+      message: $(".message"),
+      flow: $(".flow"),
+      trunk: $(".wire.trunk"),
+      consumers: $(".consumers"),
+      rows: $(".rows"),
+      footer: $(".footer"),
+      circles: { Production: circle2("production"), Grid: circle2("grid"), Storage: circle2("storage"), house: circle2("house") }
+    };
+    const { back, circles, name } = this._el;
+    circles.house.button.disabled = true;
+    circles.house.icon.setAttribute("icon", "mdi:home-outline");
+    for (const source of Object.keys(SOURCES)) {
+      circles[source].icon.setAttribute("icon", ICONS[source]);
+      circles[source].button.addEventListener("click", () => circles[source].open());
+    }
+    back.addEventListener("click", () => this._show(this._path.slice(0, -1)));
+    this._period = LIVE;
+    this._values = new EnergyValues(() => this._render());
+    for (const button of this._el.periods.children) {
+      button.addEventListener("click", () => {
+        this._period = button.dataset.period;
+        this._request();
+        this._render();
+      });
+    }
+    this._notes = new ControlNotes();
+    this._el.note = node("div", "note");
+    this._el.note.append(this._notes.element);
+    name.after(this._el.note);
+    this._path = [];
+    this._lists = /* @__PURE__ */ new Map();
+  }
+  _show(path) {
+    this._path = path;
+    this._dialog.scrollTop = 0;
+    this._request();
+    this._render();
+  }
+  get _live() {
+    return this._period === LIVE;
+  }
+  // Asks for what the open view shows and the sensor does not report.
+  _request() {
+    if (!canRequest(this._hass)) {
+      this._values.stop();
+      return;
+    }
+    const flow = readFlow(this._attributes());
+    let nodes = flow.nodes;
+    if (this._path.length) {
+      const group = this._group(flow, {});
+      nodes = [group, ...group?.nodes ?? []];
+    } else if (this._live) nodes = this._storageNode(flow) ?? [];
+    const uuids = [nodes].flat().map((item) => item?.uuid).filter(Boolean);
+    this._values.start(this._period, uuids, () => {
+      const entity = this._config.entity;
+      const state = this._hass.states[entity]?.state;
+      return state && state !== "unavailable" ? { hass: this._hass, entity } : void 0;
+    });
+  }
+  // The storage whose level is shown. The level of several ones cannot be combined without their capacity.
+  _storageNode(flow) {
+    const { nodes } = flow.sources.Storage;
+    return nodes.length === 1 && nodes[0].type === "Storage" ? nodes[0] : void 0;
+  }
+  // "56 %", or an empty text if the level is not known.
+  _level(uuid) {
+    const level = this._live && uuid ? this._values.reply?.nodes?.[uuid]?.storage : void 0;
+    return isNumber(level) ? `${Math.round(level).toLocaleString(this._hass.locale?.language)} %` : "";
+  }
+  // Called for every change in Home Assistant. What the user does calls _render directly.
+  _update() {
+    if (this._wait) {
+      this._late = true;
+      return;
+    }
+    this._render();
+    this._wait = setTimeout(() => {
+      this._wait = void 0;
+      if (!this._late) return;
+      this._late = false;
+      this._update();
+    }, UPDATE_MS);
+  }
+  // One decimal place as in Loxone, but more for small values, so that a flow does not read "0.0 kW".
+  _power(value, unit) {
+    if (!isNumber(value)) return "–";
+    const shown = isFlowing(value, unit) ? value : 0;
+    const size = Math.abs(shown);
+    const digits = unit === "W" ? 0 : size === 0 || size >= 0.095 ? 1 : size >= 95e-4 ? 2 : 3;
+    const number = shown.toLocaleString(this._hass.locale?.language, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+    return `${number} ${unit}`;
+  }
+  // One decimal place as in Loxone; large totals in the next unit.
+  _energy(value, unit) {
+    if (!isNumber(value)) return "–";
+    const larger = { Wh: "kWh", kWh: "MWh", MWh: "GWh" }[unit];
+    if (larger && Math.abs(value) >= 1e3) return this._energy(value / 1e3, larger);
+    const digits = unit === "Wh" ? 0 : 1;
+    const size = 10 ** digits;
+    const number = (Math.round(value * size) / size || 0).toLocaleString(this._hass.locale?.language, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+    return `${number} ${unit}`;
+  }
+  // The value of a node as { value, back, text }; a total in the other direction gets a line of its own, with a minus.
+  _amount(item, unit) {
+    if (this._live) {
+      const value2 = nodeValue({ ...item, value: item.value ?? this._values.reply?.nodes?.[item.uuid]?.actual });
+      return { value: value2, text: this._power(value2, unit) };
+    }
+    const { value, back } = nodeTotal(item.uuid, this._values.reply);
+    const lines = [this._energy(value, unit)];
+    if (back) lines.push(this._energy(-back, unit));
+    return { value, back, text: lines.join("\n") };
+  }
+  _price(value) {
+    const { currency } = this._hass.config ?? {};
+    return value.toLocaleString(this._hass.locale?.language, {
+      ...currency && { style: "currency", currency },
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4
+    });
+  }
+  // The device in Home Assistant for the control of a node. The entities of a meter report the uuid of their
+  // value, not that of the control, so the device is what identifies it.
+  _linked({ control_uuid: uuid }) {
+    if (!uuid) return {};
+    const { areas, devices, entities, states } = this._hass;
+    const device = Object.values(devices ?? {}).find(
+      ({ identifiers }) => identifiers?.some(([domain, id]) => domain === "loxone" && id === uuid)
+    );
+    const ids = Object.keys(states).filter(
+      (id) => states[id].attributes.uuid === uuid || device && entities?.[id]?.device_id === device.id
+    );
+    const entity = ids.find((id) => states[id].attributes.uuid === uuid) ?? ids.find((id) => isPower(states[id].attributes)) ?? ids[0];
+    return { entity, room: areas?.[device?.area_id]?.name ?? states[entity]?.attributes.room };
+  }
+  // What a tap on a node does: open its children or its control; undefined if there is neither.
+  _action(item, path) {
+    if (item.nodes?.length) return () => this._show([...path, item.uuid]);
+    const { entity } = this._linked(item);
+    return entity && (() => this._openMoreInfo(entity));
+  }
+  // The open group, or undefined if it no longer exists.
+  _group(flow, t) {
+    let group = { nodes: flow.nodes };
+    for (const step of this._path) {
+      if (SOURCES[step]) {
+        const { nodes, value, amounts } = flow.sources[step];
+        group = { title: t[SOURCES[step].none], nodes, value, amounts };
+      } else group = group.nodes?.find(({ uuid }) => uuid === step);
+      if (!group) return void 0;
+    }
+    return group;
+  }
+  // Label and value of one of the SOURCES.
+  _sourceTexts(name, flow, t) {
+    const { value, amounts } = flow.sources[name];
+    if (amounts) {
+      const { totals, none } = SOURCES[name];
+      const texts3 = amounts.map((amount) => this._energy(amount, flow.unit));
+      const described = totals.map(({ label }, index) => `${t[label]} ${texts3[index]}`).join(", ");
+      return {
+        flowing: false,
+        used: amounts.some((amount) => amount > 0),
+        label: t[none],
+        power: totals.map(({ arrow }, index) => arrow ? `${arrow} ${texts3[index]}` : texts3[index]).join("\n"),
+        described
+      };
+    }
+    const flowing = isFlowing(value, flow.unit);
+    const texts2 = SOURCES[name];
+    return {
+      flowing,
+      used: flowing,
+      label: t[flowing ? texts2[value > 0 ? "positive" : "negative"] : texts2.none],
+      // The label names the direction; production has none, so a system that consumes keeps its minus.
+      power: this._power(name === "Production" || !flowing ? value : Math.abs(value), flow.unit)
+    };
+  }
+  _value(value, unit) {
+    return this._live ? this._power(value, unit) : this._energy(value, unit);
+  }
+  // The more power, the larger the dots.
+  _dot(value, unit) {
+    return `${Math.min(8, 5 + Math.abs(toKilowatts(value ?? 0, unit)) / 2)}px`;
+  }
+  _renderCircles(flow, t) {
+    const { circles } = this._el;
+    for (const name of Object.keys(SOURCES)) {
+      const { value, shown, nodes } = flow.sources[name];
+      const { button, label, value: text, wire } = circles[name];
+      const { flowing, used, ...texts2 } = this._sourceTexts(name, flow, t);
+      const level = name === "Storage" && this._level(this._storageNode(flow)?.uuid);
+      button.hidden = wire.hidden = !shown;
+      button.classList.toggle("idle", !used);
+      button.classList.toggle("both", texts2.power.includes("\n"));
+      if (texts2.described) button.setAttribute("aria-label", texts2.described);
+      else button.removeAttribute("aria-label");
+      label.textContent = level ? `${texts2.label} · ${level}` : texts2.label;
+      text.textContent = texts2.power;
+      wire.classList.toggle("flowing", flowing);
+      wire.classList.toggle("backwards", flowing && (name === "Storage" ? value > 0 : value < 0));
+      if (flowing) wire.style.setProperty("--dot", this._dot(value, flow.unit));
+      const action = nodes.length === 1 ? this._action(nodes[0], []) : nodes.length ? () => this._show([name]) : void 0;
+      circles[name].open = action;
+      button.disabled = !action;
+    }
+    circles.house.value.textContent = this._value(flow.house, flow.unit);
+    circles.house.label.textContent = t.energyHouse;
+  }
+  // In the order of Loxone, so that the circles stay where they are. Groups that also contain something else come
+  // last: what their value means is not known, so they show no direction.
+  _consumers(flow, t) {
+    const circles = flow.consumers.map((item) => ({ ...this._nodeRow(item, [], t, flow.unit), directed: true }));
+    if (flow.rest) {
+      circles.push({
+        key: "rest",
+        name: this._attributes().rest_name || t.energyRest,
+        icon: ICONS.Load,
+        value: flow.rest.value,
+        text: this._value(flow.rest.value, flow.unit),
+        directed: true
+      });
+    }
+    return [...circles, ...flow.others.map((item) => this._nodeRow(item, [], t, flow.unit))];
+  }
+  _groupRows(group, t, unit) {
+    const rows = (group.nodes ?? []).map((item) => this._nodeRow(item, this._path, t, unit));
+    if (group.show_rest) {
+      const net = ({ value: value2, back }) => isNumber(value2) ? value2 - (back ?? 0) : null;
+      const sum = this._live ? this._values.reply?.nodes?.[group.uuid]?.actual : net(this._amount(group, unit));
+      const value = roleOf(group) === "Load" ? remainder(sum, rows.map(net)) : null;
+      rows.push({
+        key: "rest",
+        name: group.rest_name || t.energyRest,
+        detail: t.energyNotTracked,
+        icon: ICONS.Load,
+        value,
+        text: this._value(value, unit)
+      });
+    }
+    return rows;
+  }
+  _nodeRow(item, path, t, unit) {
+    const texts2 = [item.nodes?.length ? t.energyGroup.replace("{}", item.nodes.length) : this._linked(item).room];
+    if (item.type === "Storage") texts2.push(this._level(item.uuid));
+    return {
+      ...this._amount(item, unit),
+      key: item.uuid,
+      name: item.title,
+      detail: texts2.filter(Boolean).join(" · "),
+      icon: iconOf(item),
+      open: this._action(item, path)
+    };
+  }
+  _createCircle() {
+    const circle2 = {
+      element: node("div", "cell"),
+      wire: node("div", "wire drop"),
+      button: node("button", "node"),
+      icon: document.createElement("ha-icon"),
+      value: node("span", "value"),
+      name: node("span", "label")
+    };
+    const ring = node("span", "circle");
+    ring.append(circle2.icon, circle2.value);
+    circle2.button.append(ring, circle2.name);
+    circle2.element.append(circle2.wire, circle2.button);
+    return circle2;
+  }
+  _createRow() {
+    const button = node("button", "row");
+    const row = {
+      element: button,
+      button,
+      icon: document.createElement("ha-icon"),
+      name: node("span", "title"),
+      detail: node("span", "detail"),
+      value: node("span", "value")
+    };
+    const symbol = node("span", "icon");
+    const text = node("span", "text");
+    const chevron = document.createElement("ha-icon");
+    chevron.className = "chevron";
+    chevron.setAttribute("icon", "mdi:chevron-right");
+    symbol.append(row.icon);
+    text.append(row.name, row.detail);
+    button.append(symbol, text, row.value, chevron);
+    return row;
+  }
+  // Existing elements are kept, so that the focus stays, a tap is not lost and the dots move on.
+  _renderList(list, items, create) {
+    const previous = this._lists.get(list);
+    const entries = /* @__PURE__ */ new Map();
+    for (const item of items) {
+      let entry = previous?.get(item.key);
+      if (!entry) {
+        entry = create();
+        entry.button.addEventListener("click", () => entry.open());
+      }
+      entries.set(item.key, entry);
+      entry.open = item.open;
+      entry.button.disabled = !item.open;
+      entry.icon.setAttribute("icon", item.icon);
+      entry.name.textContent = item.name;
+      entry.value.textContent = item.text;
+    }
+    this._lists.set(list, entries);
+    const elements = [...entries.values()].map(({ element }) => element);
+    const same = elements.length === list.children.length && elements.every((element, i) => element === list.children[i]);
+    if (!same) {
+      const focused = this.shadowRoot.activeElement;
+      list.replaceChildren(...elements);
+      if (list.contains(focused)) focused.focus({ preventScroll: true });
+    }
+    return [...entries.values()];
+  }
+  _renderConsumers(flow, t) {
+    const items = this._consumers(flow, t);
+    const { consumers, trunk } = this._el;
+    const circles = this._renderList(consumers, items, this._createCircle);
+    circles.forEach(({ element, button, wire }, index) => {
+      const { value, back, directed } = items[index];
+      const flowing = this._live && isFlowing(value, flow.unit);
+      button.classList.toggle("idle", this._live ? !flowing : !value && !back);
+      button.classList.toggle("both", Boolean(back));
+      wire.classList.toggle("flowing", flowing && Boolean(directed));
+      wire.classList.toggle("backwards", value < 0);
+      element.classList.toggle("through", index % 4 === 1 && Math.floor(index / 4) < Math.floor((items.length - 1) / 4));
+    });
+    trunk.hidden = !items.length;
+    trunk.classList.toggle("flowing", this._live && isFlowing(flow.house, flow.unit));
+    trunk.classList.toggle("backwards", flow.house < 0);
+    trunk.style.setProperty("--dot", this._dot(flow.house, flow.unit));
+  }
+  _renderRows(group, t, unit) {
+    const items = this._groupRows(group, t, unit);
+    this._renderList(this._el.rows, items, this._createRow).forEach(({ detail }, index) => {
+      detail.textContent = items[index].detail ?? "";
+      detail.hidden = !items[index].detail;
+    });
+  }
+  _render() {
+    if (!this._hass || !this._config || !this._el) return;
+    const t = this._translate();
+    const el = this._el;
+    const entity = this._hass.states[this._config.entity];
+    const available = Boolean(entity) && entity.state !== "unavailable";
+    const attr = available ? this._attributes() : {};
+    const live = readFlow(attr);
+    const name = this._config.name || entity?.attributes.friendly_name || this._config.entity;
+    const problem = !entity ? t.unknown : available ? "" : t.unavailable;
+    const grid = this._sourceTexts("Grid", live, t);
+    this._renderTile({
+      colour: grid.flowing ? "grid" : "",
+      icon: ICONS.Grid,
+      title: name,
+      state: problem || (live.sources.Grid.value === null ? t.unknown : `${grid.label} ${grid.power}`)
+    });
+    if (!this._dialog.open) return;
+    const returned = available && this._available === false;
+    this._available = available;
+    if (returned && !this._values.failed) this._request();
+    const flow = this._live ? live : readTotals(attr, this._values.reply);
+    let group = this._group(flow, t);
+    if (!group) {
+      this._path = [];
+      group = this._group(flow, t);
+    }
+    const main = !this._path.length;
+    el.back.hidden = main;
+    el.note.hidden = !main;
+    el.name.textContent = main ? name : group.title;
+    el.periods.hidden = Boolean(problem) || !canRequest(this._hass);
+    for (const button of el.periods.children) {
+      const current = button.dataset.period === this._period;
+      button.classList.toggle("current", current);
+      button.setAttribute("aria-pressed", current);
+    }
+    const failed = this._values.failed && (!this._live || !main) ? t.energyNoValues : "";
+    el.message.hidden = !problem && !failed;
+    el.message.textContent = problem || failed;
+    el.flow.hidden = el.consumers.hidden = Boolean(problem) || !main;
+    el.rows.hidden = main;
+    if (main) {
+      this._renderCircles(flow, t);
+      this._renderConsumers(flow, t);
+    } else this._renderRows(group, t, flow.unit);
+    let footer = "";
+    if (main) {
+      const prices = [["energyPriceImport", attr.price_import], ["energyPriceExport", attr.price_export]];
+      footer = prices.filter(([, price]) => isNumber(price)).map(([key, price]) => t[key].replace("{}", this._price(price))).join(" · ");
+    } else if (group.amounts) {
+      footer = SOURCES[this._path[0]].totals.map(({ label }, index) => `${t[label]} ${this._energy(group.amounts[index], flow.unit)}`).join(" · ");
+    } else {
+      const { value, text } = this._amount(group, flow.unit);
+      if (isNumber(value)) footer = t.energyTotal.replace("{}", text.replace("\n", " / "));
+    }
+    el.footer.textContent = footer;
+    el.footer.hidden = !footer;
+  }
+};
+
+// src/energy-flow/index.js
+var SCHEMA6 = [
+  { name: "entity", required: true, selector: { entity: { domain: "sensor", integration: "loxone" } } },
+  { name: "name", selector: { text: {} } }
+];
+var LABELS6 = { entity: "editorEnergyEntity", name: "editorName" };
+defineEditor(`${CARD6}-editor`, SCHEMA6, LABELS6);
+registerCard({
+  type: CARD6,
+  card: LoxoneEnergyFlow,
+  name: "Loxone Energy Flow",
+  description: "Energy flow monitor of PyLoxone in Loxone style"
 });
