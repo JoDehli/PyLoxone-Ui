@@ -16,6 +16,7 @@ Home Assistant theme.
 | [Loxone Light Controller](#light-controller-card)<br>`custom:loxone-light-controller` | Light Controller (`LightControllerV2`) | `light` | moods, master brightness and colour, light circuits, daylight |
 | [Loxone Central Light](#central-light-card)<br>`custom:loxone-central-light` | Central lighting (`CentralLightController`) | `light` | all on and off, each light controller on or off, open it |
 | [Loxone HVAC Controller](#hvac-controller-card)<br>`custom:loxone-hvac-controller` | HVAC Controller, Heating and Cooling Controller (`ClimateControllerUS`) | `sensor` | mode, outdoor temperature limits, demand, open the rooms |
+| [Loxone Schedule](#schedule-card)<br>`custom:loxone-daytimer` | Schedule (`Daytimer`) | `sensor` | current entry, timer, activate an entry, weekly schedule |
 | [Loxone Blind, Window and Gate](#blind-window-and-gate-card)<br>`custom:loxone-cover` | blind, shutter, curtain, awning (`Jalousie`), window (`Window`) and gate (`Gate`) | `cover` | move, stop, position, slats, shade, sun position automation |
 | [Loxone Energy Flow](#energy-flow-card)<br>`custom:loxone-energy-flow` | Energy Flow Monitor (`EFM`) | `sensor` | power now and energy per day, week, month and year of grid, production, storage, house and consumers, prices |
 
@@ -46,6 +47,7 @@ If you want to support my work on PyLoxone you can buy me a coffee:
 | Blocked directions and partial opening of a gate | 0.17.0 or newer |
 | Weekly schedule of the room controller card | 0.17.0 or newer |
 | HVAC controller card | 0.17.0 or newer |
+| Schedule card | newer than 0.17.0 |
 | Energy flow card | newer than 0.17.0 |
 
 Where PyLoxone lacks an action, the card hides the part that needs it.
@@ -198,6 +200,33 @@ the controller, not one of its percentage sensors.
 
 What logic in Loxone Config controls is shown but cannot be changed here.
 
+## Schedule card
+
+```yaml
+type: custom:loxone-daytimer
+entity: sensor.heating_times
+name: Heating times # optional
+```
+
+<p>
+  <img src="images/daytimer.png" alt="Schedule card: current entry, entries of the day, form to start a timer and activity log" width="520">
+  <img src="images/daytimer-schedule.png" alt="Weekly schedule with one bar for each weekday, and the form for an entry" width="520">
+</p>
+
+For the Loxone block **Schedule**, digital or analog. Tap the tile to open:
+
+- **Today:** what applies now and until when, and the entries of the day. An entry with a lock only applies after
+  it was activated; **Activate entry** does that.
+- **Timer:** sets the output to a value of your choice until an end time, regardless of the schedule. **End timer**
+  returns to the schedule.
+- **Weekly schedule:** see, add, change or delete entries, as in the [room controller card](#room-controller-card).
+  Operating modes cannot be added, removed or reordered.
+- **Default value** of an analog schedule, which applies outside the entries. It can only be changed in Loxone.
+- **Note** of the control and the **activity log**.
+
+Today and the weekly schedule need a PyLoxone that provides the attribute `schedule` for this block, editing also
+needs the action `loxone.daytimer_set_schedule`. Without them these parts are hidden or read only.
+
 ## Blind, window and gate card
 
 ```yaml
@@ -267,6 +296,7 @@ The sources are ES modules in `src/`:
 | `src/cover/` | the blind, window and gate card |
 | `src/central-light/` | the central light card |
 | `src/hvac-controller/` | the HVAC controller card |
+| `src/daytimer/` | the schedule card |
 | `src/energy-flow/` | the energy flow card |
 | `src/translations/` | one JSON file per language |
 

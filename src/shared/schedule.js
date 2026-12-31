@@ -1,18 +1,37 @@
-// The heating and cooling schedule in its own dialog: the week, one day in detail, and one entry to edit.
+// A weekly schedule in its own dialog: the week, one day in detail, and one entry to edit.
 // Needs the attribute "schedule" of PyLoxone; without it the button stays hidden. Editing needs the
-// action "set_schedule"; without it the schedule is read only.
+// action of the plan; without it the schedule is read only.
 // Unlike in Loxone the days are rows instead of columns, so that the week fits on a phone.
-import { DAY, KINDS, WEEKDAYS, describe, formatRange, isSchedule, nowIn, segmentsOf } from "./schedule-data.js";
+import { DAY, WEEKDAYS, formatRange, isSchedule, nowIn, segmentsOf } from "./schedule-data.js";
 import { EntryEditor } from "./schedule-editor.js";
-import { textSpan } from "../shared/format.js";
-import { node } from "../shared/node.js";
+import { textSpan } from "./format.js";
+import { node } from "./node.js";
 
 // Name of a weekday in the language of the user; 2024-01-01 was a Monday.
 const weekdayName = (mode, language, weekday) =>
   new Date(Date.UTC(2024, 0, mode - 2)).toLocaleDateString(language, { weekday, timeZone: "UTC" });
 
+export const modeName = (schedule, mode, language, style, t) => {
+  if (WEEKDAYS.includes(mode)) return weekdayName(mode, language, style);
+  const known = [...schedule.modes, ...(schedule.other_modes ?? [])].find(({ id }) => id === mode);
+  return known?.name ?? `${t.operatingMode} ${mode}`;
+};
+
+// `plan` holds what differs between the controls. An entry is { mode, from, to, need_activate } plus the
+// values of the control; `context` is what _context returns.
+//   action                         PyLoxone action that saves whole days
+//   activate                       text for need_activate in the form
+//   sameValue(a, b)                do two entries set the same?
+//   describe(entry, context)       in words
+//   kind(entry)                    colour, a class "kind-..."
+//   label(entry, context)          short text in the bar, or ""
+//   legend(schedule, context)      [{ entry, label }], entry only for its colour
+//   suggest(schedule)              values of a new entry
+//   toAction(entry)                as the action expects it
+//   fields(draft, change, context) input of the values: { elements, refresh(context), valid() }
 export class ScheduleView {
-  constructor() {
+  constructor(plan) {
+    this._plan = plan;
     this.element = node("button", "schedule-toggle");
     this.element.append(textSpan("scheduleTitle"));
     this.element.setAttribute("aria-haspopup", "dialog");
@@ -47,16 +66,16 @@ export class ScheduleView {
       this._editing = false;
       this._editor.close();
     });
-    this._editor = new EntryEditor(() => this._finish());
+    this._editor = new EntryEditor(plan, () => this._finish());
     this._editing = false;
     this._mode = null;
   }
 
   update(hass, entity, attributes, t) {
-    const { schedule, min_temp: min, max_temp: max } = attributes ?? {};
+    const schedule = attributes?.schedule;
     this._hass = hass;
     this._entity = entity;
-    this._limits = { min: min ?? 5, max: max ?? 40 };
+    this._attributes = attributes ?? {};
     this._texts = t;
     this._schedule = isSchedule(schedule) ? schedule : null;
     if (!this._schedule) this.reset();
@@ -103,7 +122,8 @@ export class ScheduleView {
     const special = this._special();
     if (this._mode !== null && ![...WEEKDAYS, ...special].includes(this._mode)) this._mode = null;
 
-    const key = JSON.stringify([schedule, language, this._mode, active, this._texts.scheduleTitle, this._editable()]);
+    const key = JSON.stringify([schedule, language, this._mode, active, this._texts.scheduleTitle, this._editable(),
+      this._attributes.text_on, this._attributes.text_off, this._attributes.precision]);
     if (key !== this._key) {
       this._key = key;
       this._back.hidden = this._mode === null;
@@ -123,19 +143,20 @@ export class ScheduleView {
   }
 
   _nameOf(mode, style) {
-    if (WEEKDAYS.includes(mode)) return weekdayName(mode, this._hass.locale?.language, style);
-    const known = [...this._schedule.modes, ...(this._schedule.other_modes ?? [])].find(({ id }) => id === mode);
-    return known?.name ?? `${this._texts.operatingMode} ${mode}`;
+    return modeName(this._schedule, mode, this._hass.locale?.language, style, this._texts);
   }
 
   _editable() {
-    return Boolean(this._hass.services?.loxone?.set_schedule);
+    return Boolean(this._hass.services?.loxone?.[this._plan.action]);
   }
 
   _context() {
     const modes = [...WEEKDAYS, ...this._special()]
       .map((id) => ({ id, short: this._nameOf(id, "short"), long: this._nameOf(id, "long") }));
-    return { hass: this._hass, entity: this._entity, schedule: this._schedule, t: this._texts, limits: this._limits, modes };
+    return {
+      hass: this._hass, entity: this._entity, attributes: this._attributes, schedule: this._schedule,
+      t: this._texts, language: this._hass.locale?.language, modes,
+    };
   }
 
   _edit(entry, isNew) {
@@ -166,8 +187,7 @@ export class ScheduleView {
   }
 
   _suggest({ from, to }) {
-    const comfort = this._schedule.default?.temperature_mode === "comfort";
-    return { from, to, temperature_mode: comfort ? "eco" : "comfort" };
+    return { from, to, ...this._plan.suggest(this._schedule) };
   }
 
   _week(special, active) {
@@ -194,12 +214,13 @@ export class ScheduleView {
   _day(mode, active, language) {
     const nodes = [this._bar(mode, active), this._axis()];
     const editable = this._editable();
+    const context = this._context();
     for (const segment of segmentsOf(this._schedule, mode)) {
       const row = node(editable ? "button" : "div", "schedule-entry");
       row.classList.toggle("default", Boolean(segment.isDefault));
       const text = node("span", "schedule-text");
       text.append(
-        node("span", "schedule-kind", describe(segment, language, this._texts)),
+        node("span", "schedule-kind", this._plan.describe(segment, context)),
         node("span", "schedule-time", formatRange(segment, language, this._texts))
       );
       row.append(this._colour("span", segment), text);
@@ -221,18 +242,19 @@ export class ScheduleView {
   }
 
   _colour(tag, segment) {
-    const element = node(tag, `colour kind-${KINDS[segment.temperature_mode] ?? "unknown"}`);
-    element.classList.toggle("presence", Boolean(segment.need_activate));
-    return element;
+    return node(tag, `colour kind-${this._plan.kind(segment)}`);
   }
 
   _bar(mode, active) {
     const track = node("span", "schedule-track");
     const bar = node("span", "schedule-bar");
+    const context = this._context();
     for (const segment of segmentsOf(this._schedule, mode)) {
       const part = this._colour("span", segment);
       part.style.left = `${(segment.from / DAY) * 100}%`;
       part.style.width = `${((segment.to - segment.from) / DAY) * 100}%`;
+      // Below three hours the text would not fit.
+      if (segment.to - segment.from >= 180) part.textContent = this._plan.label(segment, context);
       bar.append(part);
     }
     track.append(bar);
@@ -246,14 +268,11 @@ export class ScheduleView {
     return axis;
   }
 
-  // Only the kinds that occur; eco and comfort always.
   _legend() {
     const legend = node("div", "schedule-legend");
-    const all = [this._schedule.default, ...this._schedule.entries];
-    const present = new Set(["comfort", "eco", ...all.map((entry) => entry?.temperature_mode)]);
-    for (const kind of Object.keys(KINDS).filter((name) => present.has(name))) {
+    for (const { entry, label } of this._plan.legend(this._schedule, this._context())) {
       const item = node("span", "");
-      item.append(this._colour("span", { temperature_mode: kind }), this._texts[KINDS[kind]]);
+      item.append(this._colour("span", entry), label);
       legend.append(item);
     }
     return legend;

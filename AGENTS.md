@@ -14,6 +14,7 @@ HACS as a single file, `pyloxone-ui.js`.
 | `loxone-light-controller` | `src/light-controller/` | `LightControllerV2` |
 | `loxone-central-light` | `src/central-light/` | `CentralLightController` |
 | `loxone-hvac-controller` | `src/hvac-controller/` | `ClimateControllerUS`, `ClimateController` |
+| `loxone-daytimer` | `src/daytimer/` | `Daytimer` |
 | `loxone-cover` | `src/cover/` | `Jalousie`, `Window`, `Gate` |
 | `loxone-energy-flow` | `src/energy-flow/` | `EFM`, `EnergyFlowMonitor` |
 

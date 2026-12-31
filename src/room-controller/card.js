@@ -1,16 +1,17 @@
 import { CARD, MENU, MODES, OPERATING_NAMES, PRESETS, isManual, presetLabel, reported, statusKey } from "./constants.js";
 import { endTimeMethods } from "./end-time.js";
-import { isSchedule } from "./schedule-data.js";
-import { ScheduleView } from "./schedule.js";
+import { SCHEDULE_PLAN } from "./schedule-plan.js";
 import { CONTENT, STYLE } from "./styles.js";
 import { isCoolingTarget, targetTemperature } from "./target.js";
 import { temperatureMethods } from "./temperatures.js";
-import { formatUntil } from "./time.js";
 import { ActivityLog } from "../shared/activity-log.js";
 import { ControlNotes } from "../shared/notes.js";
 import { LoxoneCard } from "../shared/card.js";
 import { format, isNumber, textSpan } from "../shared/format.js";
 import { node } from "../shared/node.js";
+import { ScheduleView } from "../shared/schedule.js";
+import { isSchedule } from "../shared/schedule-data.js";
+import { formatUntil } from "../shared/time.js";
 
 export class LoxoneRoomController extends LoxoneCard {
   static getConfigElement() {
@@ -77,7 +78,7 @@ export class LoxoneRoomController extends LoxoneCard {
       sensors: $(".sensors"), comfortToggle: $(".comfort-toggle"), comfort: $(".comfort"), historyBox: $(".history"),
     };
     this._changed = {};
-    this._schedule = new ScheduleView();
+    this._schedule = new ScheduleView(SCHEDULE_PLAN);
     this._el.comfortToggle.after(this._schedule.element);
     this.shadowRoot.append(this._schedule.dialog);
     this._log = new ActivityLog();
