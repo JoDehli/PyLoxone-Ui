@@ -9,7 +9,23 @@ Home Assistant dashboard cards with a Loxone-like user experience, built for the
 Home Assistant theme.
 
 > [!IMPORTANT]
-> [Loxone Cards](https://kristoffer-tungland.github.io/loxone-cards/) by [@kristoffer-tungland](https://github.com/kristoffer-tungland) will replace PyLoxone UI over time. The features of these cards will move there step by step. Your dashboards keep working, and you don't have to change anything now. See the [discussion](https://github.com/JoDehli/PyLoxone/discussions/645).
+> **PyLoxone UI will be discontinued soon.** It is replaced by [PyLoxone Cards](https://github.com/kristoffer-tungland/pyloxone-cards) by [@kristoffer-tungland](https://github.com/kristoffer-tungland). PyLoxone UI gets no new features. The cards you have installed are not removed, but please use PyLoxone Cards for new dashboards and switch your existing ones. See the [discussion](https://github.com/JoDehli/PyLoxone/discussions/645).
+
+## Switching to PyLoxone Cards
+
+1. Install PyLoxone Cards, see its [installation](https://github.com/kristoffer-tungland/pyloxone-cards#installation). You can try the cards in the [live demo](https://kristoffer-tungland.github.io/pyloxone-cards/) first.
+2. Replace your cards one by one. The card types have other names, and the options can differ. The entities stay the same.
+3. When no dashboard uses PyLoxone UI anymore, remove it.
+
+| PyLoxone UI | PyLoxone Cards |
+|---|---|
+| `custom:loxone-room-controller` | `custom:loxone-room-controller-card` |
+| `custom:loxone-light-controller` | `custom:loxone-light-controller-card` |
+| `custom:loxone-central-light` | `custom:loxone-light-overview-card` |
+| `custom:loxone-hvac-controller` | `custom:loxone-hvac-card` |
+| `custom:loxone-daytimer` | `custom:loxone-schedule-card` |
+| `custom:loxone-cover` | `custom:loxone-blinds-card`, for gates `custom:loxone-gate-card` |
+| `custom:loxone-energy-flow` | `custom:loxone-energy-flow-card` |
 
 ## Elements
 
